@@ -27,7 +27,7 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
       <div class="controls" style="top: 0;" role="toolbar" aria-label="Changes">
         ${this.button("Undo", "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", controls.undo, !controls.canUndo)}
         ${this.button("Redo", "m15 14l5-5l-5-5m5 5H10a6 6 0 0 0 0 12h3", controls.redo, !controls.canRedo)}
-        ${this.button("Start over", "M4 4v6h6M4.5 15a8 8 0 1 0 1-8.5L4 10", controls.reset, !controls.canUndo && !controls.canRedo)}
+        ${this.button("Start over", "M4 4v6h6M4.5 15a8 8 0 1 0 1-8.5L4 10", controls.reset, !controls.canReset)}
         ${this.button(
           controls.muted ? "Turn sounds on" : "Turn sounds off",
           controls.muted

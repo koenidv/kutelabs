@@ -10,6 +10,7 @@ import {
   displayMessage,
   editorLoadingState,
   editorRef,
+  logState,
 } from "../state/state"
 import { BaseExecutionWrapper } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks } from "./EnvironmentContext"
@@ -58,6 +59,16 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     }
   }
 
+  /** Points out empty inputs, instead of failing with a syntax error later */
+  private isComplete(editor: EditorMixed): boolean {
+    const [first] = editor.findIncomplete()
+    if (!first) return true
+    this.failRun()
+    displayMessage(first.message, "info", { single: true, duration: 8000 })
+    editor.getExecutionCallbacks()["markBlock"]!(first.blockId, BlockMarking.Error)
+    return false
+  }
+
   /**
    * Compile and run the code as JS
    */
@@ -66,7 +77,9 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     if (!editor) return
     editor.clearMarkings()
     clearMessages()
+    logState.set([])
     this.runFailed.set(false)
+    if (!this.isComplete(editor)) return
 
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(JsCompiler, callbacks)
@@ -113,7 +126,9 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     if (!editor) return
     editor.clearMarkings()
     clearMessages()
+    logState.set([])
     this.runFailed.set(false)
+    if (!this.isComplete(editor)) return
 
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(KtCompiler, callbacks)

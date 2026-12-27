@@ -29,11 +29,11 @@
   function typeToColor(type: string) {
     switch (type) {
       case "error":
-        return "bg-red-400"
+        return "bg-[#ffb8c4]"
       case "success":
-        return "bg-green-400"
+        return "bg-[#B4F8A0]"
       case "info":
-        return "bg-beige-100"
+        return "bg-[#FFF3CC]"
       default:
         return "bg-white"
     }
@@ -41,7 +41,7 @@
 </script>
 
 {#if displayMessage}
-  <div class={`messagebox absolute bottom-4 left-4`}>
+  <div role="status" class={`messagebox absolute z-10 bottom-4 left-4 right-16 lg:right-52 w-fit`}>
     <ElevatedBox elevation={1}>
       <div class={`flex flex-row gap-4 p-4 ${typeToColor(displayMessage.type)}`}>
         <p>{displayMessage.message}</p>

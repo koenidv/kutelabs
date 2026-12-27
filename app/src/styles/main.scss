@@ -14,7 +14,38 @@ html {
   background-size: 80px;
   background-repeat: repeat;
   color: #000000;
-  font-weight: 600;
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+}
+
+/* Fades between pages, in browsers that support it */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #7a37ff;
+  outline-offset: 3px;
+}
+
+dialog::backdrop {
+  background: #363127a0;
 }
 
 html :has(clerk-signed-out:not([hidden]) .dialog-container),
@@ -23,60 +54,64 @@ body :has(clerk-signed-out:not([hidden]) .dialog-container) {
 }
 
 /**
-* Logs
+* Lesson: story, controls and editor next to each other, or one of them at a time on small screens
 */
 
-.kt-logs>* {
-  font-weight: normal;
-  padding: 0.5rem;
-  border-top: 1px solid theme("colors.beige.200");
+.lesson {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 3.5rem);
+  padding: 0 0.75rem;
 
-  &:last-child {
-    border-bottom: 1px solid theme("colors.beige.200");
+  .lesson-story,
+  .lesson-editor {
+    flex: 1 1 0;
+    min-height: 0;
   }
-}
 
-/**
-* Tabs
-*/
-
-.tabs {
-  >nav {
+  .lesson-controls {
+    order: 3;
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    margin-bottom: 1rem;
+    padding: 0.5rem 0 max(0.5rem, env(safe-area-inset-bottom));
+  }
 
-    .tab-wrapper {
-      flex-grow: 1;
-      text-align: center;
-      background-color: theme("colors.beige.100");
-      border-width: 1px;
-      user-select: none;
-      transition: border 150ms ease-out, background-color 150ms ease-out;
-
-      .tab {
-        padding: 0.5rem;
-      }
-
-      &:hover {
-        border: 1px solid black;
-      }
-
-      &:has(.tab-selector:checked) {
-        background-color: unset;
-        border: 1px solid black;
-      }
+  @media (max-width: 1023px) {
+    &[data-view="story"] .lesson-editor,
+    &[data-view="build"] .lesson-story {
+      // still has its size, so the blocks can be arranged before they are visible
+      position: absolute;
+      visibility: hidden;
+      width: calc(100% - 1.5rem);
+      height: calc(100dvh - 8rem);
     }
   }
 
-  >div {
-    height: calc(100% - 2.6rem);
-    overflow-y: auto;
-    >div {
-      height: 100%;
+  @media (min-width: 1024px) {
+    display: grid;
+    grid-template-columns: clamp(19rem, 27vw, 27rem) auto minmax(0, 1fr);
+    gap: 1rem;
+    height: calc(100dvh - 5rem);
+    min-height: 34rem;
+    padding: 0 2.5rem 2rem 2rem;
+
+    .lesson-controls {
+      order: unset;
+      align-items: stretch;
+      padding: 0;
+    }
+
+    .lesson-editor {
+      box-shadow: 8px 8px 0 black;
     }
   }
 
+  @media (max-height: 760px) {
+    .story-character {
+      width: 6.5rem;
+    }
+  }
 }
 
 /**
@@ -86,12 +121,88 @@ body :has(clerk-signed-out:not([hidden]) .dialog-container) {
 .markdown pre:has(code) {
   background-color: #0D1116;
   border-radius: 0.25rem;
-  padding: 0.25rem;
+  padding: 0.75rem;
   overflow-x: auto;
+  color: #e6edf3;
+  font-size: 0.875rem;
+}
+
+.markdown {
+  strong {
+    font-weight: 700;
+  }
+
+  :not(pre)>code {
+    background: theme("colors.beige.200");
+    padding: 0.05rem 0.3rem;
+    font-size: 0.9em;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  >p+p {
+    margin-top: 0;
+  }
 }
 
 
 @layer components {
+  .neo-button {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    border: 3px solid black;
+    box-shadow: 5px 5px 0 black;
+    font-weight: 700;
+    transition: transform 80ms, box-shadow 80ms, background-color 150ms;
+
+    &:hover:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 3px 3px 0 black;
+    }
+
+    &:active:not(:disabled) {
+      transform: translate(5px, 5px);
+      box-shadow: none;
+    }
+
+    &:disabled {
+      background: theme("colors.beige.100");
+      border-color: theme("colors.beige.600");
+      color: theme("colors.beige.800");
+      box-shadow: none;
+    }
+  }
+
+  .neo-square {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 2px solid black;
+    background: #fcfbf7;
+    box-shadow: 3px 3px 0 black;
+    font-weight: 700;
+
+    &:hover {
+      background: #ffe9a8;
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    z-index: 50;
+    left: 1rem;
+    top: -5rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid black;
+    background: #ffc524;
+
+    &:focus {
+      top: 1rem;
+    }
+  }
+
   .elevated-card {
     position: relative;
     margin-bottom: var(--elevation);

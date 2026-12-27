@@ -98,6 +98,8 @@ export class EditorMixed extends LitElement {
     this.blockRegistry = new BlockRegistry(this.connectorRegistry, this.requestUpdate.bind(this))
 
     this.blockRegistry.onChanged = this.scheduleSnapshot.bind(this)
+    this.blockRegistry.onMarked = ids =>
+      this.dispatchEvent(new CustomEvent<string[]>("marking-change", { detail: ids }))
     this.variableHelper = new VariableHelper(
       this.blockRegistry,
       this.connectorRegistry,
@@ -208,6 +210,7 @@ export class EditorMixed extends LitElement {
                 },
                 canUndo: this.history.canUndo,
                 canRedo: this.history.canRedo,
+                canReset: !this.isInitial,
                 muted: isMuted(),
               })
         }
@@ -323,13 +326,19 @@ export class EditorMixed extends LitElement {
   private handleDataChanged(newData: MixedContentEditorConfiguration) {
     this.functionHelper.entrypoint = newData.mainFunction ?? "main"
     if (this.drawerRenderer) this.drawerRenderer.enabled = newData.hideDrawer != true
+    if (this.minimal && window.innerWidth < 640) this.drawerRenderer?.setExpanded(false)
     this.panzoomHelper.movedByUser = false
+    this.awaitsInitialState = true
     this.applyState(newData, "initial")
   }
 
   //#region History
 
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null
+  /** Used to check if there is anything to reset */
+  private initialJson: string | null = null
+  private awaitsInitialState = false
+  private isInitial = true
   /** The state that is currently being loaded, it's not a change made by the user */
   private loading: "initial" | "history" | "change" | null = null
 
@@ -365,6 +374,10 @@ export class EditorMixed extends LitElement {
     const state = this.serialize()
     const { loading } = this
     this.loading = null
+
+    if (this.awaitsInitialState) this.initialJson = JSON.stringify(state)
+    this.awaitsInitialState = false
+    this.isInitial = JSON.stringify(state) === this.initialJson
 
     let changed = true
     if (loading == "initial") this.history.replace(state, true)
@@ -434,8 +447,14 @@ export class EditorMixed extends LitElement {
     })
   }
 
+  /** Whether the blocks are the same as when the program was loaded for the first time */
+  public get isUnchanged() {
+    return this.isInitial
+  }
+
   /** Restores a saved state. Resetting the editor will still go back to the initial blocks. */
   public load(state: EditorState) {
+    if (this.awaitsInitialState) this.takeSnapshot()
     this.applyState(state, "initial")
   }
 
@@ -506,7 +525,7 @@ export class EditorMixed extends LitElement {
       y: bounds.height - margin.y * 2,
     }
     // blocks should stay readable, even if that means some of them are not visible
-    const scale = Math.min(space.x / width, space.y / height).coerceIn(isSmall ? 0.5 : 0.6, 1.1)
+    const scale = Math.min(space.x / width, space.y / height).coerceIn(this.minimal ? 0.4 : isSmall ? 0.5 : 0.6, 1.1)
     const start = {
       // programs grow to the right and to the bottom while they are edited
       x: drawerWidth + margin.x + (this.minimal ? Math.max(0, (space.x - width * scale) / 2) : 0),

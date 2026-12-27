@@ -1,21 +1,12 @@
 <script lang="ts">
   import { challengeCompleted } from "../state/state"
-  import ElevatedBox from "./ElevatedBox.svelte"
 
-  const {
-    nextUrl,
-  }: {
-    nextUrl: string
-  } = $props()
+  const { nextUrl, nextTitle }: { nextUrl?: string; nextTitle?: string } = $props()
 </script>
 
-{#if $challengeCompleted && nextUrl}
-  <hr />
-  <a href={nextUrl} aria-label="Next Challenge" class="flex" data-astro-prefetch>
-    <ElevatedBox elevation={2} hoverable={true} className="w-full">
-      <div class="flex items-center justify-center w-full h-full p-5 bg-beige-300 select-none">
-        <p>Next Challenge</p>
-      </div>
-    </ElevatedBox>
+{#if $challengeCompleted}
+  <a href={nextUrl ?? "/learn"} class="neo-button bg-[#B4F8A0] text-center" data-astro-prefetch>
+    {nextUrl ? "Next lesson" : "All lessons"}
+    {#if nextTitle}<span class="block text-xs font-medium">{nextTitle}</span>{/if}
   </a>
 {/if}

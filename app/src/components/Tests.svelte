@@ -16,25 +16,21 @@
   const stateToColorClass = (state: TestResult | null) => {
     switch (state) {
       case TestResult.Passed:
-        return "text-green-500"
+        return "text-[#1c7a43]"
       case TestResult.Failed:
-        return "text-red-500"
+        return "text-[#c8102e]"
       default:
         return ""
     }
   }
 </script>
 
-{#if tests.length}
-  <hr />
-{/if}
-
-<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-3" aria-live="polite">
   {#each tests as test}
     <div
-      class={`flex flex-row gap-2 kt-test test-${$testState[test.id]?.state} items-center ${[stateToColorClass($testState[test.id]?.state)]}`}
+      class={`flex flex-row gap-2 kt-test test-${$testState[test.id]?.state} items-start ${[stateToColorClass($testState[test.id]?.state)]}`}
       id={`test-${test.id}`}>
-      <div class="size-5">
+      <div class="size-5 mt-0.5 flex-none">
         {#if $testState[test.id]?.state === "passed"}
           <CheckIcon class="test-passed size-5" />
         {:else if $testState[test.id]?.state === "failed"}
@@ -61,7 +57,7 @@
       <div class="flex flex-col justify-center">
         <p class="font-medium">{test.description}</p>
         {#if $testState[test.id]?.message}
-          <p id="test-message" class="font-normal">{$testState[test.id]?.message}</p>
+          <p class="font-normal text-sm">{$testState[test.id]?.message}</p>
         {/if}
       </div>
     </div>

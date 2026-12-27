@@ -30,7 +30,6 @@
     "astro": "5.1.1",
     "astro-compress": "^2.3.5",
     "astro-icon": "^1.1.5",
-    "astro-tabs": "^0.1.8",
     "envalid": "^8.0.0",
     "js-confetti": "^0.12.0",
     "lit": "^3.2.1",

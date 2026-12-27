@@ -2,33 +2,47 @@
   import type { LogType } from "@kutelabs/client-runner"
   import { logState } from "../state/state"
 
-  const colorByType = (type: LogType, logs: any[]) => {
-    if (logs.join("").length === 0) return "text-gray-500 italic"
-    switch (type) {
-      case "error":
-        return "text-red-500"
-      case "warn":
-        return "text-yellow-500"
-      case "log":
-        return "text-blue-500"
-    }
-  }
+  let container: HTMLDivElement
 
-  const getLogText = (log: any[]) => {
-    const joined = log.map((it: any) => it?.toString()).join(", ")
-    return joined != "" ? joined : "nothing printed"
+  const colors: Partial<Record<LogType, string>> = {
+    error: "text-[#ff8fa3]",
+    warn: "text-[#ffc524]",
   }
+  const getLogText = (log: any[]) => log.map(it => String(it)).join(", ")
+
+  // keep the newest line visible
+  $effect(() => {
+    if ($logState.length) container?.parentElement?.scrollTo({ top: 1e9 })
+  })
 </script>
 
-<div class="max-lg:max-h-96 overflow-y-auto">
-  <h2>If your code prints anything or throws an error, it will show up here.</h2>
-  <div class="flex flex-col pt-4 kt-logs">
-    {#each $logState as log}
-      <p
-        role="log"
-        class={`font-normal p-2, border-beige-200 border-t-2 last:border-b-2 ${colorByType(log.type, log.log)}`}>
-        {getLogText(log.log)}
-      </p>
-    {/each}
-  </div>
+<div
+  bind:this={container}
+  role="log"
+  aria-label="Output of your program"
+  class="kt-logs p-3 font-mono font-normal text-[0.9rem] leading-relaxed text-[#e6edf3]">
+  {#each $logState as { log, type }}
+    <p class="log whitespace-pre-wrap break-words {colors[type] ?? ''}">
+      <span class="select-none text-[#6e7681] pr-2" aria-hidden="true">›</span>{#if getLogText(log)}{getLogText(log)}{:else}<i class="text-[#9aa4b2]">an empty line</i>{/if}
+    </p>
+  {:else}
+    <p class="text-[#9aa4b2]">Press run. Whatever your program prints shows up here.</p>
+  {/each}
 </div>
+
+<style>
+  .log {
+    animation: pop 140ms ease-out;
+  }
+  @keyframes pop {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .log {
+      animation: none;
+    }
+  }
+</style>

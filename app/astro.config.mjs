@@ -30,6 +30,7 @@ export default defineConfig({
     }
   }), tailwind(), icon(), svelte(), markdownIntegration(), compress()],
   output: "static",
+  devToolbar: { enabled: false },
   adapter: netlify({
     imageCDN: true,
   }),

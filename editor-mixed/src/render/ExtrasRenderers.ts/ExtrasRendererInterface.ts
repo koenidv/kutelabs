@@ -10,6 +10,7 @@ export type EditorControls = {
   toggleSound: () => void
   canUndo: boolean
   canRedo: boolean
+  canReset: boolean
   muted: boolean
 }
 

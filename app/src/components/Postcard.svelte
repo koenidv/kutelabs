@@ -1,24 +1,40 @@
 <script lang="ts">
+  import { onMount } from "svelte"
   import { fade } from "svelte/transition"
+  import { completeChallenge, prepareConfetti } from "../state/completeChallenge"
   import type { Postcard } from "../schema/postcard"
   import PostcardContent from "./PostcardContent.svelte"
 
-  let { config, title }: { config: Postcard; title: String } = $props()
+  let { config, title, challengeId }: { config: Postcard; title: String; challengeId: string } =
+    $props()
   let flipped = $state(false)
+
+  onMount(() => {
+    prepareConfetti()
+    // on small screens, the message is visible right away
+    if (window.matchMedia("(max-width: 1023px)").matches) read()
+  })
+  const read = () => completeChallenge(challengeId, { celebrate: false })
+  function flip() {
+    flipped = !flipped
+    if (flipped) read()
+  }
 </script>
 
 <div
   class="flex w-full min-h-full items-center flex-col gap-4 overflow-x-hidden select-none max-lg:hidden">
   <div
     class={`postcard-container ${flipped ? "flipped top-[20%]" : "top-[25%]"} h-[60%] max-w-[75%] aspect-[3/2] absolute z-10 transition-[top] duration-500`}
-    onclick={() => {
-      flipped = !flipped
+    onclick={e => {
+      if (!(e.target as Element).closest("a")) flip()
     }}
     onkeydown={e => {
-      if (e.key == "Enter") flipped = !flipped
+      if (e.target !== e.currentTarget || (e.key != "Enter" && e.key != " ")) return
+      e.preventDefault()
+      flip()
     }}
     role="button"
-    aria-details="A postcard; click to flip to text side"
+    aria-label={flipped ? "The message on the postcard. Press to flip it" : "A postcard. Press to flip it and read the message"}
     tabindex="0">
     <div class="postcard w-full min-h-full h-fit shadow-2xl transition-transform duration-500">
       <div class="postcard-front bg-beige-50">

@@ -208,7 +208,7 @@ export class NeoLayouter extends BaseLayouter {
       case BlockType.Value:
         if ((block.data as BlockDataValue<any>).type == DataType.Boolean)
           size.addWidth(WidthProp.Left, MIN_WIDTH)
-        else size.addWidth(WidthProp.Left, VALUE_WIDTH)
+        else size.addWidth(WidthProp.Left, this.valueWidth(block))
         break
       case BlockType.Variable:
         size.addWidth(
@@ -279,6 +279,14 @@ export class NeoLayouter extends BaseLayouter {
     }
 
     return size
+  }
+
+  /** Grows with the text, very long texts are cut off */
+  private valueWidth(block: AnyBlock): number {
+    const { type, value } = block.data as BlockDataValue<DataType>
+    if (type != DataType.String || block.isInDrawer) return VALUE_WIDTH
+    const width = Math.min(String(value ?? "").length, 32) * 9.1 + 34
+    return Math.max(VALUE_WIDTH, Math.ceil(width / 16) * 16)
   }
 
   /** Leaves enough space to show the whole name */

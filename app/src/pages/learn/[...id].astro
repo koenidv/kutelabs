@@ -1,137 +1,145 @@
 ---
-import { Markdown } from '@astropub/md'
+import { Markdown } from "@astropub/md"
 import { Icon } from "astro-icon/components"
-import { Tabs } from "astro-tabs"
-import { Image } from "astro:assets"
-import { getCollection } from "astro:content"
+import { getCharacter } from "../../characters"
+import BottomPanel from "../../components/BottomPanel.svelte"
+import Celebration from "../../components/Celebration.svelte"
 import Controls from "../../components/Controls.svelte"
 import EditorCode from "../../components/EditorCodeWrapper.svelte"
 import EditorMixed from "../../components/EditorMixedWrapper.svelte"
-import Postcard from "../../components/Postcard.svelte"
-import ElevatedBox from "../../components/ElevatedBox.astro"
-import Logs from "../../components/Logs.svelte"
+import HelpDialog from "../../components/HelpDialog.astro"
+import Hints from "../../components/Hints.svelte"
+import LessonTabs from "../../components/LessonTabs.svelte"
 import NextChallengeButton from "../../components/NextChallengeButton.svelte"
+import Postcard from "../../components/Postcard.svelte"
+import Quiz from "../../components/Quiz.svelte"
 import SignInDialog from "../../components/SignInDialog.astro"
 import Snackbar from "../../components/Snackbar.svelte"
 import Tests from "../../components/Tests.svelte"
 import InnerLayout from "../../layouts/InnerLayout.astro"
 import { navigationStore } from "../../navigation/NavigationStore"
 import type { Challenge } from "../../schema/challenge"
-
+import type { Section } from "../../schema/section"
 
 export async function getStaticPaths() {
-  return (await getCollection("challenges"))
-    .filter(it => !it.id.endsWith("section"))
-    .map(it => ({
-      params: { id: it.id },
-      props: { challenge: it.data },
-    }))
+  return (await navigationStore.getSections()).flatMap(({ lessons }) =>
+    lessons.map(it => ({ params: { id: it.id }, props: { challenge: it.data } }))
+  )
 }
 
 const challenge = Astro.props.challenge as Challenge
 const id = Astro.params.id as string
+const { story, editor } = challenge
 
-const { url } = Astro
-const baseUrl = url.pathname.split(`/${id}`)[0]
-const nextId = (await navigationStore.getNext(id))?.id
-const nextUrl = nextId ? `${baseUrl}/${nextId}` : undefined
+const next = await navigationStore.getNext(id)
+const nextUrl = next ? `/learn/${next.id}` : undefined
+const nextTitle = next ? (next.data as Challenge).story.title : undefined
+
+const section = (await navigationStore.getSections()).find(it => it.lessons.some(l => l.id === id))!
+const position = section.lessons.findIndex(it => it.id === id) + 1
+const sectionTitle = (section.data as Section).title
+
+const character = getCharacter(story.character)
+const celebration = getCharacter("celebrate")!.src
 ---
 
 <InnerLayout
-  title={`${challenge.story.title}`}
-  navigateBackText="Back to Lessons"
-  navigateBackDefaultUrl="/learn">
+  title={story.title}
+  description={story.description}
+  navigateBackText="All lessons"
+  compact={editor.type === "mixed" || editor.type === "code"}>
+  <Fragment slot="header">
+    <div class="flex items-center gap-3" aria-label={`${sectionTitle}, lesson ${position} of ${section.lessons.length}`} role="img">
+      <span class="text-sm max-lg:hidden">{sectionTitle}</span>
+      <div class="flex gap-1">
+        {
+          section.lessons.map((_, index) => (
+            <div
+              class:list={[
+                "w-2.5 lg:w-4 h-3 border-2 border-black",
+                index < position - 1 ? "bg-[#52AC74]" : index === position - 1 ? "bg-[#FFC524]" : "bg-beige-50",
+              ]}
+            />
+          ))
+        }
+      </div>
+    </div>
+    {(editor.type === "mixed" || editor.type === "code") && <HelpDialog editorType={editor.type} />}
+  </Fragment>
 
   <SignInDialog executionLanguage={challenge.environment.language} />
 
-  <div
-    id="kutelabs"
-    class="flex w-full flex-col justify-center"
-    data-tests={JSON.stringify(challenge.tests)}>
-    <div class="flex flex-col lg:flex-row px-4 lg:px-12 pb-12 lg:h-[90vh] gap-4">
-      { challenge.editor.type !== "postcard" ? (
-        <div
-          class="border-4 border-beige-200 bg-beige-50 p-4 w-full lg:w-[40%] min-w-72 flex-grow -z-0">
-          <Tabs class="h-full">
-            <Fragment class="w-full" slot="tab-1">Story</Fragment>
-            <Fragment class="w-full" slot="tab-2">Logs</Fragment>
-
-            <Fragment slot="panel-1">
-              <div class="flex flex-col h-full gap-6 overflow-x-hidden">
-                <div class="flex flex-col gap-4 font-medium markdown">
-                  <h2 class="font-poppins font-black text-xl">{challenge.story.title}</h2>
-                  <Markdown of={challenge.story.dialog?.static} />
-                </div>
-
-                <NextChallengeButton nextUrl={nextUrl} client:idle />
-
-                <Tests tests={challenge.tests} client:idle />
-
-                <div class="hidden lg:flex flex-col justify-between h-full gap-6 flex-grow">
-                  {
-                    challenge.story.imageStart ? (
-                      <hr />
-                      <Image
-                        src={challenge.story.imageStart.src}
-                        alt={challenge.story.imageStart.alt}
-                        width={192}
-                        height={192}
-                        class="w-[80%] max-w-48 aspect-square object-fill"
-                      />
-                    ) : challenge.story.imageEnd ? (
-                      <hr />
-                      <Image
-                        src={challenge.story.imageEnd.src}
-                        alt={challenge.story.imageEnd.alt}
-                        width={192}
-                        height={192}
-                        class="w-[80%] max-w-48 scale-x-[-1] aspect-square object-fill"
-                      />
-                    ) : undefined
-                  }
-                </div>
-              </div>
-            </Fragment>
-
-            <Fragment slot="panel-2">
-              <Logs client:idle />
-            </Fragment>
-          </Tabs>
+  {
+    editor.type === "postcard" ? (
+      <div class="flex w-full px-4 lg:px-12 pb-12 lg:h-[86vh]">
+        <Postcard config={editor} title={story.dialog.static} challengeId={id} client:load />
+      </div>
+    ) : editor.type === "quiz" ? (
+      <div class="px-4 lg:px-12 pt-2 flex flex-col gap-6">
+        <div class="mx-auto w-full max-w-3xl markdown flex flex-col gap-3">
+          <h1 class="font-poppins font-black text-3xl">{story.title}</h1>
+          <Markdown of={story.dialog.static} />
         </div>
-
-        <Controls
-          id={id}
-          tests={challenge.tests}
-          environment={challenge.environment}
-          editorType={challenge.editor.type}
-          confetti={challenge.story.confetti}
-          client:load
-        />
-
-        <ElevatedBox elevation={2} class="flex-grow-[2] max-lg:h-[80vh] flex min-w-0 w-full">
-        <div
-          class="absolute top-0 left-0 w-full h-full flex items-center justify-center border-l-4 border-t-4 border-r-2 border-b-2 border-black bg-beige-100">
-          <Icon name="svg-spinners:ring-resize" />
-        </div>
-        {
-          challenge.editor.type === "mixed" ? (
-            <EditorMixed data={challenge.editor} client:only="svelte" />
-          ) : challenge.editor.type === "code" ? (
-            <EditorCode data={challenge.editor} challengeId={id} client:only="svelte" />
-          ) : (
-            <div class="relative w-full h-full bg-red-100 flex justify-center items-center">
-              <p class="text-red-800">error: unknown editor type</p>
+        <Quiz config={editor} challengeId={id} image={character?.src} client:load />
+      </div>
+    ) : (
+      <div id="kutelabs" class="lesson" data-view="story">
+        <section class="lesson-story border-4 border-beige-200 bg-beige-50 flex flex-col" aria-label="Story">
+          <div class="grow overflow-y-auto p-5 flex flex-col gap-5">
+            <div class="flex flex-col gap-3 markdown">
+              <h1 class="font-poppins font-black text-2xl">{story.title}</h1>
+              <Markdown of={story.dialog.static} />
             </div>
-            )
-        }
-        <Snackbar client:idle />
-      </ElevatedBox>
-      ) : (
-        // Postcard
-        <Postcard config={challenge.editor} title={challenge.story.dialog.static} client:load />
-      )} 
+            {challenge.goal && (
+              <p class="border-2 border-black bg-[#d9c7ff] px-3 py-2">
+                <b class="font-bold">Your goal:</b> {challenge.goal}
+              </p>
+            )}
+            <Tests tests={challenge.tests} client:load />
+            <Hints hints={challenge.hints ?? []} client:idle />
+            <NextChallengeButton nextUrl={nextUrl} nextTitle={nextTitle} client:idle />
+          </div>
+          {character && (
+            <img
+              src={character.src}
+              alt={character.alt}
+              width="176"
+              height="176"
+              class="story-character flex-none self-end w-36 lg:w-44 mr-4"
+            />
+          )}
+        </section>
 
+        <div class="lesson-controls">
+          <div class="lg:hidden grow h-12"><LessonTabs client:load /></div>
+          <Controls
+            id={id}
+            tests={challenge.tests}
+            environment={challenge.environment}
+            editorType={editor.type}
+            confetti={story.confetti !== false}
+            client:load
+          />
+        </div>
 
-    </div>
-  </div>
+        <section class="lesson-editor flex flex-col border-4 border-black bg-white min-w-0" aria-label="Your program">
+          <div class="relative grow min-h-0 overflow-hidden">
+            <div class="absolute inset-0 flex items-center justify-center bg-beige-100">
+              <Icon name="svg-spinners:ring-resize" />
+            </div>
+            <div class="absolute inset-0">
+              {editor.type === "mixed" ? (
+                <EditorMixed data={editor} challengeId={id} client:only="svelte" />
+              ) : (
+                <EditorCode data={editor} challengeId={id} client:only="svelte" />
+              )}
+            </div>
+            <Snackbar client:idle />
+          </div>
+          <BottomPanel showKotlin={editor.type === "mixed"} client:load />
+        </section>
+      </div>
+    )
+  }
+  <Celebration image={celebration} nextUrl={nextUrl} nextTitle={nextTitle} client:idle />
 </InnerLayout>

@@ -15,6 +15,7 @@ import {
   displayMessage,
   editorLoadingState,
   editorRef,
+  logState,
 } from "../state/state"
 import { BaseExecutionWrapper, type Run } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks, getKotlinSignatures } from "./EnvironmentContext"
@@ -34,6 +35,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
     const editor = this.editorRef.get()
     if (!editor) return
     this.runFailed.set(false)
+    logState.set([])
 
     const code = editor.code()
     if (!code) {

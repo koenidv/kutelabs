@@ -30,6 +30,8 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
   notifyDisconnecting: (block: AnyBlock, from: AnyBlock) => void
 
   public onChanged?: () => void
+  /** Called when the highlighted blocks changed */
+  public onMarked?: (ids: string[]) => void
 
   private readonly requestUpdate: () => void
 
@@ -184,10 +186,11 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
       }, this)
 
     this.requestUpdate()
+    if (single) this.onMarked?.(this.getMarkedIds())
   }
 
   /* Gets all markinged blocks' ids */
-  public getMarkedIds(): String[] {
+  public getMarkedIds(): string[] {
     return [...this._blocks.values()].filter(it => it.marking != null).map(it => it.block.id)  
   }
 
@@ -199,7 +202,10 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
         changed = true
       }
     })
-    if (changed) this.requestUpdate()
+    if (changed) {
+      this.requestUpdate()
+      this.onMarked?.(this.getMarkedIds())
+    }
   }
 
   public clear() {

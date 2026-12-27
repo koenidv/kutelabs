@@ -1,15 +1,59 @@
 ---
-import ElevatedBox from "../components/ElevatedBox.astro"
+import { getCharacter } from "../characters"
+import Playground from "../components/Playground.svelte"
 import InnerLayout from "../layouts/InnerLayout.astro"
+
+const steps = [
+  { character: "blocks", color: "#ffe08a", title: "Snap blocks together", text: "No typing, no typos. Just try things and see what happens." },
+  { character: "melting", color: "#d9c7ff", title: "Watch them turn into code", text: "Every block has its Kotlin right next to it. Bit by bit, you'll write some yourself." },
+  { character: "laptop", color: "#a8e6ef", title: "Write real Kotlin", text: "The same language that Android apps are made with. For real." },
+]
 ---
 
-<InnerLayout title="wip">
-  <div class="flex w-full min-h-screen flex-col items-center justify-center gap-8 py-12">
-    <h1>kutelabs. a kute way to learn kotlin :)</h1>
-    <a href="/learn" data-astro-prefetch>
-      <ElevatedBox elevation={2} hoverable class="bg-beige-50">
-        <p class="p-4">Go to available lessons</p>
-      </ElevatedBox>
-    </a>
+<InnerLayout title="A cute way to learn Kotlin">
+  <a slot="header" href="/learn" class="font-semibold underline underline-offset-4 hover:no-underline">All lessons</a>
+
+  <div class="mx-auto max-w-6xl px-4 lg:px-8 pb-24 flex flex-col gap-16 lg:gap-24">
+    <div class="flex flex-col gap-10 pt-2 lg:pt-6">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div>
+          <h1 class="font-poppins font-black text-4xl lg:text-6xl leading-[1.05] text-balance">A cute way to learn Kotlin</h1>
+          <p class="text-lg pt-4 max-w-xl">Start with colorful blocks, end with real code. Boozle is with you all the way.</p>
+        </div>
+        <a href="/learn" id="start" class="neo-button bg-[#FFC524] text-lg text-center flex-none">Start learning</a>
+      </div>
+      <Playground character={getCharacter("wave")!.src} client:only="svelte">
+        <div slot="fallback" class="h-[38rem] lg:h-[37rem] border-4 border-black bg-beige-50 lg:ml-[19rem]"></div>
+      </Playground>
+    </div>
+
+    <ol class="!list-none !p-0 grid md:grid-cols-3 gap-6">
+      {
+        steps.map(({ character, color, title, text }) => (
+          <li class="!m-0 flex flex-col border-4 border-black" style={`background-color: ${color}`}>
+            <img src={getCharacter(character)!.src} alt="" loading="lazy" width="220" height="220" class="self-center w-52 pt-4" />
+            <div class="bg-beige-50 border-t-4 border-black p-5 grow">
+              <h2 class="font-poppins font-black text-xl pb-1">{title}</h2>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="border-4 border-black bg-[#B4F8A0] flex flex-col md:flex-row items-center md:items-end justify-between px-6 lg:px-12">
+      <div class="flex flex-col items-start gap-4 py-10">
+        <h2 class="font-poppins font-black text-3xl">Ready when you are</h2>
+        <p class="max-w-md">It's free, and you can start right away. Sign in later if you want to keep your progress on all your devices.</p>
+        <a href="/learn" class="neo-button bg-beige-50">Go to the lessons</a>
+      </div>
+      <img src={getCharacter("rocket")!.src} alt="" loading="lazy" width="260" height="260" class="w-60 py-4" />
+    </div>
   </div>
 </InnerLayout>
+
+<script>
+  import { getLocalCompletedChallenges } from "../state/completedChallenges"
+  const start = document.querySelector("#start")
+  if (start && getLocalCompletedChallenges().length > 0) start.textContent = "Continue learning"
+</script>
