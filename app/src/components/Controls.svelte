@@ -39,28 +39,32 @@
 
   let debugMenuOpen = $state(false)
   let confetti: JSConfetti | null = null
+  let destroyed = false
 
   onMount(() => {
-    ;(async () => {
-      // set default on client only to prevent ssr flash
-      if (speed && $speed == undefined) speed.set("medium")
-      if (confettiEnabled) {
-        confetti = new (await import("js-confetti")).default()
-        confettiRef.set(confetti)
-      }
-      checkLocalChallengeCompletion()
-      if (tests.flatMap(t => Object.keys(t.run)).length == 0) challengeCompleted.set(true)
-
-      execution.onSuccess = () => {
-        if (confetti && !challengeCompleted.get())
-          confetti.addConfetti({
-            emojis: ["⚡️", "✨", "💫", "🌸", "🚀", "☘️", "⭐", "✅"],
-          })
-        storeChallengeCompleted(challengeId)
-        challengeCompleted.set(true)
-      }
-    })()
+    execution.onSuccess = () => {
+      if (confetti && !challengeCompleted.get())
+        confetti.addConfetti({
+          emojis: ["⚡️", "✨", "💫", "🌸", "🚀", "☘️", "⭐", "✅"],
+        })
+      storeChallengeCompleted(challengeId)
+      challengeCompleted.set(true)
+    }
+    // set default on client only to prevent ssr flash
+    if (speed && $speed == undefined) speed.set("medium")
+    if (tests.flatMap(t => Object.keys(t.run)).length == 0) challengeCompleted.set(true)
+    checkLocalChallengeCompletion()
+    if (confettiEnabled) {
+      import("js-confetti")
+        .then(module => {
+          if (destroyed) return
+          confetti = new module.default()
+          confettiRef.set(confetti)
+        })
+        .catch(e => console.warn("Confetti not available", e))
+    }
     return () => {
+      destroyed = true
       confettiRef.set(null)
       confetti = null
       execution.stop()
@@ -70,7 +74,7 @@
   async function checkLocalChallengeCompletion() {
     if (await getChallengeCompleted(challengeId)) {
       challengeCompleted.set(true)
-      execution.passAllTests()
+      if (!execution.running.get()) execution.passAllTests()
     }
   }
 </script>
@@ -84,7 +88,7 @@
       <ElevatedBox
         elevation={$executionRunning ? 1 : 2}
         hoverable={true}
-        label="Run your code"
+        label={$executionRunning ? "Stop" : "Run your code"}
         className="w-[4.5rem] h-[4.5rem]"
         onClick={$executionRunning
           ? execution.stop.bind(execution)
@@ -104,6 +108,8 @@
 
     {#if execution instanceof MixedExecutionWrapper}
       <div
+        role="group"
+        aria-label="Execution speed"
         class="flex flex-row lg:flex-col gap-3 lg:gap-2 relative before:content-[''] before:bg-beige-500 before:bg-opacity-50 before:border-beige-500 before:border-4 before:absolute before:top-1 before:-bottom-1 before:left-1 before:-right-1">
         <div
           class="h-16 w-16 {$speed == 'fast'
@@ -112,7 +118,8 @@
           <ElevatedBox
             elevation={$speed == "fast" ? 1 : 2}
             hoverable={true}
-            label="Run your code"
+            label="Fast speed (kangaroo)"
+            pressed={$speed == "fast"}
             className="w-14 h-14"
             onClick={() => execution.setSpeed("fast")}>
             <div
@@ -130,7 +137,8 @@
           <ElevatedBox
             elevation={$speed == "medium" ? 1 : 2}
             hoverable={true}
-            label="Run your code"
+            label="Medium speed (frog)"
+            pressed={$speed == "medium"}
             className="w-14 h-14"
             onClick={() => execution.setSpeed("medium")}>
             <div
@@ -148,7 +156,8 @@
           <ElevatedBox
             elevation={$speed == "slow" ? 1 : 2}
             hoverable={true}
-            label="Run your code"
+            label="Slow speed (snail)"
+            pressed={$speed == "slow"}
             className="w-14 h-14"
             onClick={() => execution.setSpeed("slow")}>
             <div
@@ -160,7 +169,7 @@
           </ElevatedBox>
         </div>
       </div>
-      {#if !debugMenuOpen}
+      {#if !(import.meta.env.DEV && debugMenuOpen)}
         <div class="hidden lg:flex pt-2 justify-center">
           <p class="font-gummy text-xl text-sideways">Speed →</p>
         </div>
@@ -172,9 +181,9 @@
           hoverable={$executionRunning == false}
           label="Reset code editor content"
           className="w-14 h-14"
-          onClick={() => !$executionRunning && execution.resetEditor}>
+          onClick={() => !$executionRunning && execution.resetEditor()}>
           <div
-            class="flex items-center justify-center w-full h-full bg-beige-300 ${!$executionRunning
+            class="flex items-center justify-center w-full h-full bg-beige-300 {!$executionRunning
               ? 'hover:bg-rose-300'
               : ''} transition-colors">
             <DeleteIcon />
@@ -184,21 +193,23 @@
     {/if}
   </div>
 
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="hidden lg:flex h-full flex-row justify-center items-end">
-    <div
-      class="hover:bg-beige-200 w-full rounded-lg flex justify-center {debugMenuOpen
-        ? 'transform rotate-180'
-        : ''}"
-      role="button"
-      aria-label="Toggle dev menu"
-      tabindex="0"
-      onclick={() => (debugMenuOpen = !debugMenuOpen)}>
-      <CaretUp></CaretUp>
+  {#if import.meta.env.DEV}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="hidden lg:flex h-full flex-row justify-center items-end">
+      <div
+        class="hover:bg-beige-200 w-full rounded-lg flex justify-center {debugMenuOpen
+          ? 'transform rotate-180'
+          : ''}"
+        role="button"
+        aria-label="Toggle dev menu"
+        tabindex="0"
+        onclick={() => (debugMenuOpen = !debugMenuOpen)}>
+        <CaretUp></CaretUp>
+      </div>
     </div>
-  </div>
+  {/if}
 
-  {#if debugMenuOpen}
+  {#if import.meta.env.DEV && debugMenuOpen}
     <div class="flex flex-row lg:flex-col gap-4 items-center">
       {#if "printJs" in execution}
         <ElevatedBox

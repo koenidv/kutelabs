@@ -50,9 +50,9 @@
   <div class="max-w-lg flex flex-col gap-6 pt-6">
     <h1 class="font-poppins text-2xl font-black">{title}</h1>
     <img
-    src="https://unsplash.it/1000/600"
-    alt="Postcard front side"
-    class="w-full h-full object-cover border-white border-8 rounded-sm" />
+      src={config.imageFront.src}
+      alt={config.imageFront.alt}
+      class="w-full h-full object-cover border-white border-8 rounded-sm" />
     <PostcardContent {config} />
   </div>
 </div>

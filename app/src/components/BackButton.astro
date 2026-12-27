@@ -14,7 +14,6 @@ const { navigateBackDefaultUrl } = Astro.props
     it.addEventListener("click", function () {
       try {
         const referrer = new URL(document.referrer)
-        console.log(referrer)
         if (
           referrer &&
           referrer.hostname === window.location.hostname &&

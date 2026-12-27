@@ -97,13 +97,23 @@ const challenges = await navigationStore.getChallenes()
 </InnerLayout>
 
 <script>
-import { getCompletedChallenges } from "../../state/completedChallenges"
-  (await getCompletedChallenges()).forEach(id => {
-    const container = document.querySelector(`#${CSS.escape(id)}.challenge-container`)
-    if (!container) return
-    container.classList.add("completed")
-    const title = container.querySelector("#title") as HTMLHeadingElement
-    if (!title) return
-    title.innerText += " ✅"
-  })
+  import { getCompletedChallenges, getLocalCompletedChallenges } from "../../state/completedChallenges"
+
+  function markCompleted(ids: string[]) {
+    ids.forEach(id => {
+      const container = document.querySelector(`#${CSS.escape(id)}.challenge-container`)
+      if (!container || container.classList.contains("completed")) return
+      container.classList.add("completed")
+      const title = container.querySelector("#title") as HTMLHeadingElement | null
+      if (title) title.innerText += " ✅"
+    })
+  }
+
+  // show this device's progress right away, then add what the account knows once it has loaded
+  try {
+    markCompleted(getLocalCompletedChallenges())
+  } catch (e) {
+    console.warn("Could not read progress", e)
+  }
+  getCompletedChallenges().then(markCompleted, e => console.warn("Could not load progress", e))
 </script>

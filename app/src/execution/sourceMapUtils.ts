@@ -20,12 +20,6 @@ export function mergeSourceMaps(
       column: mapping.originalColumn,
     })
 
-    if (original.line === null) {
-      console.debug(
-        `[Merge Source Maps] No existing mapping for ${mapping.originalLine}:${mapping.originalColumn}: this is expected for codegen lines`
-      )
-    }
-
     generator.addMapping({
       source: mapping.source,
       original: {

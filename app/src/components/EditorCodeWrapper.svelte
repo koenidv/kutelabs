@@ -30,13 +30,13 @@
   let { data, challengeId }: { data: CodeEditorConfiguration; challengeId: string } = $props()
   let editor = $state<PrismEditor | null>(null)
 
-  onMount(async () => {
+  onMount(() => {
     const previousState = retrieveState()
     editor = createEditor(
       "#editor-code",
       {
         language: "kotlin",
-        value: previousState ? previousState : (data.initialValue ?? ""),
+        value: previousState ?? data.initialValue ?? "",
         tabSize: 4,
         insertSpaces: false,
       },
@@ -53,6 +53,16 @@
       clearHighlight()
       saveState()
     })
+
+    // "pagehide" also fires on mobile and when navigating away; "hidden" when switching tabs
+    const onVisibility = () => document.visibilityState == "hidden" && flushState()
+    window.addEventListener("pagehide", flushState)
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => {
+      window.removeEventListener("pagehide", flushState)
+      document.removeEventListener("visibilitychange", onVisibility)
+      flushState()
+    }
   })
 
   function highlightLine(line: number): Element | null {
@@ -140,14 +150,36 @@
       .forEach((token: Element) => token.classList.remove("error-token"))
   }
 
-  let lastSave = 0
+  const SAVE_DEBOUNCE_MS = 800
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
+  let saveDirty = false
+
+  /** Saves once the user paused typing; every edit restarts the wait, so the last one is kept */
   function saveState() {
-    if (lastSave + 2000 > Date.now()) return
-    lastSave = Date.now()
-    localStorage.setItem(`editor-state-${challengeId}`, editor?.value ?? "")
+    saveDirty = true
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(flushState, SAVE_DEBOUNCE_MS)
+  }
+  /** Writes pending edits immediately, e.g. when leaving the page */
+  function flushState() {
+    clearTimeout(saveTimer)
+    if (!saveDirty || !editor) return
+    saveDirty = false
+    try {
+      const key = `editor-state-${challengeId}`
+      // an untouched lesson keeps following its initial code, should that change
+      if (editor.value === (data.initialValue ?? "")) localStorage.removeItem(key)
+      else localStorage.setItem(key, editor.value)
+    } catch (e) {
+      console.warn("Could not save the code on this device", e)
+    }
   }
   function retrieveState() {
-    return localStorage.getItem(`editor-state-${challengeId}`)
+    try {
+      return localStorage.getItem(`editor-state-${challengeId}`)
+    } catch {
+      return null
+    }
   }
 
   function reset() {
@@ -156,6 +188,7 @@
     clearHighlight()
     editor.update()
     saveState()
+    flushState()
   }
 
   editorRef.set({
