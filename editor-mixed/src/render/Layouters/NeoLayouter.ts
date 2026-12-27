@@ -8,6 +8,7 @@ import type {
 } from "../../blocks/configuration/BlockData"
 import { BlockType } from "../../blocks/configuration/BlockType"
 import { DataType } from "../../blocks/configuration/DataType"
+import { DefinedExpressionData } from "../../blocks/configuration/DefinedExpression"
 import { Connector } from "../../connections/Connector"
 import { ConnectorRole } from "../../connections/ConnectorRole"
 import { ConnectorType } from "../../connections/ConnectorType"
@@ -29,6 +30,7 @@ const FUNCTION_PARAM_WIDTH = 120
 const MIN_WIDTH = 112
 const VALUE_WIDTH = 144
 const VARINIT_WIDTH = 208
+const LOOP_VARIABLE_WIDTH = 240
 const VAR_DEFAULT_WIDTH = 80
 const PADDING_X = 16
 const PADDING_Y = 16
@@ -121,6 +123,10 @@ export class NeoLayouter extends BaseLayouter {
     /*
      * Inner connected blocks
      */
+
+    if (block.type == BlockType.ForRange || block.type == BlockType.ForEach) {
+      size.addWidth(WidthProp.Middle, LOOP_VARIABLE_WIDTH - PADDING_LR)
+    }
 
     const insets = block.connectors.inners.filter(it => it.role != ConnectorRole.Input)
     if (insets.length > 0) {
@@ -216,6 +222,16 @@ export class NeoLayouter extends BaseLayouter {
         break
       case BlockType.VarSet:
         break
+      case BlockType.Expression: {
+        const { expression, editable } = block.data as BlockDataExpression
+        if (editable) break
+        const longestLabel = Math.max(
+          ...DefinedExpressionData[expression].labels.map(it => it.length)
+        )
+        const width = Math.ceil((longestLabel * 8.8 + 28) / 16) * 16
+        size.addWidth(WidthProp.Left, Math.max(expression == "Println" ? 80 : 64, width))
+        break
+      }
       default:
         if (size.fullWidth < MIN_WIDTH) {
           size.addWidth(WidthProp.Middle, MIN_WIDTH - size.fullWidth)
@@ -269,7 +285,7 @@ export class NeoLayouter extends BaseLayouter {
         parentConnector.globalPosition.x +
           (parentConnector.type == ConnectorType.Inner ? 0 : PADDING_X),
         registeredParent.globalPosition.y +
-          registeredParent.size!.heads.splice(0, inputIndex).reduce((acc, h) => acc + h, 0) +
+          registeredParent.size!.heads.slice(0, inputIndex).reduce((acc, h) => acc + h, 0) +
           (parentConnector.type == ConnectorType.Inner ? BLOCK_PADDING_RIGHT / 2 : 0)
       )
     }

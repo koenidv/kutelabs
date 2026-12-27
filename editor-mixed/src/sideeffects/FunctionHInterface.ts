@@ -7,4 +7,5 @@ export interface FunctionHInterface {
   nextAvailableName(base: string): string
   getParams(name: string): BlockDataFunction["params"] | undefined
   getReturnType(name: string): DataType | undefined
+  clear(): void
 }

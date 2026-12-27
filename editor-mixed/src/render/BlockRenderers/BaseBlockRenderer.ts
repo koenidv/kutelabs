@@ -245,6 +245,21 @@ export abstract class BaseBlockRenderer extends PropertiesBlockRenderer {
           )
         case BlockType.Loop:
           return this.renderContentLoop(registered as RegisteredBlock<BlockType.Loop, any>, props)
+        case BlockType.Repeat:
+          return this.renderContentRepeat(
+            registered as RegisteredBlock<BlockType.Repeat, any>,
+            props
+          )
+        case BlockType.ForRange:
+          return this.renderContentForRange(
+            registered as RegisteredBlock<BlockType.ForRange, any>,
+            props
+          )
+        case BlockType.ForEach:
+          return this.renderContentForEach(
+            registered as RegisteredBlock<BlockType.ForEach, any>,
+            props
+          )
         case BlockType.Conditional:
           return this.renderContentConditional(
             registered as RegisteredBlock<BlockType.Conditional, any>,
@@ -407,6 +422,30 @@ export abstract class BaseBlockRenderer extends PropertiesBlockRenderer {
   /** Override this to customize how the content of **loop** blocks is rendered */
   protected renderContentLoop(
     registered: RegisteredBlock<BlockType.Loop, any>,
+    props: InternalBlockRenderProps
+  ): SvgResult {
+    return this.renderDefaultContent(registered, props)
+  }
+
+  /** Override this to customize how the content of **repeat** blocks is rendered */
+  protected renderContentRepeat(
+    registered: RegisteredBlock<BlockType.Repeat, any>,
+    props: InternalBlockRenderProps
+  ): SvgResult {
+    return this.renderDefaultContent(registered, props)
+  }
+
+  /** Override this to customize how the content of **for range** blocks is rendered */
+  protected renderContentForRange(
+    registered: RegisteredBlock<BlockType.ForRange, any>,
+    props: InternalBlockRenderProps
+  ): SvgResult {
+    return this.renderDefaultContent(registered, props)
+  }
+
+  /** Override this to customize how the content of **for each** blocks is rendered */
+  protected renderContentForEach(
+    registered: RegisteredBlock<BlockType.ForEach, any>,
     props: InternalBlockRenderProps
   ): SvgResult {
     return this.renderDefaultContent(registered, props)

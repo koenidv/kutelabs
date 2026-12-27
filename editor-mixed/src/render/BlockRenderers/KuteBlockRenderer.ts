@@ -545,7 +545,7 @@ export class KuteBlockRenderer extends BaseBlockRenderer {
       )
     } else {
       const definedExpressionData = DefinedExpressionData[block.data.expression]
-      return svg`<text x="5" y="20" fill="black" style="user-select: none;">${definedExpressionData.display}</text>`
+      return svg`<text x="5" y="20" fill="black" style="user-select: none;">${definedExpressionData.labels[0]}</text>`
     }
   }
 

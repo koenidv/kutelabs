@@ -46,6 +46,12 @@ export abstract class BaseSideEffect<
     this.requestUpdate = requestUpdate
   }
 
+  /** Forget everything about the current blocks, called before other blocks are loaded */
+  public clear() {
+    this.tracked.clear()
+    this.pendingUsages = []
+  }
+
   /**
    * Perform side-effect
    * Called when a block was added to the workspace

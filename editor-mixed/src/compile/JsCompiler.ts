@@ -1,163 +1,146 @@
-import type { Block } from "../blocks/Block"
-import { LogicJunctionMode } from "../blocks/configuration/BlockData"
+import type { AnyBlock, Block } from "../blocks/Block"
+import { LogicJunctionMode, MathOperation } from "../blocks/configuration/BlockData"
 import { BlockType } from "../blocks/configuration/BlockType"
 import { DataType } from "../blocks/configuration/DataType"
-import { DefinedExpressionData } from "../blocks/configuration/DefinedExpression"
+import { DefinedExpressionData, fillTemplate } from "../blocks/configuration/DefinedExpression"
 import { ConnectorRole } from "../connections/ConnectorRole"
-import { BaseCompiler, type InternalCompilationProps } from "./BaseCompiler"
+import { DefaultConnectors } from "../connections/DefaultConnectors"
+import { BaseCompiler } from "./BaseCompiler"
+import { JS_RUNTIME } from "./jsRuntime"
 
+/**
+ * Compiles blocks to JavaScript that behaves like the equivalent Kotlin code.
+ */
 export class JsCompiler extends BaseCompiler {
   declareImports(): string {
-    return ""
+    return JS_RUNTIME
   }
 
-  callFunction(name: string, ...args: string[]): string {
-    return `${name}(${args.join(", ")});\n`
-  }
-
-  wrapDelay(code: string): string {
-    return `await requestWait();\n${code}`
+  protected requestWait(): string {
+    return "await requestWait();"
   }
 
   addCode(codeByLang: Record<string, string>): string {
     return codeByLang["js"] ?? ""
   }
 
-  compileFunction(block: Block<BlockType.Function>, next: typeof this.compile): string {
-    const inner = block.inners.length > 0 ? next(block.inners[0]) : ""
-    let ret = ""
-    if (block.output) {
-      if (this.addBlockMarkings) ret += this.callFunction("markBlock", `"${block.output.id}"`)
-      ret += this.wrapDelay(`return ${next(block.output)};`)
+  protected compileFunction(block: Block<BlockType.Function>): string {
+    const params = block.data.params.map(it => it.name).join(", ")
+    const ret = block.output
+      ? `${this.step(block.output)}return ${this.compile(block.output)};\n`
+      : ""
+    return `async function ${block.data.name}(${params}) {\n${this.step(block)}${this.compile(block.inners[0] ?? null)}${ret}}`
+  }
+
+  protected compileFunctionInvoke(block: Block<BlockType.FunctionInvoke>): string {
+    return `(await ${block.data.name}(${block.inputs.map(it => this.compile(it)).join(", ")}))`
+  }
+
+  protected compileDefinedExpression(block: Block<BlockType.Expression>): string {
+    const { kind, js: template } = DefinedExpressionData[block.data.expression]
+    const compiled = fillTemplate(template, (index, simple) => {
+      const input = this.compile(block.inputs[index])
+      return simple ? `(${input})` : input
+    })
+    return kind === "value" ? compiled : `${compiled};\n${this.compile(block.after)}`
+  }
+
+  protected compileCustomExpression(block: Block<BlockType.Expression>): string {
+    return `${block.data.customExpression?.get?.("js") ?? ""}\n${this.compile(block.after)}`
+  }
+
+  protected compileValue(block: Block<BlockType.Value, any>): string {
+    const { type, value } = block.data
+    switch (type) {
+      case DataType.Dynamic:
+        return String(value ?? "")
+      case DataType.Int:
+      case DataType.Float:
+        return (Number(value) || 0).toString()
+      case DataType.String:
+        return JSON.stringify(value ?? "")
+      case DataType.Boolean:
+        return value == true ? "true" : "false"
+      case DataType.IntArray:
+      case DataType.FloatArray:
+      case DataType.StringArray:
+      case DataType.BooleanArray:
+        return JSON.stringify(value ?? [])
+      default:
+        throw new Error(`Value type ${type} can't be compiled`)
     }
-    const inputs = block.data.params.map(it => it.name).join(", ")
-
-    return `async function ${block.data.name}(${inputs}) {\n${this.markBlock(block.id)}\n${this.wrapDelay(inner + "\n" + ret)} }` // todo function inputs
-    // functions should not have after blocks; thus not compiling them here
   }
 
-  compileFunctionInvoke(block: Block<BlockType.FunctionInvoke>, next: typeof this.compile): string {
-    return `await ${block.data.name}(${[...block.inputs.map(it => next(it))].join(", ")})`
-  }
-
-  compileDefinedExpression(block: Block<BlockType.Expression>, next: typeof this.compile): string {
-    const definedMethod = DefinedExpressionData[block.data.expression].js
-    if (!definedMethod) throw new Error(`Expression ${block.data.expression} is not defined`)
-
-    return definedMethod.replace(/{{\d}}/g, (match: string) => {
-      // matches placeholders like "{{0}}"
-      const index = Number(match[2])
-      return next(block.inputs[index])
-    }) + `;\n${next(block.after)}`
-  }
-
-  compileCustomExpression(block: Block<BlockType.Expression>, next: typeof this.compile): string {
-    return `${block.data.customExpression?.get?.("js") ?? ""}\n${next(block.after)}`
-  }
-
-  compileValue<S extends DataType>(
-    block: Block<BlockType.Value, S>,
-    _next: typeof this.compile
-  ): string {
-    if ("value" in block.data) {
-      switch (block.data.type) {
-        case DataType.Dynamic:
-          return block.data.value.toString()
-        case DataType.Int:
-        case DataType.Float:
-          return Number(block.data.value).toString()
-        case DataType.String:
-          return `"${block.data.value}"`
-        case DataType.Boolean:
-          return block.data.value == true ? "true" : "false"
-        case DataType.IntArray:
-        case DataType.FloatArray:
-          return `[${(block.data.value as number[]).map(it => Number(it)).join(", ")}]`
-        case DataType.StringArray:
-          return `["${(block.data.value as string[]).join('", "')}"]`
-        case DataType.BooleanArray:
-          return `[${(block.data.value as boolean[]).map(it => (it == true ? "true" : "false")).join(", ")}]`
-        default:
-          throw new Error(`Value type ${block.data.type} can't be compiled`)
-      }
-    } else return ""
-    // value blocks are always leafs, thus not compiling connected blocks
-  }
-
-  compileVariable(block: Block<BlockType.Variable>, _next: typeof this.compile): string {
+  protected compileVariable(block: Block<BlockType.Variable>): string {
     return block.data.name
-    // variable blocks are always leafs, thus not compiling connected blocks
   }
 
-  compileVariableInit(block: Block<BlockType.VarInit>, next: typeof this.compile): string {
-    return `${block.data.mutable ? "let" : "const"} ${block.data.name} = ${next(block.inputs[0])};\n${next(block.after)}`
+  protected compileVariableInit(block: Block<BlockType.VarInit>): string {
+    return `${block.data.mutable ? "let" : "const"} ${block.data.name} = ${this.compile(block.inputs[0])};\n${this.compile(block.after)}`
   }
 
-  compileVariableSet(block: Block<BlockType.VarSet>, next: typeof this.compile): string {
-    const setTo = block.connectedBlocks.byConnector(block.connectors.inputExtensions[0])
-    return `${next(block.inners[0])} = ${next(setTo)};\n${next(block.after)}`
+  protected compileVariableSet(block: Block<BlockType.VarSet>): string {
+    const value = block.connectedBlocks.byConnector(block.connectors.inputExtensions[0])
+    return `${this.compile(block.inners[0] ?? null)} ${block.data.mode} ${this.compile(value)};\n${this.compile(block.after)}`
   }
 
-  compileLoop(block: Block<BlockType.Loop>, next: typeof this.compile): string {
-    return `while (${next(block.conditional)}) {
-    ${this.markBlock(block.id)}
-    ${this.wrapDelay(next(block.inners[0]))}
-    }`
+  protected compileLoop(block: Block<BlockType.Loop>): string {
+    return `while (${this.compile(block.conditional)}) ${this.loopBody(block)}`
   }
 
-  compileConditional(block: Block<BlockType.Conditional>, next: typeof this.compile): string {
-    const ifBlock = block.connectedBlocks.byConnector(
-      block.connectors.byRole(ConnectorRole.If_True)[0]
+  protected compileRepeat(block: Block<BlockType.Repeat>): string {
+    return this.countingLoop(block, "kute_round", "1", this.compile(block.inputs[0]))
+  }
+
+  protected compileForRange(block: Block<BlockType.ForRange>): string {
+    const [from, to] = block.inputs.map(it => this.compile(it))
+    return this.countingLoop(block, block.data.name, from, to)
+  }
+
+  private countingLoop(block: AnyBlock, name: string, from: string, to: string): string {
+    // the end is only evaluated once, like for ranges in Kotlin
+    return `for (let ${name} = ${from}, kute_end = ${to}; ${name} <= kute_end; ${name}++) ${this.loopBody(block)}`
+  }
+
+  protected compileForEach(block: Block<BlockType.ForEach>): string {
+    return `for (const ${block.data.name} of kute.each(${this.compile(block.inputs[0])})) ${this.loopBody(block)}`
+  }
+
+  protected compileConditional(block: Block<BlockType.Conditional>): string {
+    const branch = (role: ConnectorRole) =>
+      this.compile(
+        block.connectedBlocks.byConnector(block.connectors.byRole(role).firstOrNull())
+      )
+    const otherwise = branch(ConnectorRole.If_False)
+    return (
+      `if (${this.compile(block.conditional)}) {\n${branch(ConnectorRole.If_True)}}` +
+      (otherwise ? ` else {\n${otherwise}}` : "") +
+      `\n${this.compile(block.after)}`
     )
-    const elseBlock = block.connectedBlocks.byConnector(
-      block.connectors.byRole(ConnectorRole.If_False)[0]
-    )
-
-    let compiled = `
-    if (${next(block.conditional)}) {
-      ${next(ifBlock)}
-    }`
-
-    if (elseBlock) compiled += ` else {\n${next(elseBlock)}\n}`
-
-    return compiled + `\n${next(block.after)}`
   }
 
-  compileLogicNot(block: Block<BlockType.LogicNot>, next: typeof this.compile): string {
-    return `!(${next(block.conditional)})`
+  protected compileLogicNot(block: Block<BlockType.LogicNot>): string {
+    return `!(${this.compile(block.conditional)})`
   }
 
-  compileLogicJunction(block: Block<BlockType.LogicJunction>, next: typeof this.compile): string {
+  protected compileLogicJunction(block: Block<BlockType.LogicJunction>): string {
     const operator = block.data.mode == LogicJunctionMode.And ? "&&" : "||"
-    const inputs = block.inputs.map(it => (it == null ? "false" : next(it))).join(` ${operator} `)
-    return `(${inputs})`
+    return `(${block.inputs.map(it => this.compile(it)).join(` ${operator} `)})`
   }
 
-  compileLogicComparison(
-    block: Block<BlockType.LogicComparison>,
-    next: typeof this.compile,
-  ): string {
-    const operator = block.data.mode
-    const left = block.inputs[0] ? next(block.inputs[0]) : "false"
-    const right = block.inputs[1] ? next(block.inputs[1]) : "false"
-    return `(${left} ${operator} ${right})`
+  protected compileLogicComparison(block: Block<BlockType.LogicComparison>): string {
+    const operator = { "==": "===", "!=": "!==" }[block.data.mode as string] ?? block.data.mode
+    return `(${block.inputs.map(it => this.compile(it)).join(` ${operator} `)})`
   }
 
-  compileMathOperation(block: Block<BlockType.MathOperation>, next: typeof this.compile): string {
-    const operator = block.data.mode
-    const inputs = block.inputs.map(it => next(it)).join(` ${operator} `)
-    return `(${inputs})`
-  }
-
-  chainInputs(block: Block<BlockType>, next: typeof this.compile): string {
-    return block.inputs.map(it => next(it)).join(", ")
-  }
-
-  handleProps(
-    _props: InternalCompilationProps | undefined,
-    currentBlock: Block<BlockType>,
-    compile: typeof this.compile
-  ): string {
-    return compile(currentBlock)
+  protected compileMathOperation(block: Block<BlockType.MathOperation>): string {
+    const [a, b] = block.inputs.map(it => this.compile(it))
+    const type = DefaultConnectors.getValueOrVariableType(block)
+    if (type === DataType.String) return `(kute.text(${a}) + kute.text(${b}))`
+    if (type === DataType.Int && block.data.mode === MathOperation.Divide)
+      return `kute.divide(${a}, ${b})`
+    if (type === DataType.Int && block.data.mode === MathOperation.Modulo)
+      return `kute.remainder(${a}, ${b})`
+    return `(${a} ${block.data.mode} ${b})`
   }
 }

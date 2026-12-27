@@ -11,8 +11,15 @@ import {
   LogicJunctionMode,
   MathOperation,
   type BlockDataComment,
+  type BlockDataExpression,
 } from "../../blocks/configuration/BlockData"
-import { DataType, isArrayType, simpleTypeFromArrayType } from "../../blocks/configuration/DataType"
+import {
+  DataType,
+  DataTypeNames,
+  isArrayType,
+  SelectableDataTypes,
+  simpleTypeFromArrayType,
+} from "../../blocks/configuration/DataType"
 import { DefinedExpressionData } from "../../blocks/configuration/DefinedExpression"
 import { ConnectorRole } from "../../connections/ConnectorRole"
 import type { BlockRegistry } from "../../registries/BlockRegistry"
@@ -200,11 +207,18 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
       case BlockType.FunctionInvoke:
         return "#ff9b30"
       case BlockType.Expression:
+        return DefinedExpressionData[(block.data as BlockDataExpression).expression].kind ===
+          "value"
+          ? "#3639f5"
+          : "#21D9D6"
       case BlockType.VarInit:
       case BlockType.VarSet:
         return "#21D9D6"
       case BlockType.Conditional:
       case BlockType.Loop:
+      case BlockType.Repeat:
+      case BlockType.ForRange:
+      case BlockType.ForEach:
         return "#23DE75"
       case BlockType.Value:
         return "#6828EF"
@@ -331,16 +345,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
           ),
           new Coordinates(200, 200),
           !block.isInDrawer && (block.data.paramsEditable ?? !block.data.isMain),
-          Object.entries(DataType)
-            .filter(
-              ([_, it]) =>
-                ![
-                  DataType.Dynamic,
-                  DataType.FunctionInvokation,
-                  DataType.FunctionReference,
-                ].includes(it)
-            )
-            .map(([display, id]) => ({ id, display })),
+          SelectableDataTypes.map(id => ({ id, display: DataTypeNames[id] })),
           param.type,
           (id: string) =>
             block.updateData(cur => ({
@@ -408,7 +413,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
       </g>
       <text x=${-size.fullHeadHeight - size.bodiesAndIntermediates[0]!.value / 2} y=${size.leftWidth / 2 + 1} font-size="12" transform="rotate(270)" text-anchor="middle" alignment-baseline="middle" opacity="0.6">then</text>
       `,
-      block.connectors.byRole(ConnectorRole.If_False)
+      block.connectors.byRole(ConnectorRole.If_False).length > 0
         ? svg`<text x=${-size.fullHeight + size.fullTailHeight + size.bodiesAndIntermediates[2]!.value / 2} y=${size.leftWidth / 2 + 1} font-size="12" transform="rotate(270)" text-anchor="middle" alignment-baseline="middle" opacity="0.6">else</text>`
         : false,
     ].filter(Boolean) as SvgResult
@@ -433,6 +438,23 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     props: InternalBlockRenderProps
   ): SvgResult {
     const { block, size } = registered
+    if (block.data.type === DataType.Dynamic) {
+      // the type depends on the value
+      return svg`
+        <text x=${-size.fullHeight / 2} y="5" transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">create</text>
+        ${this.inputRenderer.inputString(
+          registered,
+          new Coordinates(24, 6),
+          new Coordinates(size.fullWidth - 56, size.fullHeight - 12),
+          block.data.nameEditable ?? true,
+          block.isInDrawer ? "" : block.data.name,
+          (name: string) => block.updateData(cur => ({ ...cur, name })),
+          "name",
+          props
+        )}
+        <text x=${size.fullWidth - 16} y=${size.fullHeight / 2} text-anchor="middle" alignment-baseline="middle">=</text>
+      `
+    }
     return svg`
           <text x=${-size.fullHeight / 2} y="5" transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">create</text>
           ${this.inputRenderer.inputString(
@@ -452,16 +474,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             new Coordinates((size.fullWidth - 52) / 2, size.fullHeight - 12),
             new Coordinates(200, 200),
             block.data.typeEditable ?? true,
-            Object.entries(DataType)
-              .filter(
-                ([_, it]) =>
-                  ![
-                    DataType.Dynamic,
-                    DataType.FunctionInvokation,
-                    DataType.FunctionReference,
-                  ].includes(it)
-              )
-              .map(([display, id]) => ({ id, display })),
+            SelectableDataTypes.map(id => ({ id, display: DataTypeNames[id] })),
             block.data.type,
             (id: string) => block.updateData(cur => ({ ...cur, type: id })),
             props
@@ -473,10 +486,11 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     registered: RegisteredBlock<BlockType.VarSet, any>,
     _props: InternalBlockRenderProps
   ): SvgResult {
-    const { size } = registered
+    const { block, size } = registered
+    const [before, after] = block.data?.mode === "+=" ? ["change", "by"] : ["set", "to"]
     return svg`
-      <text x=${-size.fullHeight / 2} y="4" transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">set</text>
-      <text x=${-size.fullHeight / 2} y=${size.fullWidth - 8} transform="rotate(270)" text-anchor="middle" alignment-baseline="baseline">to</text>
+      <text x=${-size.fullHeight / 2} y="4" transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">${before}</text>
+      <text x=${-size.fullHeight / 2} y=${size.fullWidth - 8} transform="rotate(270)" text-anchor="middle" alignment-baseline="baseline">${after}</text>
     `
   }
 
@@ -569,9 +583,79 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         props
       )
     } else {
-      const definedExpressionData = DefinedExpressionData[block.data.expression]
-      return svg`<text x="5" y="20" fill="black" style="user-select: none;">${definedExpressionData.display}</text>`
+      const { kind, labels } = DefinedExpressionData[block.data.expression]
+      const color = kind === "value" ? "white" : "black"
+      return this.renderInputLabels(registered, labels, color)
     }
+  }
+
+  /** Renders a label next to each input on the right side of a block */
+  private renderInputLabels(
+    { block, size }: AnyRegisteredBlock,
+    labels: string[],
+    color: string
+  ): SvgResult {
+    let y = 0
+    return labels.map((label, index) => {
+      const connector = block.connectors.inputExtensions[index]
+      const centered = labels.length === 1
+      const labelY = y + (centered ? size.fullHeight / 2 : 24)
+      if (connector) y += size.heads[index] ?? 0
+      return svg`<text x="12" y=${labelY} fill=${color} alignment-baseline="middle" style="user-select: none;">${label}</text>`
+    })
+  }
+
+  protected override renderContentRepeat(
+    registered: RegisteredBlock<BlockType.Repeat, any>,
+    _props: InternalBlockRenderProps
+  ): SvgResult {
+    const { size } = registered
+    return svg`
+      <text x="24" y="24" fill="black" alignment-baseline="middle">repeat</text>
+      <text x=${size.fullWidth - 14} y="24" fill="black" text-anchor="end" alignment-baseline="middle" opacity="0.6">times</text>
+    `
+  }
+
+  protected override renderContentForRange(
+    registered: RegisteredBlock<BlockType.ForRange, any>,
+    props: InternalBlockRenderProps
+  ): SvgResult {
+    const { size } = registered
+    return [
+      this.renderLoopVariable(registered, "count", "from", props),
+      svg`<text x=${size.fullWidth - 14} y=${size.heads[0] + 24} fill="black" text-anchor="end" alignment-baseline="middle">to</text>`,
+    ]
+  }
+
+  protected override renderContentForEach(
+    registered: RegisteredBlock<BlockType.ForEach, any>,
+    props: InternalBlockRenderProps
+  ): SvgResult {
+    return this.renderLoopVariable(registered, "for each", "in", props)
+  }
+
+  private renderLoopVariable(
+    registered: AnyRegisteredBlock,
+    before: string,
+    after: string,
+    props: InternalBlockRenderProps
+  ): TemplateResult<2> {
+    const { block, size } = registered as RegisteredBlock<BlockType.ForRange, any>
+    const start = 32 + before.length * 8.5
+    return svg`
+      <text x="24" y="24" fill="black" alignment-baseline="middle">${before}</text>
+      ${this.inputRenderer.inputString(
+        registered,
+        new Coordinates(start, 6),
+        new Coordinates(size.fullWidth - start - 26 - after.length * 8.5, 36),
+        !block.isInDrawer && (block.data.nameEditable ?? true),
+        block.data.name,
+        (name: string) => block.updateData(cur => ({ ...cur, name })),
+        "name",
+        props
+      )}
+      <text x=${size.fullWidth - 14} y="24" fill="black" text-anchor="end" alignment-baseline="middle">${after}</text>
+    `
   }
 
   protected override renderContentLogicNot({

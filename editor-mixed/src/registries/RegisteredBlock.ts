@@ -1,6 +1,6 @@
 import type { Block } from "../blocks/Block"
 import type { BlockType } from "../blocks/configuration/BlockType"
-import type { BlockMarking } from "../render/BlockRenderers/BaseBlockRenderer"
+import type { BlockMarking } from "../render/BlockRenderers/BlockRendererTypes"
 import { SizeProps } from "../render/SizeProps"
 import { Coordinates } from "../util/Coordinates"
 

@@ -20,6 +20,8 @@ lesson format, the sandboxed runner, the kangaroo / frog / snail speed buttons.
 **Missing**
 
 - The core promise, "blocks start to turn into regular code, one by one", existed only in the README
+- Most of the language: the only loop is `while`, lists can be created but not used, and there is no
+  way to work with text, round or pick a number, chain conditions, or leave a loop or function early
 - Lessons stop after variables; the rest of the path is debugging material
 - "wip" landing page, "todo" lesson texts, "I'll draw smt nice" art, a random stock photo
 - The multiple choice editor, hints, and any way to undo, reset or keep block work
@@ -51,12 +53,30 @@ Fix everything in the table, each with a regression test where it can be tested.
 - Rework the executable Kotlin output onto coroutines, so loops, branches and calls run in order
 - Lessons that mix blocks with editable code, bridging to the pure code editor
 
-### 3. An editor that forgives
+### 3. A language worth learning
+The lessons can only teach what the engine can do, so this comes before writing them.
+
+- **Loops:** `repeat`, `for` over a range or a list, `break`, `continue`
+- **Lists:** get, set, add, remove, size, contains (including mutable lists)
+- **Text:** joining and templates, length, upper / lowercase, contains, converting to and from numbers
+- **Maths:** remainder, negative numbers, rounding, min / max, random
+- **Decisions:** `else if` chains; `when` if it works well as a block
+- **Functions:** early `return`, and calling a function as a step without using its result
+- **Variables:** `+=` style changes, types worked out from the value
+
+Built-in operations are described in one table (inputs, result type, JavaScript, Kotlin), so adding
+another one doesn't need a new block type. A feature is done when it has a block, checks its input
+types, runs the same in JavaScript and Kotlin, reads like normal Kotlin, and is tested.
+
+Classes, maps, null handling and lambdas are left to the lessons with written code: as blocks they
+would make the editor harder to understand for beginners.
+
+### 4. An editor that forgives
 - Undo / redo, reset, and block work that survives a reload
 - Fix clipped labels and cramped drawer blocks, fit the program into view on small screens
 - Mute button, reduced motion, keyboard help
 
-### 4. A complete path
+### 5. A complete path
 Sections, each with its own character and ending in something to be proud of:
 
 1. **Hello!** – first contact
@@ -73,14 +93,14 @@ Every lesson has a goal, checks that explain what is wrong, hints, and a stored 
 CI runs every solution against its own checks, so a lesson that can't be solved can't ship.
 Debugging lessons stay available in development only.
 
-### 5. Ultra polished, still cute
+### 6. Ultra polished, still cute
 - Drawn characters in Boozle's style for every lesson
 - A landing page that shows the product by letting you play with it
 - A lesson map with progress and "continue where you left off"
 - A lesson screen that works on phones; a proper celebration on completion
 - 404 page, social preview, self-hosted fonts, page transitions
 
-### 6. Keeping it that way
+### 7. Keeping it that way
 Unit tests, browser tests over the real path, type checks and lesson checks in CI. Updated docs.
 
 ## Deliberately not included

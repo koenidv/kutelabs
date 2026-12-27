@@ -14,4 +14,5 @@ export interface VariableHInterface {
   updateParameterType(name: string, type: DataType): void
   updateParameterName(oldName: string, newName: string): void
   removeParameter(name: string): void
+  clear(): void
 }
