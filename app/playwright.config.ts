@@ -30,7 +30,7 @@ export default defineConfig({
   webServer: [
     { command: "bun e2e/serve.ts", url: app, reuseExistingServer: false },
     {
-      command: "bun ../server/src/index.ts",
+      command: "bun e2e/api.ts",
       url: api,
       reuseExistingServer: false,
       env: {
@@ -39,6 +39,8 @@ export default defineConfig({
         API_ORIGIN: api,
         APP_ORIGIN: app,
         DB_EMBEDDED: "true",
+        GOOGLE_CLIENT_ID: "e2e",
+        GOOGLE_CLIENT_SECRET: "e2e",
         DATA_DIR: mkdtempSync(join(tmpdir(), "kutelabs-e2e-")),
         TRANSPILATION_BACKEND: "PLAYGROUND",
         TRANSPILE_REQUIRE_AUTH: "true",

@@ -80,10 +80,7 @@ or use the provided compose file.
 | `DB_EMBEDDED`             | Use a Postgres within this process instead, saved in `DATA_DIR`. For development only. | `false`                    |
 | `API_ORIGIN`              | Public origin of this server.                                                        | `https://api.kutelabs.koeni.dev`, development: `http://localhost:3000` |
 | `AUTH_SECRET`             | Signs sessions, create one with `openssl rand -base64 32`. If unset, everyone is signed out on restart. | _random_  |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enables signing in with GitHub.                                     | _undefined_                  |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enables signing in with Google.                                     | _undefined_                  |
-| `SMTP_URL`                | Mail server (`smtps://user:password@host`), enables resetting forgotten passwords.   | _undefined_                  |
-| `MAIL_FROM`               | Sender of these mails.                                                               | see `src/env.ts`             |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Needed to sign in, see [Accounts](#accounts).                       | _undefined_                  |
 
 ## Database
 
@@ -94,8 +91,10 @@ After changing the schema, run `bunx drizzle-kit generate --name <name>` and com
 
 ## Accounts
 
-[Better Auth](https://better-auth.com/) handles `/auth/*`, see `src/auth/createAuth.ts`. `GET /auth/options` tells the app which ways to sign in are configured.
-For GitHub or Google, set the callback url to `<API_ORIGIN>/auth/callback/github` or `/google`.
+[Better Auth](https://better-auth.com/) handles `/auth/*`, see `src/auth/createAuth.ts`. Google is the only way to sign in, `GET /auth/options` tells the app if it's configured.
+Create an OAuth client of the type "Web application" in the Google Cloud Console, with the redirect URI `<API_ORIGIN>/auth/callback/google`.
+
+The tests replace Google's servers with `test/fakeGoogle.ts`. There is no way around Google in the server itself.
 
 An account is required for `POST /user/progress`, and for transpiling unless `TRANSPILE_REQUIRE_AUTH` is off.
 

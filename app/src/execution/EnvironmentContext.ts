@@ -26,10 +26,12 @@ const consoleCallbacks = {
 } as NestedFunctions
 
 const setUsername = (name: string) => {
-  if (typeof name === "string" && name.trim().length > 0 && name !== "Your name here") {
-    displayMessage(`Welcome ${name.trim()}!`, "success")
-    learner.setName(name)
-  }
+  if (typeof name !== "string") return
+  const chosen = name.trim()
+  // the lesson doesn't accept these either
+  if (["", "boozle", "your name here"].includes(chosen.toLowerCase())) return
+  displayMessage(`Welcome ${chosen}!`, "success")
+  learner.setName(chosen)
 }
 const setUsernameKotlinSignature = `(name: String)`
 

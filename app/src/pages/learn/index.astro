@@ -15,7 +15,7 @@ const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
   <AccountButton slot="header" image={getCharacter("wave")!.src} client:load />
 
   <div class="mx-auto max-w-4xl w-full px-4 lg:px-8 pb-24">
-    <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6">Let's learn coding!</h1>
+    <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6 [overflow-wrap:anywhere]">Let's learn Kotlin!</h1>
 
     <a
       id="continue"
@@ -160,6 +160,11 @@ const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
   /** Only opened once, so nothing closes while someone is looking around */
   let hasOpenedSection = false
 
+  function showName() {
+    const name = learner.getName()
+    document.querySelector("h1")!.textContent = `Let's learn Kotlin${name ? `, ${name}` : ""}!`
+  }
+
   function showProgress(ids: string[]) {
     const isDone = (it: HTMLAnchorElement) => ids.includes(it.dataset["lesson"]!)
     lessons.forEach(it => {
@@ -201,8 +206,12 @@ const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
 
   // show this device's progress right away, then add what the account knows once it has loaded
   const update = () => {
+    showName()
     showProgress(learner.getLocal())
-    learner.getCompleted().then(showProgress)
+    learner.getCompleted().then(ids => {
+      showName()
+      showProgress(ids)
+    })
   }
   update()
   // the page might be restored after finishing a lesson

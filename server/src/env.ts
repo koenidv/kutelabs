@@ -38,11 +38,7 @@ export const env = cleanEnv(process.env, {
   API_ORIGIN: str({ default: "https://api.kutelabs.koeni.dev", devDefault: "http://localhost:3000" }),
   /** Signs the sessions, e.g. from `openssl rand -base64 32` */
   AUTH_SECRET: str({ default: undefined }),
-  GITHUB_CLIENT_ID: str({ default: undefined }),
-  GITHUB_CLIENT_SECRET: str({ default: undefined }),
+  /** Needed to sign in, with the callback url <API_ORIGIN>/auth/callback/google */
   GOOGLE_CLIENT_ID: str({ default: undefined }),
   GOOGLE_CLIENT_SECRET: str({ default: undefined }),
-  /** Needed to reset passwords, e.g. smtps://user:password@smtp.example.com */
-  SMTP_URL: str({ default: undefined }),
-  MAIL_FROM: str({ default: "kutelabs <boozle@kutelabs.koeni.dev>" }),
 })

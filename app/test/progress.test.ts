@@ -18,13 +18,19 @@ function world() {
     accounts: {} as Record<string, string[]>,
     online: true,
     requests: 0,
+    names: {} as Record<string, string>,
     stored,
   }
   /** Each page load starts from what is stored */
   const openPage = () =>
     createProgress({
       storage: () => storage,
-      getUser: async () => state.user,
+      getUser: async () =>
+        state.user && { ...state.user, name: state.names[state.user.id] ?? state.user.name },
+      saveName: async name => {
+        if (!state.online) throw new TypeError("Failed to fetch")
+        state.names[state.user!.id] = name
+      },
       sync: async completed => {
         state.requests++
         if (!state.online) throw new TypeError("Failed to fetch")
@@ -67,6 +73,42 @@ describe("accounts", () => {
     expect(page.getLocal()).toEqual([])
     expect(await page.isCompleted("x")).toBe(true)
     expect(openPage().getLocal()).toEqual(["x"])
+  })
+
+  test("use the name chosen in the first lesson, on all devices", async () => {
+    const { state, openPage } = world()
+    openPage().setName("Kit")
+    state.user = ada
+    expect(openPage().nameFor(ada)).toBe("Kit")
+    await openPage().getCompleted()
+    expect(state.names["ada"]).toBe("Kit")
+    expect(openPage().getName()).toBe("Kit")
+
+    // changed on another device
+    state.names["ada"] = "Kitty"
+    await openPage().getCompleted()
+    expect(openPage().getName()).toBe("Kitty")
+
+    // and here, without a connection at first
+    state.online = false
+    openPage().setName("Flo")
+    await openPage().getCompleted()
+    expect(openPage().getName()).toBe("Flo")
+    state.online = true
+    await openPage().getCompleted()
+    expect(state.names["ada"]).toBe("Flo")
+  })
+
+  test("don't get a name chosen by someone else", async () => {
+    const { state, openPage } = world()
+    state.user = ada
+    await openPage().getCompleted()
+    openPage().setName("Kit")
+    state.user = bob
+    expect(openPage().nameFor(bob)).toBe("Bob")
+    await openPage().getCompleted()
+    expect(openPage().getName()).toBe("Bob")
+    expect(state.names).toEqual({})
   })
 
   test("catch up after being offline", async () => {
@@ -128,6 +170,7 @@ describe("robustness", () => {
         throw new Error("offline")
       },
       sync: async it => it,
+      saveName: async () => {},
     })
     await page.markCompleted("a")
     page.setName("Kit")

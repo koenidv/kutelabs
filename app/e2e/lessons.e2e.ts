@@ -5,7 +5,7 @@ import {
   loadSolution,
   openLesson,
   run,
-  signUp,
+  signIn,
   test,
 } from "./fixtures"
 
@@ -17,7 +17,10 @@ test.describe("every lesson can be finished", () => {
       const isKotlin = data.environment.language !== "js"
       test.skip(isKotlin && !process.env["E2E_KOTLIN"], "needs the Kotlin Playground")
       await openLesson(page, id)
-      if (isKotlin) await signUp(page, "Kit")
+      if (isKotlin) {
+        await signIn(page, "Kit")
+        await openLesson(page, id)
+      }
       await loadSolution(page, id)
       await page.getByRole("button", { name: /^Fast speed/ }).click()
       await run(page).click()
