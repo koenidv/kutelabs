@@ -10,11 +10,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      # astro needs these to check and build, they are not used by any test
-      PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_ZXhhbXBsZS5jb20k' }}
-      CLERK_SECRET_KEY: sk_test_unused
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -40,7 +35,8 @@ jobs:
       - name: Install browser
         run: cd app && bunx playwright install --with-deps chromium
 
-      # finishes every lesson in a browser, except for those that need the API
+      # finishes every lesson in a browser, except for those that need the Kotlin Playground.
+      # starts the API with an embedded database to test accounts
       - name: Run browser tests
         run: bun run test:e2e
 

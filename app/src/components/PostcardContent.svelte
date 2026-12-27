@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Postcard } from "../schema/postcard"
   import { onMount } from "svelte"
+  import { learner } from "../state/learner"
   import SvelteMarkdown from "svelte-markdown"
 
   let { config }: { config: Postcard } = $props()
@@ -8,7 +9,7 @@
   let username = $state("you")
 
   onMount(() => {
-    username = localStorage.getItem("username") || "you"
+    username = learner.getName() ?? "you"
   })
 
   function replaceUsername(text: string) {

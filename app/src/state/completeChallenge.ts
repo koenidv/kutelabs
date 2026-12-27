@@ -1,4 +1,4 @@
-import { storeChallengeCompleted } from "./completedChallenges"
+import { learner } from "./learner"
 import { celebrating, challengeCompleted, confettiRef } from "./state"
 
 /** Loads the confetti so it's available without delay when it's needed */
@@ -15,7 +15,7 @@ export async function prepareConfetti() {
 /** Saves the progress and celebrates, unless this challenge was completed before */
 export function completeChallenge(id: string, { confetti = true, celebrate = true } = {}) {
   const isFirstTime = !challengeCompleted.get()
-  storeChallengeCompleted(id)
+  learner.markCompleted(id)
   challengeCompleted.set(true)
   if (celebrate) celebrating.set(true)
   if (confetti && isFirstTime)

@@ -15,15 +15,15 @@ const steps = [
 
   <div class="mx-auto max-w-6xl px-4 lg:px-8 pb-24 flex flex-col gap-16 lg:gap-24">
     <div class="flex flex-col gap-10 pt-2 lg:pt-6">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div class="flex flex-col lg:items-start justify-center gap-6 lg:min-h-64 lg:max-w-lg">
         <div>
           <h1 class="font-poppins font-black text-4xl lg:text-6xl leading-[1.05] text-balance">A cute way to learn Kotlin</h1>
-          <p class="text-lg pt-4 max-w-xl">Start with colorful blocks, end with real code. Boozle is with you all the way.</p>
+          <p class="text-lg pt-4">Start with colorful blocks, end with real code. Boozle is with you all the way.</p>
         </div>
         <a href="/learn" id="start" class="neo-button bg-[#FFC524] text-lg text-center flex-none">Start learning</a>
       </div>
       <Playground character={getCharacter("wave")!.src} client:only="svelte">
-        <div slot="fallback" class="h-[38rem] lg:h-[37rem] border-4 border-black bg-beige-50 lg:ml-[19rem]"></div>
+        <div slot="fallback" class="h-[38rem] lg:h-[37rem] border-4 border-black bg-beige-50"></div>
       </Playground>
     </div>
 
@@ -53,7 +53,7 @@ const steps = [
 </InnerLayout>
 
 <script>
-  import { getLocalCompletedChallenges } from "../state/completedChallenges"
+  import { learner } from "../state/learner"
   const start = document.querySelector("#start")
-  if (start && getLocalCompletedChallenges().length > 0) start.textContent = "Continue learning"
+  if (start && learner.getLocal().length > 0) start.textContent = "Continue learning"
 </script>

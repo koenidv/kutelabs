@@ -1,13 +1,23 @@
-import { celebration, expect, lessons, loadSolution, openLesson, run, test } from "./fixtures"
+import {
+  celebration,
+  expect,
+  lessons,
+  loadSolution,
+  openLesson,
+  run,
+  signUp,
+  test,
+} from "./fixtures"
 
 test.describe("every lesson can be finished", () => {
   for (const { id, data } of lessons) {
     if (data.editor.type !== "mixed") continue
 
     test(id, async ({ page }) => {
-      // Kotlin has to be transpiled by the API, set E2E_API=1 if it's running
-      test.skip(data.environment.language !== "js" && !process.env["E2E_API"], "needs the API")
+      const isKotlin = data.environment.language !== "js"
+      test.skip(isKotlin && !process.env["E2E_KOTLIN"], "needs the Kotlin Playground")
       await openLesson(page, id)
+      if (isKotlin) await signUp(page, "Kit")
       await loadSolution(page, id)
       await page.getByRole("button", { name: /^Fast speed/ }).click()
       await run(page).click()

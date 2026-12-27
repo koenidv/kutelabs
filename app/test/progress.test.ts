@@ -1,167 +1,137 @@
 import { describe, expect, test } from "bun:test"
-import {
-  createProgress,
-  LOCAL_KEY,
-  mergeProgress,
-  parseCompletedIds,
-  readLocalProgress,
-  type StorageLike,
-} from "../src/state/progress"
+import { createProgress, STORAGE_KEY, type StorageLike } from "../src/state/progress"
 
-function memoryStorage(initial: Record<string, string> = {}): StorageLike & {
-  data: Record<string, string>
-} {
-  const data = { ...initial }
-  return {
-    data,
-    getItem: key => data[key] ?? null,
-    setItem: (key, value) => void (data[key] = value),
+type User = { id: string; name: string }
+const ada: User = { id: "ada", name: "Ada" }
+const bob: User = { id: "bob", name: "Bob" }
+
+/** A device that can be used by several people, and a server with their accounts */
+function world() {
+  const stored = new Map<string, string>()
+  const storage: StorageLike = {
+    getItem: key => stored.get(key) ?? null,
+    setItem: (key, value) => void stored.set(key, value),
+    removeItem: key => void stored.delete(key),
   }
-}
-
-function fakeApi(remoteIds: string[], opts: { fail?: boolean } = {}) {
-  const calls: { url: string; method?: string; body?: any }[] = []
-  const api = {
-    remote: [...remoteIds],
-    calls,
-    fetch: async (url: string, init?: RequestInit) => {
-      const body = init?.body ? JSON.parse(init.body as string) : undefined
-      calls.push({ url, method: init?.method, body })
-      if (opts.fail) throw new TypeError("Failed to fetch")
-      if (url.endsWith("/bulk")) api.remote = [...new Set([...api.remote, ...body.challengeIds])]
-      return new Response(JSON.stringify({ completedIds: api.remote }))
-    },
+  const state = {
+    user: null as User | null,
+    accounts: {} as Record<string, string[]>,
+    online: true,
+    requests: 0,
+    stored,
   }
-  return api
+  /** Each page load starts from what is stored */
+  const openPage = () =>
+    createProgress({
+      storage: () => storage,
+      getUser: async () => state.user,
+      sync: async completed => {
+        state.requests++
+        if (!state.online) throw new TypeError("Failed to fetch")
+        const { id } = state.user!
+        return (state.accounts[id] = [...new Set([...(state.accounts[id] ?? []), ...completed])])
+      },
+    })
+  return { state, storage, openPage }
 }
 
-const setup = (
-  local: string[],
-  api: ReturnType<typeof fakeApi>,
-  token: string | null = "token"
-) => {
-  const storage = memoryStorage(local.length ? { [LOCAL_KEY]: JSON.stringify(local) } : {})
-  const progress = createProgress({
-    storage,
-    fetch: api.fetch,
-    getToken: async () => token,
-    apiBaseUrl: "http://api",
+describe("guests", () => {
+  test("keep their progress and name on the device, without any request", async () => {
+    const { state, openPage } = world()
+    openPage().setName(" Kit ")
+    await openPage().markCompleted("a")
+    await openPage().markCompleted("a")
+    expect(await openPage().getCompleted()).toEqual(["a"])
+    expect(await openPage().isCompleted("a")).toBe(true)
+    expect(await openPage().isCompleted("b")).toBe(false)
+    expect(openPage().getName()).toBe("Kit")
+    expect(state.requests).toBe(0)
   })
-  return { storage, progress }
-}
 
-describe("mergeProgress", () => {
-  test("keeps both sides without duplicates", () => {
-    expect(mergeProgress(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"])
-  })
-  test("ignores garbage", () => {
-    expect(mergeProgress(["a", 3, null, "", undefined] as any, null, undefined)).toEqual(["a"])
+  test("take their progress along when they sign up", async () => {
+    const { state, openPage } = world()
+    await openPage().markCompleted("a")
+    state.user = ada
+    expect(await openPage().getCompleted()).toEqual(["a"])
+    expect(state.accounts["ada"]).toEqual(["a"])
+    expect(openPage().getName()).toBe("Ada")
   })
 })
 
-describe("parseCompletedIds", () => {
-  test("reads the server response", () => {
-    expect(parseCompletedIds({ completedIds: ["a", "b"] })).toEqual(["a", "b"])
+describe("accounts", () => {
+  test("bring progress from other devices", async () => {
+    const { state, openPage } = world()
+    state.accounts["ada"] = ["x"]
+    state.user = ada
+    const page = openPage()
+    expect(page.getLocal()).toEqual([])
+    expect(await page.isCompleted("x")).toBe(true)
+    expect(openPage().getLocal()).toEqual(["x"])
   })
-  test("tolerates the old list format and broken responses", () => {
-    expect(parseCompletedIds([{ challengeId: "a" }, "b"])).toEqual(["a", "b"])
-    expect(parseCompletedIds({ error: "Unauthorized" })).toEqual([])
-    expect(parseCompletedIds(null)).toEqual([])
+
+  test("catch up after being offline", async () => {
+    const { state, openPage } = world()
+    state.user = ada
+    state.online = false
+    await openPage().markCompleted("a")
+    expect(await openPage().getCompleted()).toEqual(["a"])
+    state.online = true
+    await openPage().getCompleted()
+    expect(state.accounts["ada"]).toEqual(["a"])
+  })
+
+  test("are never mixed when a device is shared", async () => {
+    const { state, openPage } = world()
+    state.user = ada
+    await openPage().markCompleted("a")
+
+    // without signing out, e.g. because the session has expired
+    state.user = bob
+    expect(await openPage().getCompleted()).toEqual([])
+    expect(state.accounts).toEqual({ ada: ["a"], bob: [] })
+    expect(openPage().getName()).toBe("Bob")
+
+    openPage().forget()
+    state.user = null
+    expect(await openPage().getCompleted()).toEqual([])
+    expect(openPage().getName()).toBeNull()
+  })
+
+  test("don't write to the device anymore after signing out during a request", async () => {
+    const { state, openPage } = world()
+    state.user = ada
+    const page = openPage()
+    const request = page.markCompleted("a")
+    page.forget()
+    await request
+    state.user = null
+    expect(openPage().getName()).toBeNull()
   })
 })
 
-describe("local progress", () => {
-  test("survives corrupt storage", () => {
-    expect(readLocalProgress(memoryStorage({ [LOCAL_KEY]: "{oops" }))).toEqual([])
-  })
-})
-
-describe("progress sync", () => {
-  test("merges local and remote without losing either", async () => {
-    const api = fakeApi(["remote-1", "both"])
-    const { progress, storage } = setup(["local-1", "both"], api)
-    expect((await progress.getCompleted()).sort()).toEqual(["both", "local-1", "remote-1"])
-    // local now knows the remote ones, and the remote got the local ones
-    expect(readLocalProgress(storage).sort()).toEqual(["both", "local-1", "remote-1"])
-    expect(api.remote.sort()).toEqual(["both", "local-1", "remote-1"])
-  })
-
-  test("does not push when the remote already has everything", async () => {
-    const api = fakeApi(["a", "b"])
-    const { progress } = setup(["a"], api)
-    await progress.getCompleted()
-    expect(api.calls.map(c => c.method)).toEqual(["get"])
-  })
-
-  test("is local only when signed out", async () => {
-    const api = fakeApi(["remote"])
-    const { progress } = setup(["local"], api, null)
-    expect(await progress.getCompleted()).toEqual(["local"])
-    await progress.markCompleted("new")
-    expect(api.calls).toEqual([])
-    expect(await progress.isCompleted("new")).toBe(true)
-  })
-
-  test("completing a challenge is saved locally and remotely", async () => {
-    const api = fakeApi(["remote"])
-    const { progress, storage } = setup(["local"], api)
-    await progress.markCompleted("new")
-    expect(api.remote.sort()).toEqual(["local", "new", "remote"])
-    expect(readLocalProgress(storage).sort()).toEqual(["local", "new", "remote"])
-  })
-
-  test("API failures never break local progress", async () => {
-    const api = fakeApi([], { fail: true })
-    const { progress, storage } = setup(["local"], api)
-    await progress.markCompleted("new")
-    expect(readLocalProgress(storage)).toEqual(["local", "new"])
-    expect(await progress.getCompleted()).toEqual(["local", "new"])
-    expect(await progress.isCompleted("new")).toBe(true)
-    expect(await progress.isCompleted("other")).toBe(false)
-  })
-
-  test("a rejected response is treated like a failure", async () => {
-    const storage = memoryStorage({ [LOCAL_KEY]: '["a"]' })
-    const progress = createProgress({
-      storage,
-      fetch: async () => new Response("nope", { status: 500 }),
-      getToken: async () => "t",
-      apiBaseUrl: "http://api",
-    })
-    expect(await progress.getCompleted()).toEqual(["a"])
-    await progress.markCompleted("b")
-    expect(readLocalProgress(storage)).toEqual(["a", "b"])
-  })
-
-  test("a failing token lookup means signed out", async () => {
-    const storage = memoryStorage()
-    const progress = createProgress({
-      storage,
-      fetch: async () => {
-        throw new Error("must not be called")
-      },
-      getToken: async () => {
-        throw new Error("clerk broke")
-      },
-      apiBaseUrl: "http://api",
-    })
-    await progress.markCompleted("a")
-    expect(await progress.getCompleted()).toEqual(["a"])
-  })
-
-  test("a full or blocked storage does not throw", async () => {
-    const storage: StorageLike = {
-      getItem: () => null,
-      setItem: () => {
-        throw new Error("QuotaExceeded")
-      },
+describe("robustness", () => {
+  test("broken data starts fresh", async () => {
+    for (const broken of ["{", "null", "[]", '{"completed":3,"owner":4,"name":{}}']) {
+      const { state, openPage } = world()
+      state.stored.set(STORAGE_KEY, broken)
+      expect(await openPage().getCompleted()).toEqual([])
+      expect(await openPage().markCompleted("a")).toEqual(["a"])
     }
-    const progress = createProgress({
-      storage,
-      fetch: async () => new Response("{}"),
-      getToken: async () => null,
-      apiBaseUrl: "http://api",
+  })
+
+  test("blocked storage and failing accounts don't throw", async () => {
+    const page = createProgress({
+      storage: () => {
+        throw new Error("SecurityError")
+      },
+      getUser: async () => {
+        throw new Error("offline")
+      },
+      sync: async it => it,
     })
-    await progress.markCompleted("a")
+    await page.markCompleted("a")
+    page.setName("Kit")
+    page.forget()
+    expect(await page.getCompleted()).toEqual([])
   })
 })

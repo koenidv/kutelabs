@@ -3,7 +3,7 @@
   import { slide } from "svelte/transition"
   import type { Quiz } from "../schema/challenge"
   import { completeChallenge, prepareConfetti } from "../state/completeChallenge"
-  import { getChallengeCompleted } from "../state/completedChallenges"
+  import { learner } from "../state/learner"
   import { challengeCompleted } from "../state/state"
 
   const { config, challengeId, image }: { config: Quiz; challengeId: string; image?: string } =
@@ -20,7 +20,7 @@
 
   onMount(async () => {
     prepareConfetti()
-    if (await getChallengeCompleted(challengeId)) challengeCompleted.set(true)
+    if (await learner.isCompleted(challengeId)) challengeCompleted.set(true)
   })
 
   function choose(index: number) {

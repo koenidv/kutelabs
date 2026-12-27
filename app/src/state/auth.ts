@@ -1,26 +1,31 @@
-import { $authStore, $isLoadedStore } from "@clerk/astro/client"
+import { PUBLIC_API_BASE_URL } from "astro:env/client"
+import { atom } from "nanostores"
+import { createAuthClient, type User } from "./authClient"
 
-/**
- * Resolves the session token, or null when signed out, when Clerk is not configured or when it did
- * not load within the timeout. Right after page load the auth store is not initialised yet, so
- * reading it directly would claim the user is signed out.
- */
-export async function getAuthToken(timeoutMs = 4000): Promise<string | null> {
-  try {
-    await new Promise<void>(resolve => {
-      let unsubscribe = () => {}
-      const timer = setTimeout(done, timeoutMs)
-      function done() {
-        clearTimeout(timer)
-        queueMicrotask(() => unsubscribe())
-        resolve()
-      }
-      unsubscribe = $isLoadedStore.subscribe(loaded => {
-        if (loaded) done()
-      })
+export const authClient = createAuthClient(PUBLIC_API_BASE_URL, (input, init) => fetch(input, init))
+
+/** The signed in user, null when signed out, or undefined while it's not known yet */
+export const currentUser = atom<User | null | undefined>(undefined)
+
+let loading: Promise<User | null> | null = null
+
+/** Asks the server once per page. If it can't be reached, everything works as if signed out. */
+export function loadUser(): Promise<User | null> {
+  return (loading ??= authClient
+    .getUser()
+    .catch(e => {
+      console.warn("Accounts are not available", e)
+      return null
     })
-    return (await $authStore.get().session?.getToken()) ?? null
-  } catch {
-    return null
-  }
+    .then(user => {
+      currentUser.set(user)
+      return user
+    }))
 }
+
+export function setUser(user: User | null) {
+  loading = Promise.resolve(user)
+  currentUser.set(user)
+}
+
+export const isSignedIn = async () => (await loadUser()) !== null

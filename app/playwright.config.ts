@@ -1,12 +1,17 @@
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
-const port = Number(process.env["E2E_PORT"] ?? 4331)
+/** Both are separate from the servers used for development, and built into the app by `test:e2e` */
+const app = "http://localhost:4331"
+const api = "http://localhost:3331"
 // use an installed browser with e.g. E2E_CHANNEL=chrome
 const channel = process.env["E2E_CHANNEL"]
 
 /**
- * Runs against the production build: `bun run build` first, then `bun run test:e2e`.
- * Lessons in Kotlin are only finished with E2E_API=1. The API has to allow the origin, e.g. with E2E_PORT=4321
+ * Runs against a production build and a real API with an empty database.
+ * Lessons in Kotlin are only finished with E2E_KOTLIN=1, as they need the public Kotlin Playground.
  */
 export default defineConfig({
   testDir: "e2e",
@@ -17,15 +22,29 @@ export default defineConfig({
   reporter: "list",
   timeout: 45_000,
   outputDir: "node_modules/.cache/e2e",
-  use: { baseURL: `http://localhost:${port}`, channel, trace: "retain-on-failure" },
+  use: { baseURL: app, channel, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel }, testIgnore: "phone.e2e.ts" },
     { name: "phone", use: { ...devices["Pixel 7"], channel }, testMatch: "phone.e2e.ts" },
   ],
-  webServer: {
-    command: "bun e2e/serve.ts",
-    port,
-    reuseExistingServer: false,
-    env: { E2E_PORT: String(port) },
-  },
+  webServer: [
+    { command: "bun e2e/serve.ts", url: app, reuseExistingServer: false },
+    {
+      command: "bun ../server/src/index.ts",
+      url: api,
+      reuseExistingServer: false,
+      env: {
+        PORT: "3331",
+        ENV: "development",
+        API_ORIGIN: api,
+        APP_ORIGIN: app,
+        DB_EMBEDDED: "true",
+        DATA_DIR: mkdtempSync(join(tmpdir(), "kutelabs-e2e-")),
+        TRANSPILATION_BACKEND: "PLAYGROUND",
+        TRANSPILE_REQUIRE_AUTH: "true",
+        POSTHOG_API_KEY: "",
+        SENTRY_DSN: "",
+      },
+    },
+  ],
 })

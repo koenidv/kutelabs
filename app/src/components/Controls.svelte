@@ -13,7 +13,7 @@
   import { completeChallenge, prepareConfetti } from "../state/completeChallenge"
   import { challengeCompleted, lessonView } from "../state/state"
   import ElevatedBox from "./ElevatedBox.svelte"
-  import { getChallengeCompleted } from "../state/completedChallenges"
+  import { learner } from "../state/learner"
 
   const {
     id: challengeId,
@@ -72,7 +72,7 @@
   }
 
   async function checkLocalChallengeCompletion() {
-    if (await getChallengeCompleted(challengeId)) {
+    if (await learner.isCompleted(challengeId)) {
       challengeCompleted.set(true)
       if (!execution.running.get()) execution.passAllTests()
     }

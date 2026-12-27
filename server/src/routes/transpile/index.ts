@@ -13,16 +13,15 @@ import { RequestError, TranspilationStatus } from "./Status"
 import { transpile } from "../../transpile/transpile"
 import { transpileOnPlayground } from "../../transpile/transpileOnPlayground"
 import { ResultDTO } from "./ResultDTO"
-import { getAuth } from "@hono/clerk-auth"
+import { getUserId } from "../../auth"
 
 const app = new Hono()
 
 app.post("/kt/js", async c => {
   const startTime = Date.now()
   const body = await c.req.json().catch(() => null)
-  const auth = getAuth(c)
 
-  if (env.TRANSPILE_REQUIRE_AUTH && !auth?.userId) {
+  if (env.TRANSPILE_REQUIRE_AUTH && !(await getUserId(c))) {
     c.status(401)
     return c.json(ResultDTO.error(RequestError.Unauthorized))
   }

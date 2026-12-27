@@ -57,7 +57,7 @@ or use the provided compose file.
 | `ENV`                     | Environment hint: `development` or `production`.                                     | _undefined_                  |
 | `APP_ORIGIN`              | Origin of the app for CORS and CSRF.                                                 | `https://kutelabs.koeni.dev` |
 | `TRANSPILATION_BACKEND`   | Use kute server or Kotlin playground (KUTE \| PLAYGROUND)                            | KUTE                         |
-| `TRANSPILE_REQUIRE_AUTH`  | Require Clerk authentication for transpilation requests.                             | `true`                       |
+| `TRANSPILE_REQUIRE_AUTH`  | Require an account for transpilation requests.                             | `true`                       |
 | `TRANSPILER_NAME`         | Name of the transpiler image to use. Do not include a tag, will use latest.          | `kutelabs-transpiler`        |
 | `TRANSPILER_MEMORY`       | Memory limit for the transpiler container.                                           | `768m`                       |
 | `TRANSPILER_MEMORY_SWAP`  | Memory swap limit for the transpiler container.                                      | `768m`                       |
@@ -77,20 +77,27 @@ or use the provided compose file.
 | `DB_PASSWORD`             | Postgres password.                                                                   | `kutelabs`                   |
 | `DB_NAME`                 | Postgres database.                                                                   | `kutelabs`                   |
 | `DB_SSL`                  | Wether to use SSL for db connection                                                  | `false`                      |
-| `CLERK_PUBLISHABLE_KEY`   | Clerk publishable key for authentication.                                            | _undefined_                  |
-| `CLERK_SECRET_KEY`        | Clerk secret key for authentication.                                                 | _undefined_                  |
-| `CLERK_WEBHOOK_SECRET`    | Signing secret (`whsec_...`) of the Clerk webhook. Webhook requests are rejected without it. | _undefined_          |
+| `DB_EMBEDDED`             | Use a Postgres within this process instead, saved in `DATA_DIR`. For development only. | `false`                    |
+| `API_ORIGIN`              | Public origin of this server.                                                        | `https://api.kutelabs.koeni.dev`, development: `http://localhost:3000` |
+| `AUTH_SECRET`             | Signs sessions, create one with `openssl rand -base64 32`. If unset, everyone is signed out on restart. | _random_  |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Enables signing in with GitHub.                                     | _undefined_                  |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enables signing in with Google.                                     | _undefined_                  |
+| `SMTP_URL`                | Mail server (`smtps://user:password@host`), enables resetting forgotten passwords.   | _undefined_                  |
+| `MAIL_FROM`               | Sender of these mails.                                                               | see `src/env.ts`             |
 
 ## Database
 
-The schema lives in `src/db/schema.ts`, migrations in `drizzle/`. Apply them with `bunx drizzle-kit migrate` (uses the `DB_*` variables).
+The schema lives in `src/db/schema.ts`, migrations in `drizzle/`. They are applied when the server starts.
 After changing the schema, run `bunx drizzle-kit generate --name <name>` and commit the result.
 
-`0000_initial` creates the tables as they existed before migrations were introduced. If your database was created with `drizzle-kit push`, don't run it, apply only `0001_cascade_user_deletes.sql` (or mark 0000 as applied).
+**`0000_better_auth` deletes the tables of the previous version with Clerk**, including all progress.
 
-## Webhook
+## Accounts
 
-Clerk should send `user.created` and `user.deleted` events to `POST /webhook/clerk`. Requests are verified with the svix signature headers and `CLERK_WEBHOOK_SECRET`; requests are rejected if the secret is not set.
+[Better Auth](https://better-auth.com/) handles `/auth/*`, see `src/auth/createAuth.ts`. `GET /auth/options` tells the app which ways to sign in are configured.
+For GitHub or Google, set the callback url to `<API_ORIGIN>/auth/callback/github` or `/google`.
+
+An account is required for `POST /user/progress`, and for transpiling unless `TRANSPILE_REQUIRE_AUTH` is off.
 
 ## Tests
 
@@ -107,10 +114,6 @@ The transpilation step is run in a gVisor-run docker container without network a
 ## Observability
 
 The server captures transpilation events in PostHog to track usage, performance, and correlate this with app behavior. Errors are reported to Sentry for debugging.
-
-## Authorization
-
-Authentication is handled by Clerk. The default authorization scope is required for transpilation and reading/updating user data.
 
 ## Validation
 

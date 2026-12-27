@@ -1,6 +1,5 @@
 export const MAX_CHALLENGE_ID_LENGTH = 200
 export const MAX_BULK_CHALLENGES = 2000
-export const MAX_NICKNAME_LENGTH = 50
 
 export function parseChallengeId(value: unknown): string | null {
   if (typeof value !== "string") return null
@@ -20,13 +19,4 @@ export function parseChallengeIds(value: unknown): string[] | null {
     ids.add(id)
   }
   return [...ids]
-}
-
-export function parseNickname(value: unknown): string | null {
-  if (typeof value !== "string") return null
-  const name = value.trim()
-  // control characters have no place in a display name
-  if (name.length === 0 || name.length > MAX_NICKNAME_LENGTH || /[\u0000-\u001f\u007f]/.test(name))
-    return null
-  return name
 }

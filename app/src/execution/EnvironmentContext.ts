@@ -1,3 +1,4 @@
+import { learner } from "../state/learner"
 import { SandboxCallbacks, type NestedFunctions } from "@kutelabs/client-runner"
 import { addLog, confettiRef, displayMessage } from "../state/state"
 
@@ -26,7 +27,7 @@ const consoleCallbacks = {
 const setUsername = (name: string) => {
   if (typeof name === "string" && name.trim().length > 0 && name !== "Your name here") {
     displayMessage(`Welcome ${name.trim()}!`, "success")
-    localStorage.setItem("username", name.trim())
+    learner.setName(name)
   }
 }
 const setUsernameKotlinSignature = `(name: String)`

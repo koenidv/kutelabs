@@ -48,8 +48,7 @@ dialog::backdrop {
   background: #363127a0;
 }
 
-html :has(clerk-signed-out:not([hidden]) .dialog-container),
-body :has(clerk-signed-out:not([hidden]) .dialog-container) {
+html:has(dialog[open]) {
   overflow: hidden;
 }
 

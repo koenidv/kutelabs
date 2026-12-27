@@ -1,6 +1,6 @@
 ---
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/astro/components"
 import { getCharacter } from "../../characters"
+import AccountButton from "../../components/auth/AccountButton.svelte"
 import InnerLayout from "../../layouts/InnerLayout.astro"
 import { navigationStore } from "../../navigation/NavigationStore"
 import type { Challenge } from "../../schema/challenge"
@@ -12,16 +12,7 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 ---
 
 <InnerLayout title="Learn" description="All kutelabs lessons, from your first block to real Kotlin.">
-  <Fragment slot="header">
-    <SignedOut isStatic={true}>
-      <SignInButton mode="modal" asChild>
-        <button class="text-sm font-semibold underline underline-offset-4 hover:no-underline">
-          Sign in to keep your progress everywhere
-        </button>
-      </SignInButton>
-    </SignedOut>
-    <SignedIn isStatic={true}><UserButton showName={true} /></SignedIn>
-  </Fragment>
+  <AccountButton slot="header" image={getCharacter("wave")!.src} client:load />
 
   <div class="mx-auto max-w-4xl w-full px-4 lg:px-8 pb-24">
     <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6">Let's learn Kotlin!</h1>
@@ -111,7 +102,7 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 </style>
 
 <script>
-  import { getCompletedChallenges, getLocalCompletedChallenges } from "../../state/completedChallenges"
+  import { learner } from "../../state/learner"
 
   const lessons = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-lesson]"))
 
@@ -147,8 +138,8 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 
   // show this device's progress right away, then add what the account knows once it has loaded
   const update = () => {
-    showProgress(getLocalCompletedChallenges())
-    getCompletedChallenges().then(showProgress, e => console.warn("Could not load progress", e))
+    showProgress(learner.getLocal())
+    learner.getCompleted().then(showProgress)
   }
   update()
   // the page might be restored after finishing a lesson

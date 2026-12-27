@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import {
   celebration,
   dragBlock,
@@ -58,6 +58,31 @@ test("a program can be built by dragging and typing", async ({ page }) => {
   await expect(celebration(page)).toBeVisible()
 })
 
+test("names stay the same when a changed lesson is opened again", async ({ page }) => {
+  const id = "introduction/whats-this"
+  const names = () =>
+    page.locator("editor-mixed").evaluate((e: any) => JSON.stringify(e.serialize()).match(/"name":"[^"]*"/g))
+  await openLesson(page, id)
+  const original = await names()
+  expect(original).toContain('"name":"main"')
+
+  const main = (await page.locator("editor-mixed").getByText("main", { exact: true }).boundingBox())!
+  const [x, y] = [main.x + main.width + 60, main.y + main.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 30, y + 30, { steps: 5 })
+  await page.mouse.up()
+  await expect
+    .poll(() => page.evaluate(id => localStorage.getItem(`editor-blocks-${id}`), id))
+    .not.toBeNull()
+
+  for (let i = 0; i < 2; i++) {
+    await openLesson(page, id)
+    await page.waitForTimeout(300)
+    expect(await names()).toEqual(original)
+  }
+})
+
 test("blocks are still there after a reload, and can be reset", async ({ page }) => {
   await openLesson(page, hello)
   const initial = await kotlin(page)
@@ -103,17 +128,6 @@ test("the quiz can be solved after a wrong answer", async ({ page }) => {
   await expect(celebration(page)).toBeVisible()
 })
 
-test("Kotlin can be typed", async ({ page }) => {
-  await page.goto("/learn/pure-code/println")
-  const editor = page.locator(".prism-code-editor textarea")
-  await expect(editor).toHaveValue(/fun main/)
-  await editor.press("ControlOrMeta+a")
-  await editor.pressSequentially("// hi")
-  await expect(editor).toHaveValue("// hi")
-  await page.getByRole("button", { name: /^Start over/ }).click()
-  await expect(editor).toHaveValue(/fun main/)
-})
-
 test("the postcard can be flipped by keyboard", async ({ page }) => {
   await page.goto("/learn/final/done")
   await page
@@ -130,14 +144,15 @@ test("unknown pages are friendly", async ({ page }) => {
   await expect(page).toHaveURL(/\/learn/)
 })
 
-for (const [name, block] of [
-  ["blocked", (route: Route) => route.abort()],
-  ["never answering", () => {}],
-] as const)
-  test(`lessons work with the login ${name}`, async ({ page }) => {
-    await page.route(url => url.hostname.includes("clerk"), block)
-    for (let i = 0; i < 4; i++) await openLesson(page, hello) // depended on which script was first
-    await loadSolution(page, hello)
-    await run(page).click()
-    await expect(celebration(page)).toBeVisible()
-  })
+test("lessons work without the server", async ({ page }) => {
+  await page.route(
+    url => url.port === "3331",
+    route => route.abort()
+  )
+  await openLesson(page, hello)
+  await loadSolution(page, hello)
+  await run(page).click()
+  await expect(celebration(page)).toBeVisible()
+  await page.goto("/learn")
+  await expect(page.locator(`[data-lesson="${hello}"] .check`)).toBeVisible()
+})

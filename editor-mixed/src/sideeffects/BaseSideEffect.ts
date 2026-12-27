@@ -37,7 +37,10 @@ export abstract class BaseSideEffect<
     connectorRegistry: ConnectorRInterface,
     requestUpdate: () => void
   ) {
-    blockRegistry.on("workspaceAdded", ({ block }) => this.onBlockAddedToWorkspace(block))
+    blockRegistry.on("workspaceAdded", ({ block }) => {
+      // events arrive later: other blocks might have been loaded since, the old ones must not reserve their names
+      if (blockRegistry.isRegistered(block)) this.onBlockAddedToWorkspace(block)
+    })
     blockRegistry.on("workspaceRemoved", ({ block }) => this.onBlockRemovedFromWorkspace(block))
     blockRegistry.on("registeredClone", ({ block }) => this.onRegisteredClone(block))
 

@@ -2,8 +2,6 @@
 import netlify from "@astrojs/netlify";
 import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
-import clerk from './integrations/optionalClerk.mjs';
-import { neobrutalism } from '@clerk/themes';
 import sentry from "@sentry/astro";
 import compress from "astro-compress";
 import icon from "astro-icon";
@@ -23,13 +21,10 @@ export default defineConfig({
       project: "kutelabs-astro",
       authToken: process.env["SECRET_SENTRY_AUTH_TOKEN"],
     },
-  })] : []), clerk({
-    afterSignOutUrl: "/learn", signInFallbackRedirectUrl: "/learn", signUpFallbackRedirectUrl: "/learn", appearance: {
-      baseTheme: [neobrutalism],
-      variables: { borderRadius: "0", colorPrimary: "#6828EF" },
-    }
-  }), tailwind(), icon(), svelte(), markdownIntegration(), compress()],
+  })] : []), tailwind(), icon(), svelte(), markdownIntegration(), compress()],
   output: "static",
+  // builds and checks would otherwise break a running dev server, as they'd replace its files
+  vite: { cacheDir: `node_modules/.vite-${process.argv[2] ?? "dev"}` },
   devToolbar: { enabled: false },
   adapter: netlify({
     imageCDN: true,
@@ -44,8 +39,6 @@ export default defineConfig({
       PUBLIC_POSTHOG_API_KEY: envField.string({ context: "client", access: "public", optional: true, startsWith: "phc_" }),
       PUBLIC_SENTRY_DSN: envField.string({ context: "client", access: "public", optional: true, url: true, includes: "sentry.io" }),
       SECRET_SENTRY_AUTH_TOKEN: envField.string({ context: "server", access: "secret", optional: true, startsWith: "sntrys_" }),
-      PUBLIC_CLERK_PUBLISHABLE_KEY: envField.string({ context: "client", access: "public", optional: false, startsWith: "pk_" }),
-      CLERK_SECRET_KEY: envField.string({ context: "server", access: "secret", optional: false, startsWith: "sk_" }),
       PUBLIC_TRANSPILE_REQUIRE_AUTH: envField.boolean({ context: "client", access: "public", optional: false, default: true }),
     }
   },

@@ -3,7 +3,6 @@ import {
   MAX_BULK_CHALLENGES,
   parseChallengeId,
   parseChallengeIds,
-  parseNickname,
 } from "../../../src/validation/userInput"
 
 describe("userInput", () => {
@@ -27,11 +26,5 @@ describe("userInput", () => {
     expect(
       parseChallengeIds(Array.from({ length: MAX_BULK_CHALLENGES + 1 }, (_, i) => `c${i}`))
     ).toBeNull()
-  })
-
-  test("nickname", () => {
-    expect(parseNickname("  Ada ")).toBe("Ada")
-    for (const bad of ["", "  ", 1, null, "x".repeat(51), "a\nb", "a\u0000b"])
-      expect(parseNickname(bad)).toBeNull()
   })
 })

@@ -128,7 +128,7 @@
     },
     "mainFunction": "processUsername"
   },
-  "goal": "Type your name (for example Mo) into the text block and run the program.",
+  "goal": "Type your name (for example Flo) into the text block and run the program.",
   "hints": [
     "The text block is the purple one on the right. Drag it onto the turquoise block with the arrow pointing at it.",
     "Click into the text block to type. The text block has to stay connected to the turquoise block.",
@@ -183,7 +183,7 @@
                   "draggable": false,
                   "data": {
                     "type": "string",
-                    "value": "Mo",
+                    "value": "Flo",
                     "placeholder": "Your name here"
                   }
                 },

@@ -70,6 +70,10 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
     this._blocks.delete(block)
   }
 
+  public isRegistered(block: AnyBlock): boolean {
+    return this._blocks.has(block)
+  }
+
   public getRegistered(block: AnyBlock): AnyRegisteredBlock {
     const registered = this._blocks.get(block)
     if (!registered) throw new Error("Block is not registered")

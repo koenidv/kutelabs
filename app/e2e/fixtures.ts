@@ -106,3 +106,15 @@ export async function dragBlock(
 
 export const run = (page: Page) => page.getByRole("button", { name: "Run your code" })
 export const celebration = (page: Page) => page.locator(".celebration")
+
+/** Fills in the form for a new account, it has to be open */
+export async function signUp(page: Page, name: string) {
+  const email = `${crypto.randomUUID()}@example.com`
+  const password = "snails are slow"
+  await page.getByRole("button", { name: "I'm new" }).click()
+  await page.getByLabel("What should Boozle call you?").fill(name)
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password").fill(password)
+  await page.getByRole("button", { name: "Create account" }).click()
+  return { email, password }
+}

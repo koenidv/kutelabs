@@ -1,6 +1,6 @@
 /** Serves the production build for the browser tests, like the static hosting does */
-const dist = new URL("../dist", import.meta.url).pathname
-const port = Number(process.env["E2E_PORT"] ?? 4331)
+const dist = new URL("../dist-e2e", import.meta.url).pathname
+const port = 4331
 
 Bun.serve({
   port,

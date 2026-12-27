@@ -10,9 +10,9 @@
   ],
   "scripts": {
     "postinstall": "chmod +x ./scripts/convert-schemas.sh && ./scripts/convert-schemas.sh",
-    "test": "bun test",
+    "test": "bun test ./app ./client-runner ./editor-mixed ./shared && cd server && bun test",
     "test:e2e": "cd app && bun run test:e2e",
-    "test:kotlin": "KOTLIN_PLAYGROUND=1 bun test",
+    "test:kotlin": "KOTLIN_PLAYGROUND=1 bun test ./app ./editor-mixed",
     "typecheck": "for p in client-runner shared server editor-mixed; do (cd $p && bunx tsc --noEmit -p .) || exit 1; done; cd app && bunx astro check --minimumSeverity error"
   },
   "packageManager": "bun@1.1.27",

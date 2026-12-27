@@ -32,7 +32,17 @@ export const env = cleanEnv(process.env, {
   DB_NAME: str({ default: "kutelabs" }),
   DB_SSL: bool({ default: false }),
 
-  CLERK_SECRET_KEY: str({ default: undefined }),
-  CLERK_PUBLISHABLE_KEY: str({ default: undefined }),
-  CLERK_WEBHOOK_SECRET: str({ default: undefined }),
+  /** Runs a database within the server, for development only */
+  DB_EMBEDDED: bool({ default: false }),
+
+  API_ORIGIN: str({ default: "https://api.kutelabs.koeni.dev", devDefault: "http://localhost:3000" }),
+  /** Signs the sessions, e.g. from `openssl rand -base64 32` */
+  AUTH_SECRET: str({ default: undefined }),
+  GITHUB_CLIENT_ID: str({ default: undefined }),
+  GITHUB_CLIENT_SECRET: str({ default: undefined }),
+  GOOGLE_CLIENT_ID: str({ default: undefined }),
+  GOOGLE_CLIENT_SECRET: str({ default: undefined }),
+  /** Needed to reset passwords, e.g. smtps://user:password@smtp.example.com */
+  SMTP_URL: str({ default: undefined }),
+  MAIL_FROM: str({ default: "kutelabs <boozle@kutelabs.koeni.dev>" }),
 })

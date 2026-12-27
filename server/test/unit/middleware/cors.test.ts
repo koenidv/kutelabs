@@ -13,11 +13,11 @@ describe("cors", () => {
       headers: {
         Origin: "https://app.example",
         "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization,content-type,accept",
+        "Access-Control-Request-Headers": "content-type,accept",
       },
     })
     const allowed = (res.headers.get("Access-Control-Allow-Headers") ?? "").toLowerCase()
-    for (const header of ["authorization", "content-type", "accept"])
+    for (const header of ["content-type", "accept"])
       expect(allowed).toContain(header)
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://app.example")
     expect(res.headers.get("Access-Control-Allow-Credentials")).toBe("true")

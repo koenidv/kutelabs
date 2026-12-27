@@ -1,131 +1,109 @@
 /**
- * Pure logic of the lesson progress: what was completed locally and remotely, and how both sides
- * are merged. Nothing in here may throw because of the network or the storage: progress made on
- * this device must always work, even when the API or the login does not.
+ * What a learner has done, saved in one place on this device.
+ *
+ * Without an account, nothing ever leaves the device. When signing in, everything done as a guest moves to the account
+ * and this record becomes a copy of it. It always knows whom it belongs to, so people sharing a device never get
+ * the progress of someone else.
+ * Nothing in here throws: lessons have to work, even if the storage or the network don't.
  */
+export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
-export type StorageLike = Pick<Storage, "getItem" | "setItem">
+export type LearnerRecord = {
+  /** Id of the account, null for a guest */
+  owner: string | null
+  /** How Boozle calls the learner */
+  name: string | null
+  completed: string[]
+}
 
 export type ProgressDeps = {
-  storage: StorageLike
-  fetch: (input: string, init?: RequestInit) => Promise<Response>
-  /** Resolves the auth token, or null when signed out or the login is not available */
-  getToken: () => Promise<string | null>
-  apiBaseUrl: string
+  storage: () => StorageLike
+  /** Resolves the signed in account, or null for guests */
+  getUser: () => Promise<{ id: string; name: string } | null>
+  /** Adds lessons to the account and returns all of its completed lessons */
+  sync: (completed: string[]) => Promise<string[]>
 }
 
-export const LOCAL_KEY = "completedChallenges"
-
-/** Merges lists of ids without duplicates, keeping the order of first appearance */
-export function mergeProgress(...lists: (readonly unknown[] | null | undefined)[]): string[] {
-  const merged = new Set<string>()
-  for (const list of lists)
-    for (const id of list ?? []) if (typeof id === "string" && id.length > 0) merged.add(id)
-  return [...merged]
-}
-
-/** Reads the ids from an API response: `{completedIds: string[]}` (and the older list of objects) */
-export function parseCompletedIds(json: unknown): string[] {
-  if (Array.isArray(json))
-    return mergeProgress(
-      json.map(it => (typeof it === "string" ? it : (it as { challengeId?: unknown })?.challengeId))
-    )
-  const ids = (json as { completedIds?: unknown } | null)?.completedIds
-  return Array.isArray(ids) ? mergeProgress(ids) : []
-}
-
-export function readLocalProgress(storage: StorageLike): string[] {
-  try {
-    return mergeProgress(JSON.parse(storage.getItem(LOCAL_KEY) || "[]"))
-  } catch {
-    return []
-  }
-}
-
-export function writeLocalProgress(storage: StorageLike, ...lists: string[][]): string[] {
-  const merged = mergeProgress(readLocalProgress(storage), ...lists)
-  try {
-    storage.setItem(LOCAL_KEY, JSON.stringify(merged))
-  } catch (e) {
-    console.warn("Could not save progress on this device", e)
-  }
-  return merged
-}
+export const STORAGE_KEY = "kutelabs-learner"
+const guest = (): LearnerRecord => ({ owner: null, name: null, completed: [] })
 
 export function createProgress(deps: ProgressDeps) {
-  const headers = (token: string) => ({
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    Authorization: `Bearer ${token}`,
-  })
-
-  /** Sends all given ids and returns everything the server knows afterwards, or null on failure */
-  async function push(token: string, ids: string[]): Promise<string[] | null> {
+  function read(): LearnerRecord {
     try {
-      const res = await deps.fetch(`${deps.apiBaseUrl}/user/challenge/completed/bulk`, {
-        method: "post",
-        headers: headers(token),
-        body: JSON.stringify({ challengeIds: ids }),
-      })
-      if (!res.ok) return null
-      return parseCompletedIds(await res.json())
+      const { owner, name, completed } = JSON.parse(deps.storage().getItem(STORAGE_KEY) ?? "{}")
+      return {
+        owner: typeof owner === "string" ? owner : null,
+        name: typeof name === "string" ? name : null,
+        completed: Array.isArray(completed) ? completed.filter(it => typeof it === "string") : [],
+      }
+    } catch {
+      return guest()
+    }
+  }
+
+  function write(record: LearnerRecord) {
+    try {
+      deps.storage().setItem(STORAGE_KEY, JSON.stringify(record))
+    } catch (e) {
+      console.warn("Could not save progress on this device", e)
+    }
+  }
+
+  function add(completed: string[]) {
+    const record = read()
+    write({ ...record, completed: [...new Set([...record.completed, ...completed])] })
+  }
+
+  /** Brings the record and the account together. The record stays as it is if the account can't be reached. */
+  async function synchronize(): Promise<string[]> {
+    const startedBy = session
+    try {
+      const user = await deps.getUser()
+      if (startedBy !== session) return []
+      const record = read()
+      if (!user) {
+        // signed out elsewhere, or the session has ended: this belongs to the account, not to a guest.
+        // It's kept, as the server might just not be available
+        return record.completed
+      }
+      if (record.owner !== user.id) {
+        const isGuest = record.owner === null
+        write({ owner: user.id, name: user.name, completed: isGuest ? record.completed : [] })
+      }
+      const synced = await deps.sync(read().completed)
+      if (startedBy === session) add(synced)
     } catch (e) {
       console.warn("Could not sync progress", e)
-      return null
     }
+    return read().completed
   }
 
-  async function pull(token: string): Promise<string[] | null> {
-    try {
-      const res = await deps.fetch(`${deps.apiBaseUrl}/user/challenge/completed`, {
-        method: "get",
-        headers: headers(token),
-      })
-      if (!res.ok) return null
-      return parseCompletedIds(await res.json())
-    } catch (e) {
-      console.warn("Could not load progress", e)
-      return null
-    }
-  }
+  /** Changes when signing out, running requests don't matter anymore then */
+  let session = 0
+  let pending: Promise<string[]> | null = null
 
-  async function token(): Promise<string | null> {
-    try {
-      return await deps.getToken()
-    } catch {
-      return null
-    }
+  return {
+    /** What is known on this device, without waiting for the account */
+    getLocal: (): string[] => read().completed,
+    /** Everything completed, including on other devices */
+    getCompleted: (): Promise<string[]> => (pending ??= synchronize()),
+    isCompleted: async (id: string): Promise<boolean> =>
+      read().completed.includes(id) || (await (pending ??= synchronize())).includes(id),
+    markCompleted(id: string): Promise<string[]> {
+      add([id])
+      return (pending = synchronize())
+    },
+    getName: (): string | null => read().name,
+    setName: (name: string) => write({ ...read(), name: name.trim() || null }),
+    /** Leaves nothing behind for the next person, called when signing out */
+    forget() {
+      session++
+      pending = null
+      try {
+        deps.storage().removeItem(STORAGE_KEY)
+      } catch {
+        // nothing was stored either
+      }
+    },
   }
-
-  /**
-   * Everything completed, locally and remotely, merged. Whatever is only known on one side is
-   * handed to the other. Falls back to the local list if the remote side fails.
-   */
-  async function getCompleted(): Promise<string[]> {
-    const local = readLocalProgress(deps.storage)
-    const t = await token()
-    if (!t) return local
-    const remote = await pull(t)
-    if (!remote) return local
-    const merged = mergeProgress(local, remote)
-    writeLocalProgress(deps.storage, merged)
-    if (local.some(id => !remote.includes(id))) await push(t, merged)
-    return merged
-  }
-
-  async function isCompleted(id: string): Promise<boolean> {
-    if (readLocalProgress(deps.storage).includes(id)) return true
-    return (await getCompleted()).includes(id)
-  }
-
-  /** Always saves locally first; then syncs when signed in. Never throws. */
-  async function markCompleted(id: string): Promise<void> {
-    const local = writeLocalProgress(deps.storage, [id])
-    const t = await token()
-    if (!t) return
-    const remote = await push(t, local)
-    if (remote) writeLocalProgress(deps.storage, remote)
-  }
-
-  return { getCompleted, isCompleted, markCompleted }
 }

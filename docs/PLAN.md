@@ -60,7 +60,7 @@ The lessons can only teach what the engine can do, so this comes before writing 
 - **Lists:** get, set, add, remove, size, contains (including mutable lists)
 - **Text:** joining and templates, length, upper / lowercase, contains, converting to and from numbers
 - **Maths:** remainder, negative numbers, rounding, min / max, random
-- **Decisions:** `else if` chains; `when` if it works well as a block
+- **Decisions:** `else if` chains (`when` was left out: as a block, it's harder to read than `else if`)
 - **Functions:** early `return`, and calling a function as a step without using its result
 - **Variables:** `+=` style changes, types worked out from the value
 
@@ -100,10 +100,14 @@ Debugging lessons stay available in development only.
 - A lesson screen that works on phones; a proper celebration on completion
 - 404 page, social preview, self-hosted fonts, page transitions
 
-### 7. Keeping it that way
+### 7. Our own accounts (added later)
+- Better Auth on the existing server instead of Clerk, with a dialog in the style of the site
+- One record for guests and accounts, that moves along when signing in and is never mixed up between people
+
+### 8. Keeping it that way
 Unit tests, browser tests over the real path, type checks and lesson checks in CI. Updated docs.
 
 ## Deliberately not included
 - Pushing or deploying: `release/*` branches deploy to production, that stays a manual decision
-- Accounts beyond the existing Clerk sign-in, leaderboards, streaks: pressure isn't cute
+- Leaderboards, streaks: pressure isn't cute
 - Dependency major upgrades (Astro 6, Tailwind 4): large, risky, invisible to learners

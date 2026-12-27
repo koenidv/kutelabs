@@ -71,17 +71,18 @@
   )
 </script>
 
-<div class="grid lg:grid-cols-[17rem_minmax(0,1fr)] gap-4 lg:gap-8 items-end w-full">
-  <div class="flex lg:flex-col items-end lg:items-center gap-4">
-    <div class="order-2 lg:order-1 grow lg:w-full mb-4 lg:mb-0">
+<!-- Boozle looks over the upper edge of the editor, which hides where the drawing ends -->
+<div class="relative w-full">
+  <div class="flex items-end justify-end gap-5 max-lg:flex-row-reverse lg:absolute lg:bottom-full lg:right-8 -mb-1.5 pointer-events-none">
+    <div class="grow lg:w-60 mb-8 lg:mb-20">
       {#key said + $logState.length}
         <p class="bubble" role="status">{said}</p>
       {/key}
     </div>
-    <img src={character} alt="Boozle, a small green monster with a hoodie" class="order-1 lg:order-2 w-32 lg:w-64 flex-none" />
+    <img src={character} alt="Boozle, a small green monster with a hoodie" class="w-32 lg:w-64 flex-none" />
   </div>
 
-  <div class="border-4 border-black bg-white shadow-[8px_8px_0_black] min-w-0">
+  <div class="relative border-4 border-black bg-white shadow-[8px_8px_0_black] min-w-0">
     <div class="relative h-[24rem] lg:h-[25rem] overflow-hidden">
       <EditorMixedWrapper {data} minimal />
     </div>
@@ -117,14 +118,14 @@
     background: white;
     border: solid black;
     border-width: 0 3px 3px 0;
-    left: calc(50% - 8px);
-    bottom: -10px;
-    transform: rotate(45deg);
+    right: -10px;
+    bottom: 1rem;
+    transform: rotate(-45deg);
   }
   @media (max-width: 1023px) {
     .bubble::after {
       left: -10px;
-      bottom: 1rem;
+      right: auto;
       transform: rotate(135deg);
     }
   }

@@ -17,6 +17,9 @@ services:
       - DB_USER=kutelabs
       - DB_PASSWORD=kutelabs
       - DB_NAME=kutelabs
+      - API_ORIGIN=https://test.api.kutelabs.koeni.dev
+      # openssl rand -base64 32
+      - AUTH_SECRET=${AUTH_SECRET:?}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kutelabs.rule=Host(`test.api.kutelabs.koeni.dev`)"

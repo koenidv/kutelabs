@@ -1,5 +1,6 @@
 ---
 import { Markdown } from "@astropub/md"
+import { PUBLIC_TRANSPILE_REQUIRE_AUTH } from "astro:env/client"
 import { Icon } from "astro-icon/components"
 import { getCharacter } from "../../characters"
 import BottomPanel from "../../components/BottomPanel.svelte"
@@ -13,7 +14,7 @@ import LessonTabs from "../../components/LessonTabs.svelte"
 import NextChallengeButton from "../../components/NextChallengeButton.svelte"
 import Postcard from "../../components/Postcard.svelte"
 import Quiz from "../../components/Quiz.svelte"
-import SignInDialog from "../../components/SignInDialog.astro"
+import SignInGate from "../../components/auth/SignInGate.svelte"
 import Snackbar from "../../components/Snackbar.svelte"
 import Tests from "../../components/Tests.svelte"
 import InnerLayout from "../../layouts/InnerLayout.astro"
@@ -40,6 +41,10 @@ const position = section.lessons.findIndex(it => it.id === id) + 1
 const sectionTitle = (section.data as Section).title
 
 const character = getCharacter(story.character)
+
+// Kotlin is transpiled on the server
+const { language } = challenge.environment
+const needsAccount = PUBLIC_TRANSPILE_REQUIRE_AUTH && language !== "js" && language !== "none"
 const celebration = getCharacter("celebrate")!.src
 ---
 
@@ -67,7 +72,7 @@ const celebration = getCharacter("celebrate")!.src
     {(editor.type === "mixed" || editor.type === "code") && <HelpDialog editorType={editor.type} />}
   </Fragment>
 
-  <SignInDialog executionLanguage={challenge.environment.language} />
+  {needsAccount && <SignInGate image={getCharacter("stop")!.src} client:load />}
 
   {
     editor.type === "postcard" ? (

@@ -18,6 +18,7 @@ export type BlockRegisterOptions = {
 export interface BlockRInterface extends Emitter<BlockREvents> {
   register(block: AnyBlock, position?: Coordinates, size?: SizeProps, options?: BlockRegisterOptions): void
   deregister(block: AnyBlock,): void
+  isRegistered(block: AnyBlock): boolean
   getRegistered(block: AnyBlock): AnyRegisteredBlock
   getRegisteredById(id: string): AnyRegisteredBlock | undefined
 
