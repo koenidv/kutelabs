@@ -1,0 +1,151 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 20,
+    "title": "Sums and shouting",
+    "description": "Kotlin can calculate and change text",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffe0a8",
+    "character": "machine",
+    "dialog": {
+      "static": "A code field can hold more than one word. Kotlin can do **maths**: type `6 * 7` and it works out the answer, because `*` means times.\n\nText can do tricks too. If you add `.uppercase()` right behind a piece of text, Kotlin turns it into capital letters.\n\nFill the first code field with `6 * 7` and the second with `\"boozle\".uppercase()`, then run."
+    },
+    "confetti": true
+  },
+  "goal": "Print 42 and BOOZLE by typing Kotlin into the two code fields.",
+  "hints": [
+    "Each print block has its own code field. Click into it and type.",
+    "The first field gets 6 * 7. The second one needs quotes around boozle.",
+    "Type \"boozle\".uppercase() with the quotes, a dot, and round brackets at the end."
+  ],
+  "environment": {
+    "language": "unset",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "both": {
+          "description": "Boozle prints 42 and BOOZLE",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"42\",\"BOOZLE\"]).map(String);const norm=s=>s;if(want.length>0&&out.length===0)return \"Nothing was printed. Type 6 * 7 into the first code field and \\\"boozle\\\".uppercase() into the second.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Check the code field of that print block.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "dynamic",
+                    "value": "6 * 7",
+                    "editable": true
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "dynamic",
+                        "value": "\"boozle\".uppercase()",
+                        "editable": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "dynamic",
+                    "value": "",
+                    "editable": true
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "dynamic",
+                        "value": "",
+                        "editable": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "hideDrawer": true,
+    "mainFunction": "main"
+  }
+}

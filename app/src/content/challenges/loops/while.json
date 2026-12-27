@@ -1,0 +1,253 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "Until they are gone",
+    "description": "Repeat for as long as something is true",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffd8a8",
+    "character": "machine",
+    "dialog": {
+      "static": "I have **3** snacks. I eat one at a time, and I keep going until none are left.\n\nThe **while** block repeats its blocks **while** its question is _yes_, and stops as soon as the answer is _no_. So something inside must change, or it never ends.\n\nBuild a **while** block that asks **snacks > 0**. Inside, print **snacks**, then use a **set** block to make snacks one smaller: **snacks - 1**."
+    },
+    "confetti": true
+  },
+  "goal": "Count the snacks down: print 3, 2 and 1.",
+  "hints": [
+    "Hook a comparison block into the while block: snacks, then >, then 0.",
+    "Inside the loop, print snacks first. Then set snacks to snacks - 1 with the set and math blocks.",
+    "If the loop never stops, snacks is not getting smaller. Is the set block inside the while block?"
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "countdown": {
+          "description": "Boozle eats the snacks one by one",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([3,2,1]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print snacks inside the while block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `The countdown stopped at ${out[out.length-1]}. Does the loop go all the way down to 1?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say ${want[i]}. Does snacks go down by exactly 1 each round?`}}if(out.length>want.length)return `The countdown went on after 1. The loop should only run while snacks > 0.`;return true;}"
+        },
+        "loop": {
+          "description": "Boozle uses a while block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/while \\(/.test(code))return \"Use the while block to repeat the steps.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "snacks",
+                "type": "int"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 3,
+                    "editable": false
+                  },
+                  "draggable": false
+                },
+                {
+                  "on": "after",
+                  "type": "loop",
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "logic_comparison",
+                      "data": {
+                        "mode": ">"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "comparisonInput",
+                          "type": "variable",
+                          "data": {
+                            "name": "snacks"
+                          }
+                        },
+                        {
+                          "on": "comparisonInput",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 0
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "inner",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "snacks"
+                          }
+                        },
+                        {
+                          "on": "after",
+                          "type": "variable_set",
+                          "connectedBlocks": [
+                            {
+                              "on": "inner",
+                              "type": "variable",
+                              "data": {
+                                "name": "snacks"
+                              }
+                            },
+                            {
+                              "on": "input",
+                              "type": "math_operation",
+                              "data": {
+                                "operator": "-"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "snacks"
+                                  }
+                                },
+                                {
+                                  "on": "input",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 1
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "snacks",
+                "type": "int"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 3,
+                    "editable": false
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "loop",
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": ">"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "variable_set",
+        "data": {
+          "mode": "="
+        },
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "-"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

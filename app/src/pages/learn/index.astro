@@ -1,109 +1,210 @@
 ---
+import { getCharacter } from "../../characters"
+import AccountButton from "../../components/auth/AccountButton.svelte"
 import InnerLayout from "../../layouts/InnerLayout.astro"
-import ElevatedBox from "../../components/ElevatedBox.astro"
-import type { Challenge } from "../../schema/challenge"
 import { navigationStore } from "../../navigation/NavigationStore"
-import { Image } from "astro:assets"
-import { SignedIn, SignedOut, UserButton, SignInButton } from "@clerk/astro/components"
+import type { Challenge } from "../../schema/challenge"
+import type { Section } from "../../schema/section"
 
-const challenges = await navigationStore.getChallenes()
+const sections = (await navigationStore.getSections()).filter(it => it.lessons.length > 0)
+const first = sections[0].lessons[0]
+const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
 ---
 
-<InnerLayout title="learn">
-  <div class="w-full flex flex-col items-center">
-    <div class="max-w-4xl w-full p-8 flex flex-col" role="list">
-      <div class="pb-8">
-        <h1 class="text-5xl font-poppins font-black text-outlined text-white">
-          Let's learn Kotlin!
-        </h1>
-        <div class="h-4 mt-2">
-        <SignedOut isStatic={true}>
-          <SignInButton mode="modal">
-            <p>Sign in to sync your progress</p>
-          </SignInButton>
-        </SignedOut>
-        <SignedIn isStatic={true}>
-          <UserButton showName={true}/>
-        </SignedIn>
+<InnerLayout title="Learn" description="All kutelabs lessons, from your first block to real Kotlin." footer>
+  <AccountButton slot="header" image={getCharacter("wave")!.src} client:load />
+
+  <div class="mx-auto max-w-4xl w-full px-4 lg:px-8 pb-24">
+    <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6">Let's learn coding!</h1>
+
+    <a
+      id="continue"
+      data-celebrate={getCharacter("celebrate")!.src}
+      href={`/learn/${first.id}`}
+      class="group flex items-end gap-4 neo-panel neo-press bg-success">
+      <img src={getCharacter("wave")!.src} alt="" width="160" height="160" class="w-28 lg:w-40 flex-none pt-3 pl-2" />
+      <div class="self-center py-5 pr-5 grow">
+        <p class="text-sm" data-label>Start here</p>
+        <p class="font-poppins font-black text-xl lg:text-3xl" data-title>{(first.data as Challenge).story.title}</p>
+        <div class="flex items-center gap-3 pt-3" data-progress hidden>
+          <div class="h-4 grow max-w-64 border-2 border-black bg-beige-50"><div class="h-full bg-done w-0" data-bar></div></div>
+          <span class="text-sm" data-count></span>
         </div>
       </div>
+    </a>
 
-      <div class="w-full h-0.5 bg-black opacity-10 mb-12 mt-4"></div>
-
+    <div class="flex flex-col gap-6 pt-12">
       {
-        challenges.map((it, index) => {
-          if ((it as any).type == "section")
-            return (
-              <div class="pb-4 flex flex-col items-center">
-                {index > 0 && <div class="w-0.5 bg-black h-10 mb-4 opacity-50" />}
-                <h3 class="text-3xl font-poppins font-black pb-1 text-center">{it.data.title}</h3>
-                <p class="text-center">{it.data.description}</p>
-                {index > 0 && <div class="w-0.5 bg-black h-4 mt-4 opacity-50" />}
-              </div>
-            )
-          else {
-            const data = it.data as Challenge
-            return (
-              <div class="pb-4 flex flex-col items-center">
-                <a
-                  href={`/learn/${it.id}`}
-                  class="w-full challenge-container"
-                  id={it.id}
-                  data-astro-prefetch>
-                  <ElevatedBox
-                    elevation={2}
-                    hoverable
-                    class="w-full bg-beige-50"
-                    style={`background-color: ${data.story.color}`}>
-                    <div class="min-h-40 flex flex-row items-end justify-between gap-4">
-                      {data.story.imageStart ? (
-                        <Image
-                          src={data.story.imageStart.src}
-                          alt={data.story.imageStart.alt}
-                          width={160}
-                          height={160}
-                          class="h-full max-h-32 lg:max-h-40 w-32 lg:w-40 aspect-square object-cover"
-                        />
-                      ) : (
-                        <div class="w-8" />
-                      )}
-                      <div class="w-full h-full flex flex-col items-start justify-center gap-2 py-4 min-h-40">
-                        <h1 class="text-xl font-poppins font-black" id="title">
-                          {data.story.title}
-                        </h1>
-                        <p set:html={data.story?.description} />
-                      </div>
-                      {data.story.imageEnd ? (
-                        <Image
-                          src={data.story.imageEnd.src}
-                          alt={data.story.imageEnd.alt}
-                          width={160}
-                          height={160}
-                          class="h-full max-h-32 lg:max-h-40 aspect-square object-cover"
-                        />
-                      ) : (
-                        <div class="w-8" />
-                      )}
-                    </div>
-                  </ElevatedBox>
-                </a>
-              </div>
-            )
-          }
+        sections.map((section, sectionIndex) => {
+          const { title, description, character, devOnly } = section.data as Section
+          const color = colors[sectionIndex % colors.length]
+          const drawing = getCharacter(character ?? (section.lessons[0].data as Challenge).story.character)
+          return (
+            <details class="section neo-panel bg-beige-50" open={sectionIndex === 0} data-dev={devOnly} hidden={devOnly}>
+              <summary class="flex items-end gap-3 lg:gap-5 pl-4 lg:pl-6 pr-3 cursor-pointer min-h-24 lg:min-h-28" style={`background-color: ${color}`}>
+                <div class="grow self-center py-4">
+                  <h2 class="text-xl lg:text-2xl font-poppins font-black leading-tight">{title}</h2>
+                  {description && <p class="text-sm lg:text-base pt-0.5">{description}</p>}
+                  <p class="flex items-center gap-2 pt-2.5">
+                    <span class="flex" aria-hidden="true">
+                      {section.lessons.map(it => <span class="dot" data-dot={it.id} />)}
+                    </span>
+                    <span class="text-xs font-semibold" data-section-count data-total={section.lessons.length}>
+                      {section.lessons.length} {section.lessons.length === 1 ? "lesson" : "lessons"}
+                    </span>
+                  </p>
+                </div>
+                {drawing && <img src={drawing.src} alt="" width="112" height="112" class="w-20 lg:w-28 flex-none pt-2" />}
+                <svg class="chevron flex-none self-center" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 9l7 7l7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <ol class="!list-none border-t-4 border-black !p-4 lg:!p-6 grid sm:grid-cols-2 gap-4 lg:gap-5">
+                {section.lessons.map((lesson, index) => {
+                  const { story } = lesson.data as Challenge
+                  return (
+                    <li class="!m-0">
+                      <a
+                        href={`/learn/${lesson.id}`}
+                        data-lesson={lesson.id}
+                        data-lesson-title={story.title}
+                        data-drawing={getCharacter(story.character)?.src}
+                        class="neo-control flex items-center gap-3 h-full bg-white p-3">
+                        <span class="number" style={`background-color: ${color}`} aria-hidden="true">{index + 1}</span>
+                        <span class="check" role="img" aria-label="Done:" hidden>✓</span>
+                        <span class="flex flex-col">
+                          <span class="font-bold leading-snug">{story.title}</span>
+                          {story.description && <span class="text-sm leading-snug">{story.description}</span>}
+                        </span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ol>
+            </details>
+          )
         })
       }
     </div>
   </div>
 </InnerLayout>
 
+<style lang="scss">
+  summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:hover h2 {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 0.2em;
+    }
+  }
+  .chevron {
+    transition: transform 150ms;
+  }
+  [open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid black;
+    background: white;
+
+    & + & {
+      border-left: 0;
+    }
+    &.done {
+      background: theme("colors.done.DEFAULT");
+    }
+  }
+
+  .number,
+  .check {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid black;
+    font-weight: 700;
+  }
+  .check {
+    background: theme("colors.done.DEFAULT");
+  }
+
+  .check[hidden],
+  .number[hidden],
+  .section[hidden],
+  [data-progress][hidden] {
+    display: none;
+  }
+</style>
+
 <script>
-import { getCompletedChallenges } from "../../state/completedChallenges"
-  (await getCompletedChallenges()).forEach(id => {
-    const container = document.querySelector(`#${CSS.escape(id)}.challenge-container`)
-    if (!container) return
-    container.classList.add("completed")
-    const title = container.querySelector("#title") as HTMLHeadingElement
-    if (!title) return
-    title.innerText += " ✅"
-  })
+  import { learner } from "../../state/learner"
+
+  // sections for testing are only shown on request, and never in production
+  if (new URLSearchParams(location.search).has("debug"))
+    document.querySelectorAll<HTMLElement>("[data-dev]").forEach(it => (it.hidden = false))
+
+  const sections = Array.from(document.querySelectorAll<HTMLDetailsElement>("details.section:not([hidden])"))
+  const lessons = sections.flatMap(it =>
+    Array.from(it.querySelectorAll<HTMLAnchorElement>("[data-lesson]"))
+  )
+  /** Only opened once, so nothing closes while someone is looking around */
+  let hasOpenedSection = false
+
+  function showProgress(ids: string[]) {
+    const isDone = (it: HTMLAnchorElement) => ids.includes(it.dataset["lesson"]!)
+    lessons.forEach(it => {
+      it.querySelector<HTMLElement>(".check")!.hidden = !isDone(it)
+      it.querySelector<HTMLElement>(".number")!.hidden = isDone(it)
+    })
+    document
+      .querySelectorAll<HTMLElement>("[data-dot]")
+      .forEach(it => it.classList.toggle("done", ids.includes(it.dataset["dot"]!)))
+    sections.forEach(section => {
+      const count = section.querySelector<HTMLElement>("[data-section-count]")!
+      const done = Array.from(section.querySelectorAll<HTMLAnchorElement>("[data-lesson]")).filter(isDone)
+      if (done.length) count.textContent = `${done.length} of ${count.dataset["total"]} done`
+    })
+
+    const done = lessons.filter(isDone).length
+    const card = document.querySelector<HTMLAnchorElement>("#continue")
+    if (!card || done === 0) return
+    // lessons can be skipped: go on after the last finished one first
+    const lastDone = lessons.findLastIndex(isDone)
+    const next =
+      lessons.slice(lastDone + 1).find(it => !isDone(it)) ?? lessons.find(it => !isDone(it))
+    card.href = (next ?? lessons[0]).href
+    if (next && !hasOpenedSection) {
+      hasOpenedSection = true
+      sections.forEach(it => (it.open = it.contains(next)))
+    }
+    card.querySelector("[data-label]")!.textContent = next
+      ? "Continue where you left off"
+      : "You finished everything!"
+    card.querySelector("[data-title]")!.textContent = next
+      ? next.dataset["lessonTitle"]!
+      : "Play it all again?"
+    card.querySelector("img")!.src = next?.dataset["drawing"] ?? card.dataset["celebrate"]!
+    card.querySelector<HTMLElement>("[data-progress]")!.hidden = false
+    card.querySelector<HTMLElement>("[data-bar]")!.style.width = `${(done / lessons.length) * 100}%`
+    card.querySelector("[data-count]")!.textContent = `${done} of ${lessons.length}`
+  }
+
+  // show this device's progress right away, then add what the account knows once it has loaded
+  const update = () => {
+    showProgress(learner.getLocal())
+    learner.getCompleted().then(showProgress)
+  }
+  update()
+  // the page might be restored after finishing a lesson
+  window.addEventListener("pageshow", e => e.persisted && update())
 </script>

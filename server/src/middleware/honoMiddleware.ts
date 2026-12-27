@@ -10,7 +10,8 @@ export function useCORS(app: Hono, origin: string) {
     "*",
     cors({
       origin: origin,
-      allowHeaders: [],
+      // the app sends json bodies, preflights fail without these
+      allowHeaders: ["Content-Type", "Accept"],
       allowMethods: ["POST", "GET", "OPTIONS"],
       maxAge: 600,
       credentials: true,

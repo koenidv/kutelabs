@@ -17,9 +17,14 @@
       "type": "string",
       "description": "The description of the section"
     },
-    "hideSectionHead": {
+    "devOnly": {
       "type": "boolean",
-      "description": "Hide the section head"
+      "description": "Only show this section during development"
+    },
+    "character": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Name of the drawing shown with it: the file name (without .svg) in src/assets/characters, e.g. \"loop\""
     }
   },
   "required": [

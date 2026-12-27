@@ -22,7 +22,7 @@ export class Executor {
 
   private timeout = new Timeout()
   public pauseTimeout = () => this.timeout.pause()
-  public resumeTimeout = () => this.timeout.resume()
+  public restartTimeout = () => this.timeout.restart()
 
   public cancel: (() => void) | null = null
 
@@ -38,7 +38,12 @@ export class Executor {
     if (onRequestWait) this.onRequestWait = onRequestWait
   }
 
-  async execute(script: string, timeoutMs: number, callbacks?: CallbackCollection): Promise<unknown> {
+  /**
+   * Runs a script in a new worker. Errors are reported using the onError callback.
+   * @param timeoutMs how long the script can run without a sign of life, see `restartTimeout`
+   * @returns promise that resolves as soon as the script completed, failed, timed out or was cancelled
+   */
+  async execute(script: string, timeoutMs: number, callbacks?: CallbackCollection): Promise<void> {
     let running = true
 
     const workerUrl = URL.createObjectURL(
@@ -48,12 +53,13 @@ export class Executor {
     )
     const worker = new Worker(workerUrl)
 
-    const executionPromise = new Promise((resolve, reject) => {
+    const executed = new Promise<void>(resolve => {
       worker.onmessage = event => {
+        if (!running) return
         const { type, data } = event.data
         switch (type) {
           case "completed":
-            resolve(data)
+            resolve()
             break
           case "result":
             this.onResult?.(data.args, data.result)
@@ -63,7 +69,7 @@ export class Executor {
             break
           case "requestWait":
             this.onRequestWait(() => {
-              worker.postMessage({ type: "resolveWait", id: data.id })
+              if (running) worker.postMessage({ type: "resolveWait", id: data.id })
             })
             break
           default:
@@ -72,34 +78,26 @@ export class Executor {
       }
 
       worker.onerror = error => {
-        running = false
-        this.onError?.(ErrorType.Worker, error)
-        reject(
-          new Error(
-            `Worker execution failed at ${error.lineno}:${error.colno} with message "${error.message}".`
-          )
-        )
+        if (running) this.onError?.(ErrorType.Worker, error)
+        resolve()
       }
     })
 
-    const lifeTimer = new Promise((_, reject) => {
-      this.timeout.start(timeoutMs).then(() => {
-        if (running) this.onError?.(ErrorType.Timeout, new ErrorEvent("Execution timed out"))
-        reject(new Error("Execution timed out"))
-      })
+    const timedOut = this.timeout.start(timeoutMs).then(() => {
+      if (running) this.onError?.(ErrorType.Timeout, { message: "Execution timed out", stack: "" })
     })
 
-    const cancelPromise = new Promise<void>(resolve => (this.cancel = resolve))
+    const cancelled = new Promise<void>(resolve => (this.cancel = resolve))
 
     try {
-      return await Promise.race([executionPromise, lifeTimer, cancelPromise])
+      await Promise.race([executed, timedOut, cancelled])
     } finally {
       running = false
       worker.terminate()
       URL.revokeObjectURL(workerUrl)
-      this.onCompleted?.()
       this.cancel = null
       this.timeout.reset()
+      this.onCompleted?.()
     }
   }
 }

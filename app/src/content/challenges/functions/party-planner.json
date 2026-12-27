@@ -1,0 +1,363 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 50,
+    "title": "Kit's party planner",
+    "description": "Write your own functions and plan a birthday party",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffc4e1",
+    "character": "celebrate",
+    "dialog": {
+      "static": "Kit's birthday party is coming and I want to plan it with functions. This time you write them yourself.\n\nTake **function** blocks from the drawer, click a name to rename it, and give each one a **guests** input. Make **balloons** (2 for every guest), **cupcakes** (1 for every guest plus 2 extra) and **total**, which adds the two.\n\nThen let **main** print all three numbers, in that order."
+    },
+    "confetti": true
+  },
+  "goal": "Write balloons, cupcakes and total, and print the three numbers for the guests.",
+  "hints": [
+    "Build one function at a time. Name it, give it a guests input, and put its answer into the bottom slot.",
+    "balloons is guests * 2, cupcakes is guests + 2, and total adds the two functions. The call blocks appear in the drawer once the functions exist.",
+    "main gets three print blocks. Each one holds a call: balloons, cupcakes and total, all handed the guests value of main."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "run": {
+        "party": {
+          "description": "Boozle prints balloons, cupcakes and the total",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0]*2, args[0]+2, args[0]*2+args[0]+2]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Make the functions, then print a call of each one in main.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of 3 numbers were printed: balloons, cupcakes and the total.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `With ${args[0]} guests line ${i+1} should be ${want[i]}, but it says \"${got}\". Check the function for that line.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        },
+        "helper": {
+          "description": "total uses the other functions",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/async function (?!main)(\\w+)\\([^)]*\\) \\{[^]*async function (?!main)(\\w+)\\([^)]*\\) \\{[^]*async function (?!main)(\\w+)\\([^)]*\\) \\{/.test(code))return \"Make three functions of your own: balloons, cupcakes and total.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "guests",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "balloons"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "guests"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "function_invoke",
+                      "data": {
+                        "name": "cupcakes"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "guests"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "function_invoke",
+                          "data": {
+                            "name": "total"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "variable",
+                              "data": {
+                                "name": "guests"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "balloons",
+            "params": [
+              {
+                "name": "forBalloons",
+                "type": "int"
+              }
+            ]
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "*"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "forBalloons"
+                  }
+                },
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "cupcakes",
+            "params": [
+              {
+                "name": "forCupcakes",
+                "type": "int"
+              }
+            ]
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "+"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "forCupcakes"
+                  }
+                },
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 780,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "total",
+            "params": [
+              {
+                "name": "forTotal",
+                "type": "int"
+              }
+            ]
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "+"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "balloons"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "forTotal"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "cupcakes"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "forTotal"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 400
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "guests",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "function",
+        "data": {
+          "name": "function",
+          "params": []
+        },
+        "connectedBlocks": [],
+        "count": 3
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "*"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 2
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

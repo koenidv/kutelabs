@@ -1,0 +1,237 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "The sock drawer",
+    "description": "Keep many things in one list",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#a0c4ff",
+    "character": "list",
+    "dialog": {
+      "static": "I keep my socks in a drawer, in a row. The computer has a row like that too: a **list**. It holds many values under one name. Here the list is called **socks**.\n\n**get item** gives you one item by its place. Careful: counting starts at **0**, so the first sock is item **0**. **size of** tells you how many items there are.\n\nPrint the first sock, the third sock and the size of the list."
+    },
+    "confetti": true
+  },
+  "goal": "Print the first sock, the third sock, and how many socks there are.",
+  "hints": [
+    "You need three print blocks. Put a get item block into the first one, with socks as the list.",
+    "The first sock is item 0. The third sock is item 2, because counting starts at 0.",
+    "The last print gets a size of block with socks. the Output shows three lines: first sock, third sock, size."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "red",
+            "green",
+            "blue"
+          ]
+        ],
+        [
+          [
+            "dots",
+            "stripes",
+            "plain",
+            "stars"
+          ]
+        ],
+        [
+          [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e"
+          ]
+        ]
+      ],
+      "run": {
+        "socks": {
+          "description": "Boozle finds the first sock, the third sock and counts them",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0][0], args[0][2], args[0].length]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Use print blocks with get item and size of.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of 3 lines were printed: first sock, third sock, and the size.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say ${want[i]}. ${i<2 ? (got===args[0][i===0?1:3] ? 'Counting starts at 0, so the first sock is item 0 and the third is item 2.' : 'Which item number is that sock?') : 'The last line is the size of the list.'}`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "socks",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "expression",
+                  "data": {
+                    "expression": "ListGet"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "socks"
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "expression",
+                      "data": {
+                        "expression": "ListGet"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "socks"
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 2
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "expression",
+                          "data": {
+                            "expression": "ListSize"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "variable",
+                              "data": {
+                                "name": "socks"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "socks",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListGet"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListSize"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

@@ -1,0 +1,453 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 80,
+    "title": "The frog choir",
+    "description": "Put loops, ifs and remainders together",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#b9fbc0",
+    "character": "celebrate",
+    "dialog": {
+      "static": "The frogs at my pond sing in turns, and tonight I conduct them. For each number from **1** to **last**:\n\n- a multiple of **3** sings **Ribbit**\n- a multiple of **5** sings **Croak**\n- a multiple of both sings **Ribbit Croak**\n- any other number is just printed\n\nCheck the both-case first. Everything you learned fits here: a loop, if blocks and the remainder. Make the choir sing."
+    },
+    "confetti": true
+  },
+  "goal": "For each number from 1 to last, print Ribbit, Croak, Ribbit Croak or the number.",
+  "hints": [
+    "Count from 1 to last with the for block. Inside, use if/else blocks, one inside the else part of the other.",
+    "A number is a multiple of 3 when number % 3 == 0. Both: use the and block with number % 3 == 0 and number % 5 == 0. Ask this first.",
+    "Order: both → Ribbit Croak, else 3 → Ribbit, else 5 → Croak, else print the number."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          15
+        ],
+        [
+          9
+        ],
+        [
+          30
+        ],
+        [
+          1
+        ]
+      ],
+      "run": {
+        "choir": {
+          "description": "The frogs sing the right song for every number",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(Array.from({length: args[0]}, (_, i) => { const n = i + 1; return n % 15 === 0 ? 'Ribbit Croak' : n % 3 === 0 ? 'Ribbit' : n % 5 === 0 ? 'Croak' : String(n) })).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"The pond is quiet. Add a for block that counts from 1 to last, and print inside.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `The choir stopped after ${out.length} numbers, but it should sing up to ${args[0]}. Does the loop end at last?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Number ${i+1} sang \"${got}\", but it should sing \"${want[i]}\". ${want[i]==='Ribbit Croak' ? 'Multiples of 3 and 5 (like 15) sing both words. Ask for both first.' : 'Check which numbers are multiples of 3 or 5.'}`}}if(out.length>want.length)return `The choir sang ${out.length} lines, but it should be ${args[0]}. Is each number printed only once?`;return true;}"
+        },
+        "loop": {
+          "description": "Boozle conducts with a for block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/for \\(let \\w+ = /.test(code))return \"Use a for block to go through the numbers.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "last",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "for_range",
+              "data": {
+                "name": "number"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 1
+                  }
+                },
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "last"
+                  }
+                },
+                {
+                  "on": "inner",
+                  "type": "conditional",
+                  "elsebranch": true,
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "logic_junction",
+                      "data": {
+                        "mode": "and"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "conditionalInput",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": "=="
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "math_operation",
+                              "data": {
+                                "operator": "%"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "number"
+                                  }
+                                },
+                                {
+                                  "on": "input",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 3
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "on": "conditionalInput",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": "=="
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "math_operation",
+                              "data": {
+                                "operator": "%"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "number"
+                                  }
+                                },
+                                {
+                                  "on": "input",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 5
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 0
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifTrue",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Ribbit Croak"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifFalse",
+                      "type": "conditional",
+                      "elsebranch": true,
+                      "connectedBlocks": [
+                        {
+                          "on": "conditional",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": "=="
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "math_operation",
+                              "data": {
+                                "operator": "%"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "number"
+                                  }
+                                },
+                                {
+                                  "on": "input",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 3
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "on": "ifTrue",
+                          "type": "expression",
+                          "data": {
+                            "expression": "Println"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "string",
+                                "value": "Ribbit"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "on": "ifFalse",
+                          "type": "conditional",
+                          "elsebranch": true,
+                          "connectedBlocks": [
+                            {
+                              "on": "conditional",
+                              "type": "logic_comparison",
+                              "data": {
+                                "mode": "=="
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "comparisonInput",
+                                  "type": "math_operation",
+                                  "data": {
+                                    "operator": "%"
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "input",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "number"
+                                      }
+                                    },
+                                    {
+                                      "on": "input",
+                                      "type": "value",
+                                      "data": {
+                                        "type": "int",
+                                        "value": 5
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "on": "comparisonInput",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 0
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "ifTrue",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Println"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "string",
+                                    "value": "Croak"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "ifFalse",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Println"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "number"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "last",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "for_range",
+        "data": {
+          "name": "number"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": -1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": "=="
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "%"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "logic_junction",
+        "data": {
+          "mode": "and"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

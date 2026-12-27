@@ -125,7 +125,8 @@ function normalizeBlockData(
   type: BlockType,
   data: BlockDataByType<typeof type> | undefined
 ): BlockDataByType<typeof type> {
-  if (!data) data = {} as BlockDataByType<typeof type>
+  // the configuration might be loaded again, so it should never be changed
+  data = { ...data } as BlockDataByType<typeof type>
   switch (type) {
     case BlockType.Expression:
       if ((data as BlockDataExpression).expression == DefinedExpression.Custom) {
@@ -140,10 +141,22 @@ function normalizeBlockData(
       ;(data as BlockDataByType<BlockType.VarInit>).mutable =
         (data as BlockDataByType<BlockType.VarInit>).mutable ?? true
       break
+    case BlockType.ForRange:
+    case BlockType.ForEach: {
+      const loop = data as BlockDataByType<BlockType.ForRange>
+      loop.name ??= type == BlockType.ForRange ? "i" : "item"
+      loop.type = type == BlockType.ForRange ? DataType.Int : DataType.Dynamic // depends on the list
+      loop.mutable = false
+      break
+    }
+    case BlockType.VarSet:
+      ;(data as BlockDataByType<BlockType.VarSet>).mode ??= "="
+      break
     case BlockType.Function:
-      // dafault empty params
-      ;(data as BlockDataByType<BlockType.Function>).params =
+      // default empty params
+      ;(data as BlockDataByType<BlockType.Function>).params = (
         (data as BlockDataByType<BlockType.Function>).params ?? []
+      ).map(it => ({ ...it }))
       break
     case BlockType.FunctionInvoke:
       // function references are not yet implemented
@@ -168,7 +181,7 @@ function normalizeBlockData(
     case BlockType.MathOperation:
       // default mode for operation
       ;(data as BlockDataByType<BlockType.MathOperation>).mode =
-        (data as any)?.mode ?? MathOperation.Add
+        (data as any).operator ?? (data as any).mode ?? MathOperation.Add
       break
   }
   return data
@@ -186,7 +199,8 @@ function parseDefaultConnector(
     case "input":
       if (blockType == "variable_init") return DefaultConnectors.variableInitInput()
       if (blockType == "variable_set") return DefaultConnectors.variableSetInput()
-      return DefaultConnectors.inputExtension()
+      if (blockType == "function_invoke") return DefaultConnectors.inputExtension()
+      return DefaultConnectors.typedInput()
     case "conditional":
       return DefaultConnectors.conditionalExtension()
     case "conditionalInput":

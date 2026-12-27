@@ -1,0 +1,229 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "Fix the countdown",
+    "description": "The rocket counts wrong. Can you find the bug?",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffb7b2",
+    "character": "bug",
+    "dialog": {
+      "static": "My rocket is ready in the garage, but its countdown has a **bug**. A bug is a mistake in a program, and every programmer finds some. It is nothing to feel bad about.\n\nPress **run** and read the Output. The numbers should go 3, 2, 1, and then Liftoff!. Find the line that is wrong and change its number to **1**."
+    },
+    "confetti": true
+  },
+  "goal": "Fix the countdown so it prints 3, 2, 1, Liftoff!",
+  "hints": [
+    "Run the program and read the Output slowly, line by line.",
+    "The second 2 does not belong there. Which block prints it?",
+    "Click the number in the third print block and type 1."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "countdown": {
+          "description": "The rocket counts 3, 2, 1 and lifts off",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"3\",\"2\",\"1\",\"Liftoff!\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"The rocket is silent. Press run and look at the Output.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of 4 lines were printed. Did a print block get pulled out of main?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Check the number in that print block.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 3
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 2
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 1
+                          }
+                        },
+                        {
+                          "on": "after",
+                          "type": "expression",
+                          "data": {
+                            "expression": "Println"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "string",
+                                "value": "Liftoff!",
+                                "editable": false
+                              }
+                            }
+                          ],
+                          "draggable": false
+                        }
+                      ],
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 3
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 2
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 2
+                          }
+                        },
+                        {
+                          "on": "after",
+                          "type": "expression",
+                          "data": {
+                            "expression": "Println"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "string",
+                                "value": "Liftoff!",
+                                "editable": false
+                              }
+                            }
+                          ],
+                          "draggable": false
+                        }
+                      ],
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "hideDrawer": true,
+    "mainFunction": "main"
+  }
+}

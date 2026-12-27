@@ -6,6 +6,8 @@ import type { AnyRegisteredBlock } from "../../registries/RegisteredBlock"
 import { Coordinates } from "../../util/Coordinates"
 import type { SizeProps } from "../SizeProps"
 
+/** Space between separate stacks, so blocks don't look connected */
+const STACK_GAP = 48
 
 /**
  * The Layouter measures and positions blocks
@@ -76,6 +78,58 @@ export abstract class BaseLayouter {
     this.blockRegistry.root?.blocks.forEach(({ block, position }) => {
       this.setPositionsRecursive(block, position)
     })
+  }
+
+  /**
+   * Makes sure that separate stacks don't cover each other
+   * @param inColumn whether all stacks should be below each other, for narrow screens
+   * @returns whether a stack was moved
+   */
+  public separateStacks(inColumn: boolean): boolean {
+    const { root } = this.blockRegistry
+    if (!root || root.blocks.length < 2) return false
+    this.measureSetAll()
+    this.calculatePositionsFromRoot()
+
+    let moved = false
+    const left = Math.min(...root.blocks.map(it => it.position.x))
+    const placed: ReturnType<typeof this.stackArea>[] = []
+    const inReadingOrder = root.blocks.sort(
+      (a, b) => a.position.y - b.position.y || a.position.x - b.position.x
+    )
+    for (const { block, position } of inReadingOrder) {
+      const area = this.stackArea(block)
+      const width = area.right - area.x
+      const height = area.bottom - area.y
+      const x = inColumn ? left : area.x
+      let y = area.y
+      for (const other of placed.sort((a, b) => a.y - b.y)) {
+        const isBeside = !inColumn && (x >= other.right || x + width <= other.x)
+        if (!isBeside && y < other.bottom + STACK_GAP && y + height > other.y)
+          y = other.bottom + STACK_GAP
+      }
+      placed.push({ x, y, right: x + width, bottom: y + height })
+      if (x == position.x && y == position.y) continue
+      root.setPosition(block, new Coordinates(x, y))
+      moved = true
+    }
+    if (moved) this.calculatePositionsFromRoot()
+    return moved
+  }
+
+  /** Area covered by a block and everything connected to it */
+  private stackArea(block: AnyBlock) {
+    const areas = block.allConnectedRecursive.map(it => {
+      const { globalPosition, size } = this.blockRegistry.getRegistered(it)
+      return { right: globalPosition.x + size.fullWidth, bottom: globalPosition.y + size.fullHeight }
+    })
+    const { x, y } = this.blockRegistry.getPosition(block)
+    return {
+      x,
+      y,
+      right: Math.max(...areas.map(it => it.right)),
+      bottom: Math.max(...areas.map(it => it.bottom)),
+    }
   }
 
   protected setPositionsRecursive(forBlock: AnyBlock, blockPosition: Coordinates) {

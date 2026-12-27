@@ -1,0 +1,270 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 20,
+    "title": "Hand it a value",
+    "description": "A function can take something to work with",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffe29a",
+    "character": "mailbox",
+    "dialog": {
+      "static": "My function **greet** says hello to someone, but it does not know to whom yet. It has a slot for that: a **parameter** called **friend**.\n\nWhen you call **greet**, you hand it the name to use. The call block has a hole for it. Put a **text** block into the hole and type the name.\n\nCall **greet** twice with the **run** block: once for **Mo**, once for **Kit**."
+    },
+    "confetti": true
+  },
+  "goal": "Greet Mo and then Kit with the greet function.",
+  "hints": [
+    "Put a run block into main and the greet call into it. The call block has a hole for the name.",
+    "Take a text block, drop it into the hole of the call, and type Mo. Then do the same for Kit.",
+    "You need two run blocks with a greet call each: one with the text Mo, one with the text Kit."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "greet": {
+          "description": "Boozle greets Mo and then Kit",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Hello, Mo\",\"Hello, Kit\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nobody was greeted yet. Put a run block with the greet call into main.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of 2 people were greeted. Call greet once more.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Did you type the name into the text block?`}}if(out.length>want.length)return `${out.length} greetings, but only 2 are needed. Is something called twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Run"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "greet"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Mo"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Run"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "function_invoke",
+                      "data": {
+                        "name": "greet"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Kit"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "greet",
+            "params": [
+              {
+                "name": "friend",
+                "type": "string"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Join"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Hello, ",
+                        "editable": false
+                      },
+                      "draggable": false
+                    },
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "friend"
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "greet",
+            "params": [
+              {
+                "name": "friend",
+                "type": "string"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Join"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Hello, ",
+                        "editable": false
+                      },
+                      "draggable": false
+                    },
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "friend"
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Run"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

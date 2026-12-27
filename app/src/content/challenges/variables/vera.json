@@ -2,19 +2,22 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 10,
-    "title": "Meeting Vera",
-    "description": "Vera is really smart, she can remember a lot!",
+    "title": "A box with a name",
+    "description": "Put a number into a box and read it back",
     "published": "2024-01-01T00:00:00Z",
-    "color": "#F9DBBD",
-    "imageStart": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "color": "#f9dbbd",
+    "character": "box",
     "dialog": {
-      "static": "Heyhey! I'm Vera. \n\n One of the fundamental things your code should be able to do is remembering stuff. Well, good thing you're meeting me — I actually have a Master's in remembering. \n\n Here's what we'll do: We save whatever we need in something called a _variable_. A variable can be created using the **turquoise block** with two white areas. \n\n 1. **Add it to main**. The first field is the variable's name, and I'll talk about this _int_ later. \n 2. We also have to put something in the variable. **Let's connect a number for now**. \n 3. Once you added the create block, a new red block will appear that lets you recall what you saved. \n\n **Add a print block and print the variable!**"
+      "static": "I keep my snacks in a box with a label, so I always know where they are.\n\nA program needs a box like that too. It is called a **variable**: a name for something the program remembers.\n\nTake the turquoise **variable** block from the drawer on the left and put it into **main**. Name it **snacks** and put the number **3** inside. Then add a **print** block and print the pink **snacks** block."
     },
     "confetti": true
   },
+  "goal": "Create a variable called snacks with the number 3 and print it.",
+  "hints": [
+    "The variable block goes into main. Type snacks into its first field.",
+    "Put a number block into the second field of the variable block and type 3.",
+    "Below the variable block, add a print block. Put the pink snacks block into it, then press run."
+  ],
   "environment": {
     "language": "js",
     "appFeatures": []
@@ -25,30 +28,83 @@
         []
       ],
       "run": {
-        "defineVar": {
-          "function": "({executedCode})=>/let \\w+ = \\d+;/.test(executedCode);",
-          "description": "Create a variable"
-        },
         "printVar": {
-          "function": "({args,result,callbacks})=>{const cc = callbacks['console.log']; if(!cc.wasCalled()) return false; return cc.wasCalledWith(([arg0]) => arg0 ? /\\d+/.test(arg0.toString()) : false)};",
-          "description": "Print it"
+          "description": "Boozle shows the number of snacks",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/\\b(let|var|const)\\s+snacks\\b/.test(code))return \"There is no variable called snacks yet. Put the turquoise variable block into main and name it snacks.\";if(out.length===0)return \"Nothing was printed yet. Add a print block below the variable block, then run.\";if(out[0].trim()!==\"3\")return `The Output say \"${out[0]}\", but they should say 3. Is the number 3 inside the variable?`;if(out.length>1)return \"More than one line was printed. One print block is enough.\";return true;}"
         }
       }
     }
   ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "snacks",
+                "type": "int"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 3
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "snacks"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
   "editor": {
     "type": "mixed",
     "initialBlocks": [
       {
-        "coordinates": {
-          "x": 300,
-          "y": 250
-        },
         "block": {
           "type": "function",
           "data": {
-            "name": "main"
-          }
+            "name": "main",
+            "params": [],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
         }
       }
     ],
@@ -57,9 +113,9 @@
         "type": "variable_init",
         "data": {
           "name": "variable",
+          "type": "int",
           "nameEditable": true,
-          "typeEditable": false,
-          "type": "int"
+          "typeEditable": false
         },
         "count": 1
       },
@@ -67,7 +123,8 @@
         "type": "value",
         "data": {
           "type": "int",
-          "value": 42
+          "value": 0,
+          "editable": true
         },
         "count": 1
       },
@@ -75,7 +132,9 @@
         "type": "expression",
         "data": {
           "expression": "Println"
-        }
+        },
+        "connectedBlocks": [],
+        "count": -1
       }
     ],
     "mainFunction": "main"

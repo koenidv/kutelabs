@@ -23,6 +23,7 @@ export function deepClone<T>(source: T): T {
       Array.from(source.entries()).map(([key, value]) => [key, deepClone(value)])
     ) as any
   }
+  if (source instanceof WeakRef) return source // can't be cloned and is meant to point to the same object
   if (source instanceof Date) {
     return new Date(source.getTime()) as any
   }

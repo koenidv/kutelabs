@@ -1,19 +1,17 @@
 <script lang="ts">
-  import type JSConfetti from "js-confetti"
   import { onMount } from "svelte"
-  import { MixedExecutionWrapper } from "../execution/MixedExecutionWrapper"
   import { CodeExecutionWrapper } from "../execution/CodeExecutionWrapper"
-  import CaretUp from "../icons/caret-up.svelte"
+  import { MixedExecutionWrapper } from "../execution/MixedExecutionWrapper"
   import PlayIcon from "../icons/play.svelte"
-  import DeleteIcon from "../icons/delete.svelte"
+  import ResetIcon from "../icons/reset.svelte"
   import FastIcon from "../icons/speed-fast.svelte"
   import MediumIcon from "../icons/speed-medium.svelte"
   import SlowIcon from "../icons/speed-slow.svelte"
   import StopIcon from "../icons/stop.svelte"
   import type { Challenge } from "../schema/challenge"
-  import { challengeCompleted, confettiRef } from "../state/state"
-  import ElevatedBox from "./ElevatedBox.svelte"
-  import { storeChallengeCompleted, getChallengeCompleted } from "../state/completedChallenges"
+  import { completeChallenge, prepareConfetti } from "../state/completeChallenge"
+  import { learner } from "../state/learner"
+  import { challengeCompleted, displayMessage, lessonView } from "../state/state"
 
   const {
     id: challengeId,
@@ -26,7 +24,7 @@
     tests: Challenge["tests"]
     environment: Challenge["environment"]
     editorType: Challenge["editor"]["type"]
-    confetti: Boolean
+    confetti: boolean
   } = $props()
 
   const execution =
@@ -37,209 +35,118 @@
   const executionRunning = execution.running
   const speed = execution instanceof MixedExecutionWrapper ? execution.speed : undefined
 
-  let debugMenuOpen = $state(false)
-  let confetti: JSConfetti | null = null
+  /** Tools for working on kutelabs itself, open a lesson with ?debug to see them */
+  let isDebugging = $state(false)
+
+  /** Lessons without tests can't be solved, only tried */
+  const hasTests = tests.some(it => Object.keys(it.run).length > 0)
 
   onMount(() => {
-    ;(async () => {
-      // set default on client only to prevent ssr flash
-      if (speed && $speed == undefined) speed.set("medium")
-      if (confettiEnabled) {
-        confetti = new (await import("js-confetti")).default()
-        confettiRef.set(confetti)
-      }
-      checkLocalChallengeCompletion()
-      if (tests.flatMap(t => Object.keys(t.run)).length == 0) challengeCompleted.set(true)
-
-      execution.onSuccess = () => {
-        if (confetti && !challengeCompleted.get())
-          confetti.addConfetti({
-            emojis: ["⚡️", "✨", "💫", "🌸", "🚀", "☘️", "⭐", "✅"],
-          })
-        storeChallengeCompleted(challengeId)
-        challengeCompleted.set(true)
-      }
-    })()
-    return () => {
-      confettiRef.set(null)
-      confetti = null
-      execution.stop()
+    execution.onSuccess = () =>
+      completeChallenge(challengeId, { confetti: confettiEnabled, celebrate: hasTests })
+    execution.onTestFailed = message => {
+      // the tests are next to the story, which isn't visible at the same time on small screens
+      if (window.matchMedia("(max-width: 1023px)").matches)
+        displayMessage(message, "error", { single: true, duration: 12_000 })
     }
+    // set default on client only to prevent ssr flash
+    if (speed && $speed == undefined) speed.set("medium")
+    if (!hasTests) challengeCompleted.set(true)
+    checkLocalChallengeCompletion()
+    prepareConfetti() // might also be used by the program itself
+    isDebugging = import.meta.env.DEV && new URLSearchParams(location.search).has("debug")
+    return () => execution.stop()
   })
 
+  function toggleRun() {
+    if ($executionRunning) return execution.stop()
+    lessonView.set("build")
+    execution.run()
+  }
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
+    e.preventDefault()
+    toggleRun()
+  }
+
+  const speeds = [
+    { id: "fast", label: "Fast speed (kangaroo)", icon: FastIcon },
+    { id: "medium", label: "Medium speed (frog)", icon: MediumIcon },
+    { id: "slow", label: "Slow speed (snail)", icon: SlowIcon },
+  ] as const
+  const currentSpeed = $derived(speeds.find(it => it.id === $speed) ?? speeds[1])
+  function nextSpeed() {
+    if (!(execution instanceof MixedExecutionWrapper)) return
+    // slow, medium, fast, and around again
+    execution.setSpeed(speeds[(speeds.indexOf(currentSpeed) + 2) % 3].id)
+  }
+
   async function checkLocalChallengeCompletion() {
-    if (await getChallengeCompleted(challengeId)) {
+    if (await learner.isCompleted(challengeId)) {
       challengeCompleted.set(true)
-      execution.passAllTests()
+      if (!execution.running.get()) execution.passAllTests()
     }
   }
 </script>
 
-<div class="flex flex-col gap-4 py-4 justify-between select-none">
-  <div class="flex flex-row lg:flex-col gap-4 justify-center items-center">
-    <div
-      class="w-[5rem] h-[5rem] {$executionRunning
-        ? 'pt-1 pl-1'
-        : ''} transition-[padding] duration-100 ease-out">
-      <ElevatedBox
-        elevation={$executionRunning ? 1 : 2}
-        hoverable={true}
-        label="Run your code"
-        className="w-[4.5rem] h-[4.5rem]"
-        onClick={$executionRunning
-          ? execution.stop.bind(execution)
-          : execution.run.bind(execution)}>
-        <div
-          class="flex items-center justify-center w-full h-full {$executionRunning
-            ? 'bg-rose-300'
-            : 'bg-beige-300'} transition-colors">
-          {#if $executionRunning}
-            <StopIcon></StopIcon>
-          {:else}
-            <PlayIcon></PlayIcon>
-          {/if}
-        </div>
-      </ElevatedBox>
+<svelte:window onkeydowncapture={onKeydown} />
+
+<div class="flex flex-row-reverse lg:flex-col gap-2 lg:gap-4 items-center select-none">
+  <button
+    class="key w-[3.25rem] h-[3.25rem] lg:w-20 lg:h-20"
+    class:is-down={$executionRunning}
+    aria-label={$executionRunning ? "Stop" : "Run your code"}
+    title={$executionRunning ? "Stop" : "Run your code"}
+    onclick={toggleRun}>
+    <span class={$executionRunning ? "bg-rose-300" : "bg-beige-300"}>
+      {#if $executionRunning}<StopIcon />{:else}<PlayIcon />{/if}
+    </span>
+  </button>
+
+  {#if execution instanceof MixedExecutionWrapper}
+    <div role="group" aria-label="Speed" class="key-tray hidden lg:flex flex-col gap-2">
+      {#each speeds as { id, label, icon: Icon } (id)}
+        <button
+          class="key w-16 h-16"
+          class:is-down={currentSpeed.id === id}
+          aria-label={label}
+          title={label}
+          aria-pressed={currentSpeed.id === id}
+          onclick={() => execution.setSpeed(id)}>
+          <span class={currentSpeed.id === id ? "bg-beige-100" : "bg-beige-300"}><Icon /></span>
+        </button>
+      {/each}
     </div>
+    <p class="hidden lg:block text-sideways font-gummy text-xl pt-2" aria-hidden="true">Speed →</p>
+    <button
+      class="lg:hidden key w-[3.25rem] h-[3.25rem]"
+      aria-label="{currentSpeed.label}. Press to change"
+      onclick={nextSpeed}>
+      <span class="bg-beige-300"><currentSpeed.icon /></span>
+    </button>
+  {:else if execution instanceof CodeExecutionWrapper}
+    <button
+      class="key w-[3.25rem] h-[3.25rem] lg:w-16 lg:h-16"
+      aria-label="Start over with the initial code"
+      title="Start over"
+      disabled={$executionRunning}
+      onclick={() => execution.resetEditor()}>
+      <span class="bg-beige-300"><ResetIcon /></span>
+    </button>
+  {/if}
 
-    {#if execution instanceof MixedExecutionWrapper}
-      <div
-        class="flex flex-row lg:flex-col gap-3 lg:gap-2 relative before:content-[''] before:bg-beige-500 before:bg-opacity-50 before:border-beige-500 before:border-4 before:absolute before:top-1 before:-bottom-1 before:left-1 before:-right-1">
-        <div
-          class="h-16 w-16 {$speed == 'fast'
-            ? 'pt-1 pl-1'
-            : ''} transition-[padding] duration-100 ease-out">
-          <ElevatedBox
-            elevation={$speed == "fast" ? 1 : 2}
-            hoverable={true}
-            label="Run your code"
-            className="w-14 h-14"
-            onClick={() => execution.setSpeed("fast")}>
-            <div
-              class="flex items-center justify-center w-full h-full {$speed == 'fast'
-                ? 'bg-beige-100'
-                : 'bg-beige-300'} transition-colors">
-              <FastIcon />
-            </div>
-          </ElevatedBox>
-        </div>
-        <div
-          class="h-16 w-16 {$speed == 'medium'
-            ? 'pt-1 pl-1'
-            : ''} transition-[padding] duration-100 ease-out">
-          <ElevatedBox
-            elevation={$speed == "medium" ? 1 : 2}
-            hoverable={true}
-            label="Run your code"
-            className="w-14 h-14"
-            onClick={() => execution.setSpeed("medium")}>
-            <div
-              class="flex items-center justify-center w-full h-full {$speed == 'medium'
-                ? 'bg-beige-100'
-                : 'bg-beige-300'} transition-colors">
-              <MediumIcon />
-            </div>
-          </ElevatedBox>
-        </div>
-        <div
-          class="h-16 w-16 {$speed == 'slow'
-            ? 'pt-1 pl-1'
-            : ''} transition-[padding] duration-100 ease-out">
-          <ElevatedBox
-            elevation={$speed == "slow" ? 1 : 2}
-            hoverable={true}
-            label="Run your code"
-            className="w-14 h-14"
-            onClick={() => execution.setSpeed("slow")}>
-            <div
-              class="flex items-center justify-center w-full h-full {$speed == 'slow'
-                ? 'bg-beige-100'
-                : 'bg-beige-300'} transition-colors">
-              <SlowIcon />
-            </div>
-          </ElevatedBox>
-        </div>
-      </div>
-      {#if !debugMenuOpen}
-        <div class="hidden lg:flex pt-2 justify-center">
-          <p class="font-gummy text-xl text-sideways">Speed →</p>
-        </div>
-      {/if}
-    {:else if execution instanceof CodeExecutionWrapper}
-      <div class="h-16 w-16 pt-1 pl-1 transition-[padding] duration-100 ease-out">
-        <ElevatedBox
-          elevation={1}
-          hoverable={$executionRunning == false}
-          label="Reset code editor content"
-          className="w-14 h-14"
-          onClick={() => !$executionRunning && execution.resetEditor}>
-          <div
-            class="flex items-center justify-center w-full h-full bg-beige-300 ${!$executionRunning
-              ? 'hover:bg-rose-300'
-              : ''} transition-colors">
-            <DeleteIcon />
-          </div>
-        </ElevatedBox>
-      </div>
-    {/if}
-  </div>
-
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="hidden lg:flex h-full flex-row justify-center items-end">
-    <div
-      class="hover:bg-beige-200 w-full rounded-lg flex justify-center {debugMenuOpen
-        ? 'transform rotate-180'
-        : ''}"
-      role="button"
-      aria-label="Toggle dev menu"
-      tabindex="0"
-      onclick={() => (debugMenuOpen = !debugMenuOpen)}>
-      <CaretUp></CaretUp>
-    </div>
-  </div>
-
-  {#if debugMenuOpen}
-    <div class="flex flex-row lg:flex-col gap-4 items-center">
-      {#if "printJs" in execution}
-        <ElevatedBox
-          elevation={1}
-          hoverable={true}
-          label="Print JS"
-          className="w-14 h-14 bg-beige-300"
-          onClick={execution.printJs.bind(execution)}>
-          <p>Print JS</p>
-        </ElevatedBox>
-      {/if}
-      {#if "printKt" in execution}
-        <ElevatedBox
-          elevation={1}
-          hoverable={true}
-          label="Print Kt"
-          className="w-14 h-14 bg-beige-300"
-          onClick={execution.printKt.bind(execution)}>
-          <p>Print Kt</p>
-        </ElevatedBox>
-      {/if}
-      {#if "runJs" in execution}
-        <ElevatedBox
-          elevation={1}
-          hoverable={true}
-          label="Run JS"
-          className="w-14 h-14 bg-beige-300"
-          onClick={execution.runJs.bind(execution)}>
-          <p>Run JS</p>
-        </ElevatedBox>
-      {/if}
-      {#if "runKt" in execution}
-        <ElevatedBox
-          elevation={1}
-          hoverable={true}
-          label="Run Kt"
-          className="w-14 h-14 bg-beige-300"
-          onClick={execution.runKt.bind(execution)}>
-          <p>Run <br />Kt</p>
-        </ElevatedBox>
-      {/if}
+  {#if isDebugging}
+    <div class="hidden lg:flex flex-col gap-2">
+      {#each ["printJs", "printKt", "runJs", "runKt"] as const as action}
+        {#if action in execution}
+          <button
+            class="neo-control bg-white font-mono text-xs p-2"
+            onclick={() => (execution as MixedExecutionWrapper)[action]()}>
+            {action}
+          </button>
+        {/if}
+      {/each}
     </div>
   {/if}
 </div>

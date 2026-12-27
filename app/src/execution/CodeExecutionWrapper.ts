@@ -15,8 +15,9 @@ import {
   displayMessage,
   editorLoadingState,
   editorRef,
+  logState,
 } from "../state/state"
-import { BaseExecutionWrapper } from "./BaseExecutionWrapper"
+import { STEP_TIMEOUT, BaseExecutionWrapper, type Run } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks, getKotlinSignatures } from "./EnvironmentContext"
 import { transpileKtJs } from "./transpile"
 import { KotlinPreprocessor } from "./KotlinPreprocessor"
@@ -32,25 +33,32 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
 
   public run(): void {
     const editor = this.editorRef.get()
+    if (!editor) return
     this.runFailed.set(false)
-    displayMessage("Processing", "info", { duration: -1, single: true })
+    logState.set([])
 
     const code = editor.code()
     if (!code) {
+      clearMessages()
       displayMessage("Write some code first", "info", { single: true })
       return
     }
+    const run = this.beginRun()
     this.running.set(true)
     editorLoadingState.set(true)
+    this.lineInExecution = null
+    this.transpileSourceMap = null
 
-    this.transpileAndRun(editor, code, this.abortController)
+    try {
+      this.transpileAndRun(run, editor, code)
+    } catch (e) {
+      console.error("Could not prepare the code", e)
+      this.failRun()
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
+    }
   }
 
-  private transpileAndRun(
-    editor: EditorCodeInterface,
-    code: string,
-    abortController: AbortController
-  ) {
+  private transpileAndRun(run: Run, editor: EditorCodeInterface, code: string) {
     const enabledCallbacks = ["__lineExecutingCallback", ...(this.environment.appFeatures ?? [])]
     const preprocessed = new KotlinPreprocessor().preprocess(
       code,
@@ -58,8 +66,9 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
     )
 
     this.preprocessSourceMap = preprocessed.sourceMap
-    transpileKtJs(abortController, preprocessed.code, "main", false, true)
+    transpileKtJs(run.abortController, preprocessed.code, "main", false, true)
       .then(transpiled => {
+        if (!this.isCurrent(run)) return // stopped meanwhile
         if (
           transpiled === null ||
           transpiled.status != TranspilationStatus.Success ||
@@ -78,24 +87,23 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
         })
 
         this.transpileSourceMap = transpiled.sourceMap
-        this.testRunner.execute(transpiled.transpiledCode, {
+        this.execute(run, transpiled.transpiledCode, {
           argNames: editor.argnames(),
           entrypoint: transpiled.entrypoint ?? `transpiled.${editor.entrypoint()}`,
           callbacks: callbacks, // todo add external fun declarations in preprocessing
-          timeout: 1000,
+          timeout: STEP_TIMEOUT,
         })
       })
       .catch(err => {
-        editorLoadingState.set(false)
-        this.running.set(false)
-        this.runFailed.set(true)
+        if (!this.isCurrent(run)) return // stopped: a newer run owns the state now
+        this.failRun()
         clearMessages()
-        if (err == "Execution stopped") return
+        const message = String(err?.message ?? err)
         console.error("Transpilation: Fetch failed", err)
-        if (err.message.includes("Unauthorized")) {
-          displayMessage("Please sign in", "error", { single: true })
+        if (message.includes("Unauthorized")) {
+          displayMessage("Real Kotlin needs an account. Please sign in first.", "error", { single: true })
         } else {
-          displayMessage("Transpilation currently unavailable", "error", { single: true })
+          displayMessage("Boozle can't reach the Kotlin server right now. Please try again in a moment.", "error", { single: true })
         }
       })
   }
@@ -107,11 +115,12 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
   public printJs() {
     editorLoadingState.set(true)
     this.running.set(true)
-    transpileKtJs(this.abortController, this.editorRef.get().code() ?? "", "main")
+    transpileKtJs(new AbortController(), this.editorRef.get().code() ?? "", "main")
       .then(transpiled => {
         editorLoadingState.set(false)
         console.log(transpiled?.transpiledCode)
       })
+      .catch(e => console.error("Transpilation failed", e))
       .finally(() => {
         editorLoadingState.set(false)
         this.running.set(false)
@@ -119,43 +128,38 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
   }
 
   public resetEditor() {
-    this.editorRef.get().reset()
+    this.editorRef.get()?.reset()
+  }
+
+  protected onRunStopped(): void {
+    clearMessages()
   }
 
   protected onWorkerError(type: ErrorType.Timeout | ErrorType.Worker, message: string): void {
     this.running.set(false)
     this.runFailed.set(true)
     if (type == ErrorType.Timeout) {
-      displayMessage("Your code took too long to execute", "error", { single: true })
+      displayMessage("This is taking very long. Could there be a loop that never ends?", "error", { single: true })
     } else if (message.includes("SyntaxError")) {
-      displayMessage("Your code contains sytax errors", "error", { single: true })
+      displayMessage("There's a typo somewhere in your code. Please have another look.", "error", { single: true })
     } else {
-      displayMessage("An error occured", "info", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
   protected lineExecutionCallback(line: number) {
     this.lineInExecution = line
-    // return new Promise<void>(resolve => {
-    //   this.editorRef.get().highlight(line, -1) // todo use current line highlight instead of error
-    //   this.lineInExecution = line
-    //   console.log("PAUSING")
-    //   setTimeout(() => {
-    //     console.log("RESOLVING")
-    //     this.editorRef.get().clearHighlight() // todo cancel this timeout on stop
-    //     resolve()
-    //   }, 1000) // todo adjustable timeout
-    // })
   }
 
-  protected async onUserCodeError(err: ExecutionError, line: number, column: number) {
+  protected onUserCodeError(err: ExecutionError, line: number, column: number) {
     this.running.set(false)
     this.runFailed.set(true)
-    const indicator = err.stack.split("\n")[0] || "An error occured"
+    const indicator = err.stack?.split("\n")[0] || err.message || "Something went wrong. Please try again."
 
     let originalPosition: MappedPosition | null = null
 
-    if (this.transpileSourceMap && this.preprocessSourceMap) {
+    // the browser gives no position (line -1): fall back to the last line that was executing
+    if (line >= 1 && this.transpileSourceMap && this.preprocessSourceMap) {
       const intermediateConsumer = new SourceMapConsumer(JSON.parse(this.transpileSourceMap))
       let intermediatePosition: MappedPosition | null = intermediateConsumer.originalPositionFor({
         line,
@@ -221,14 +225,12 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
 
   private onTranspilationError(transpiled: ResultDtoInterface | null, _originalCode: string) {
     try {
-      this.running.set(false)
-      editorLoadingState.set(false)
-      this.runFailed.set(true)
+      this.failRun()
       this.editorRef.get().clearHighlight()
       if (transpiled == null) throw new Error("No transpilation result")
 
       if (transpiled.status != TranspilationStatus.CompilationError) {
-        displayMessage("An error occurred", "error", { single: true })
+        displayMessage("Something went wrong. Please try again.", "error", { single: true })
         console.error(transpiled.status, transpiled)
       }
 
@@ -272,7 +274,8 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
       displayMessage("Please check your code", "error", { single: true })
       console.error("Transpilation failed", transpiled)
     } catch (e) {
-      displayMessage("An error occurred", "error", { single: true })
+      this.failRun()
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
       console.error(e, transpiled)
     }
   }

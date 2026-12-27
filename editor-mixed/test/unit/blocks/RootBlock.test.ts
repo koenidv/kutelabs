@@ -1,4 +1,4 @@
-import { describe, test, mock, expect } from "bun:test"
+import { describe, test, expect } from "bun:test"
 import { mockBlock, mockRootBlock } from "../mocks/basics.mock"
 import { mockBlockRegistry } from "../mocks/blockregistry.mock"
 import { Connection } from "@kutelabs/editor-mixed/src/connections/Connection"

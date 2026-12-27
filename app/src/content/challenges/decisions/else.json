@@ -1,0 +1,220 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "Otherwise...",
+    "description": "Choose between two things to do",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#b5ead7",
+    "character": "sleepy",
+    "dialog": {
+      "static": "The frogs in my pond sing when the water is warm. When it is cold, they go to sleep.\n\nThat is two choices, and the **if/else** block handles both: the top part runs if the answer is _yes_, and the **else** part runs if it is _no_. Exactly one of them always runs.\n\nPut the **if/else** block into **main** and use the finished question. In the first part print **Croak**. In the **else** part print **Zzz**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Croak when temperature is above 15, otherwise print Zzz.",
+  "hints": [
+    "The if/else block goes into main. The question block fits into its top slot.",
+    "Put one print block in the top part and one in the else part.",
+    "Top part: print Croak. Else part: print Zzz."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          20
+        ],
+        [
+          10
+        ],
+        [
+          15
+        ],
+        [
+          16
+        ]
+      ],
+      "run": {
+        "choir": {
+          "description": "The frogs sing when it is warm and sleep when it is cold",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] > 15 ? ['Croak'] : ['Zzz']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Put print blocks into both parts of the if/else block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `At ${args[0]} degrees the pond should say ${args[0] > 15 ? 'Croak' : 'Zzz'}, but it says ${got}. Check which part each print block is in.`}}if(out.length>want.length)return `At ${args[0]} degrees only one thing should be printed, but ${out.length} lines came out. Is one print block outside the if/else block?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "temperature",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": true,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": ">"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "temperature"
+                      }
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 15,
+                        "editable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Croak"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifFalse",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Zzz"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "temperature",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "logic_comparison",
+          "data": {
+            "mode": ">"
+          },
+          "connectedBlocks": [
+            {
+              "on": "comparisonInput",
+              "type": "variable",
+              "data": {
+                "name": "temperature"
+              }
+            },
+            {
+              "on": "comparisonInput",
+              "type": "value",
+              "data": {
+                "type": "int",
+                "value": 15,
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 60
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 2
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 2
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

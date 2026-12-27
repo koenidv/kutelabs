@@ -29,6 +29,9 @@ export abstract class BaseDrawerRenderer {
   minWidth = 150
   maxWidth = 150
 
+  /** Current width of the drawer in pixels */
+  public width = 0
+
   constructor(
     blockRegistry: BlockRegistry,
     layouter: BaseLayouter,
@@ -44,34 +47,42 @@ export abstract class BaseDrawerRenderer {
   }
 
   public renderElement(): TemplateResult<1> | typeof nothing {
-    if (!this._enabled || !this.blockRegistry.drawer) return nothing
+    if (!this._enabled || !this.blockRegistry.drawer) {
+      this.width = 0
+      return nothing
+    }
 
     const blocks = this.blockRegistry.drawer.blocks
 
     return guard(
-      [this.expanded, blocks.length, blocks.map(it => JSON.stringify(it.block.data) + it.count)],
+      [this.expanded, ...blocks.map(it => it.block.id + JSON.stringify(it.block.data) + it.count)],
       () => {
         const ordered = this.orderBlocks(blocks)
         const withSize = this.measureAndSet(ordered)
         const layout = this.positionAndSet(withSize)
-        const width = this.expanded ? Math.max(layout.fullWidth, this.minWidth) : 0
+        const contentWidth = Math.max(layout.fullWidth, this.minWidth)
+        const scale = this.scaleFor(contentWidth)
+        const width = this.expanded ? Math.round(contentWidth * scale) : 0
+        this.width = width
         return html`
         ${
           this.expanded
             ? html`
                 <div
                   id="drawer-container"
-                  style="position: absolute; top: 0; left:0; bottom: 0; overflow: auto;">
+                  style="position: absolute; top: 0; left:0; bottom: 0; overflow: hidden auto; background: white; border-right: 2px solid black;">
                   <svg
                     id="drawer"
-                    id="drawer-content"
                     width="${width}"
-                    height="${layout.fullHeight}"
-                    style="min-height: 100%; display: block;"
-                    role="list">
+                    height="${Math.ceil(layout.fullHeight * scale)}"
+                    viewBox="0 0 ${contentWidth} ${layout.fullHeight}"
+                    preserveAspectRatio="xMinYMin meet"
+                    style="min-height: 100%; display: block; overflow: hidden;"
+                    role="group"
+                    aria-label="Available blocks">
                     ${this.renderDrawer(
                       layout.positions,
-                      width,
+                      contentWidth,
                       layout.fullHeight,
                       this.blockRenderer.renderBlock.bind(this.blockRenderer)
                     )}
@@ -82,9 +93,9 @@ export abstract class BaseDrawerRenderer {
         }
 
           ${guard(
-            this.expanded,
+            [this.expanded, width],
             () =>
-              html`<div id="drawer" style="position: absolute; top: 0; left: ${width}px">
+              html`<div id="drawer-toggle" style="position: absolute; top: 0; left: ${width}px">
                 ${this.renderExpandButton(this.expanded, (evt: Event) => {
                   if (evt.defaultPrevented) return
                   evt.preventDefault()
@@ -97,6 +108,11 @@ export abstract class BaseDrawerRenderer {
       `
       }
     ) as TemplateResult<1>
+  }
+
+  /** Scale of the blocks within the drawer */
+  protected scaleFor(_contentWidth: number): number {
+    return 1
   }
 
   protected measureAndSet(

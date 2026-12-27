@@ -1,9 +1,12 @@
 import { getCollection } from "astro:content"
 import {
   generateNavigationMap,
+  groupBySection,
   sortChallenges,
   type NavigationItem,
   type NavigationMap,
+  type NavigationSection,
+  withoutDevOnly,
 } from "./navigationUtils"
 
 /**
@@ -23,15 +26,22 @@ class NavigationStore {
     return NavigationStore.instance
   }
 
-  async getChallenes(): Promise<NavigationItem[]> {
-    if (this.challenges) return this.challenges
-    this.challenges = sortChallenges(await getCollection("challenges"))
+  async getItems(): Promise<NavigationItem[]> {
+    if (this.challenges && !import.meta.env.DEV) return this.challenges
+    this.challenges = sortChallenges(
+      withoutDevOnly(await getCollection("challenges"), import.meta.env.DEV)
+    )
     return this.challenges
   }
 
+  /** All sections including their lessons */
+  async getSections(): Promise<NavigationSection[]> {
+    return groupBySection(await this.getItems())
+  }
+
   async getNavigationMap(): Promise<NavigationMap> {
-    if (this.navigationMap) return this.navigationMap
-    this.navigationMap = generateNavigationMap(await this.getChallenes())
+    if (this.navigationMap && !import.meta.env.DEV) return this.navigationMap
+    this.navigationMap = generateNavigationMap(await this.getItems())
     return this.navigationMap
   }
 

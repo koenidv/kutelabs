@@ -1,3 +1,5 @@
+import { BLOCK_DEPTH } from "../blockDepth"
+import { chamfer } from "../chamfer"
 import { html, svg, type TemplateResult } from "lit"
 import { Coordinates } from "../../util/Coordinates"
 import type { BaseBlockRenderer } from "../BlockRenderers/BaseBlockRenderer"
@@ -7,20 +9,47 @@ import {
   type BlockSizeCount,
 } from "./BaseDrawerRenderer"
 import type { AnyBlock } from "../../blocks/Block"
+import type { BlockDataFunction, BlockDataVariableInit } from "../../blocks/configuration/BlockData"
 import { BlockType } from "../../blocks/configuration/BlockType"
+import type { DataType } from "../../blocks/configuration/DataType"
 
 export class NeoDrawerRenderer extends BaseDrawerRenderer {
-  override maxWidth: number = 128
-  itemGap = 48
+  override maxWidth: number = Infinity // blocks keep their size, the drawer is scaled instead
+  itemGap = 32
+  private contentWidth = 192
+
+  /** Leaves enough space for the program on small screens */
+  protected override scaleFor(contentWidth: number): number {
+    const isSmall = typeof window !== "undefined" && window.innerWidth < 640
+    return Math.min(0.85, (isSmall ? 134 : 230) / contentWidth)
+  }
 
   protected override orderBlocks(
     blocks: { block: AnyBlock; count: number }[]
   ): { block: AnyBlock; count: number }[] {
+    const types = Object.values(BlockType)
     return blocks.sort(
       (a, b) =>
-        Object.values(BlockType).indexOf(a.block.type) -
-        Object.values(BlockType).indexOf(b.block.type)
+        types.indexOf(a.block.type) - types.indexOf(b.block.type) ||
+        this.definedAt(a.block) - this.definedAt(b.block)
     )
+  }
+
+  /** Variables are listed in the order they're created in the program */
+  private definedAt({ type, data }: AnyBlock): number {
+    if (type != BlockType.Variable || !data || !("name" in data)) return 0
+    for (const { block, globalPosition } of this.blockRegistry._blocks.values()) {
+      if (block.isInDrawer || !block.data || !globalPosition) continue
+      if (block.type == BlockType.Function) {
+        const index = (block.data as BlockDataFunction).params.findIndex(it => it.name == data.name)
+        if (index >= 0) return globalPosition.y + index / 100
+      } else if (
+        [BlockType.VarInit, BlockType.ForRange, BlockType.ForEach].includes(block.type) &&
+        (block.data as BlockDataVariableInit<DataType>).name == data.name
+      )
+        return globalPosition.y
+    }
+    return 0
   }
 
   calculatePositions(blockSizes: BlockSizeCount[]): {
@@ -28,17 +57,19 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     fullWidth: number
     fullHeight: number
   } {
-    let nextY = this.itemGap + 2
+    // the studs repeat every 16 pixels
+    const x = 32 - BLOCK_DEPTH
+    let nextY = this.itemGap - BLOCK_DEPTH
     const positions = blockSizes.map(({ block, size, count }) => {
-      const position = new Coordinates(18, nextY)
+      const position = new Coordinates(x, nextY)
       nextY += size.fullHeight + this.itemGap
       return { block, position, count }
     })
 
     return {
       positions,
-      // fullWidth: blockSizes.reduce((acc, curr) => Math.max(acc, curr.size.fullWidth), 0) + 36,
-      fullWidth: 164,
+      // doesn't get smaller when blocks are used, so nothing moves while working
+      fullWidth: this.contentWidth = blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth + 56), this.contentWidth),
       fullHeight: nextY,
     }
   }
@@ -47,7 +78,10 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     blocks.map(it => {
       const size = this.layouter.measureBlock(it.block)
       const fullHeight = size.fullHeight
-      if (fullHeight % 16 == 0) return
+      if (fullHeight % 16 == 0) {
+        this.blockRegistry.setSize(it.block, size)
+        return
+      }
       const targetHeight = Math.ceil(fullHeight / 16) * 16
       size.heights = size.heights.map(it => ({
         prop: it.prop,
@@ -60,20 +94,17 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
 
   renderDrawer(
     blocks: BlockCoordinateCount[],
-    contentWidth: number,
+    _contentWidth: number,
     _contentHeight: number,
     renderBlock: typeof BaseBlockRenderer.prototype.renderBlock
   ): TemplateResult<2> {
     return svg`
-      <rect width="${Math.max(contentWidth, this.minWidth)}" height="100%" fill="#fff" stroke="black" stroke-width="2" />
-      <rect width="${Math.max(contentWidth, this.minWidth)}" height="100%" fill="url(#studs)" opacity="0.5" transform="translate(4, 4)"/>
-      <rect width="4px" height="100%" x="0" fill="#505050" />
-      <rect height="4px" width="100%" y="0" fill="#505050" />
+      <rect x="0" y="0" width="1000" height="6000" fill="url(#studs)" opacity="0.5" />
 
       ${blocks.map(
-        (it, index) => svg`
+        it => svg`
           <g transform="translate(${it.position.x}, ${it.position.y})">
-            ${renderBlock(it.block, Coordinates.zero, { tabindex: index, level: 0 })}
+            ${renderBlock(it.block, Coordinates.zero)}
           </g>
         `
       )}
@@ -111,7 +142,7 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
         }}
         role="button"
         tabindex="0"
-        aria-label=${expanded ? "Collapse Drawer" : "Expand Drawer"}>
+        aria-label=${expanded ? "Hide blocks" : "Show blocks"}>
         ${icon}
       </div>
 
@@ -124,13 +155,27 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1.5px solid #808080;
-          border-radius: 100%;
-          background-color: #ffffffa0;
-        }
-        .control-zoom:hover {
-          background-color: #dfdfdf;
+          --side: 4px;
+          border: solid black;
+          border-width: 2px 1px 1px 2px;
+          background-color: #e7dbc0;
+          box-shadow: ${chamfer};
           cursor: pointer;
+          transition:
+            transform 100ms ease-out,
+            box-shadow 100ms ease-out;
+        }
+        .expand-collapse:focus-visible {
+          outline: 3px solid #7a37ff;
+          outline-offset: 2px;
+        }
+        .expand-collapse:hover {
+          transform: translate(1px, 1px);
+          --side: 3px;
+        }
+        .expand-collapse:active {
+          transform: translate(3px, 3px);
+          --side: 1px;
         }
       </style>
     `

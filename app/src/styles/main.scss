@@ -1,11 +1,18 @@
+@use "sass:list";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 @tailwind variants;
 
-:root {
-  --elevation: 0.5rem;
-  --text-outline-color: #131218;
+/** The black sides of a raised piece, `--side` is how far it sticks out */
+@function chamfer($steps: 16) {
+  $layers: ();
+  @for $i from 1 through $steps {
+    $offset: calc(var(--side) * #{$i} / #{$steps});
+    $layers: list.append($layers, #{$offset} #{$offset} 0 black, comma);
+  }
+  @return $layers;
 }
 
 html {
@@ -14,204 +21,342 @@ html {
   background-size: 80px;
   background-repeat: repeat;
   color: #000000;
-  font-weight: 600;
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
 }
 
-html :has(clerk-signed-out:not([hidden]) .dialog-container),
-body :has(clerk-signed-out:not([hidden]) .dialog-container) {
+/* Fades between pages, in browsers that support it */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid theme("colors.accent.dark");
+  outline-offset: 3px;
+}
+
+dialog::backdrop {
+  background: #363127a0;
+}
+
+html:has(dialog[open]) {
   overflow: hidden;
 }
 
 /**
-* Logs
+* Lesson: story, controls and editor next to each other, or one of them at a time on small screens
 */
 
-.kt-logs>* {
-  font-weight: normal;
-  padding: 0.5rem;
-  border-top: 1px solid theme("colors.beige.200");
+.lesson {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 3.5rem);
+  padding: 0 0.75rem;
 
-  &:last-child {
-    border-bottom: 1px solid theme("colors.beige.200");
+  .lesson-story,
+  .lesson-editor {
+    flex: 1 1 0;
+    min-height: 0;
   }
-}
 
-/**
-* Tabs
-*/
-
-.tabs {
-  >nav {
+  .lesson-controls {
+    order: 3;
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    margin-bottom: 1rem;
+    padding: 1rem 0 max(0.75rem, env(safe-area-inset-bottom));
+  }
 
-    .tab-wrapper {
-      flex-grow: 1;
-      text-align: center;
-      background-color: theme("colors.beige.100");
-      border-width: 1px;
-      user-select: none;
-      transition: border 150ms ease-out, background-color 150ms ease-out;
-
-      .tab {
-        padding: 0.5rem;
-      }
-
-      &:hover {
-        border: 1px solid black;
-      }
-
-      &:has(.tab-selector:checked) {
-        background-color: unset;
-        border: 1px solid black;
-      }
+  @media (max-width: 1023px) {
+    &[data-view="story"] .lesson-editor,
+    &[data-view="build"] .lesson-story {
+      // still has its size, so the blocks can be arranged before they are visible
+      position: absolute;
+      visibility: hidden;
+      width: calc(100% - 1.5rem);
+      height: calc(100dvh - 8.5rem);
     }
   }
 
-  >div {
-    height: calc(100% - 2.6rem);
-    overflow-y: auto;
-    >div {
-      height: 100%;
+  @media (min-width: 1024px) {
+    display: grid;
+    grid-template-columns: clamp(19rem, 27vw, 27rem) auto minmax(0, 1fr);
+    gap: 1rem;
+    height: calc(100dvh - 5rem);
+    min-height: 34rem;
+    padding: 0 2.5rem 2rem 2rem;
+
+    .lesson-controls {
+      order: unset;
+      align-items: stretch;
+      padding: 0;
     }
+
   }
 
 }
 
 /**
-* Dialog Code Block
+* Kotlin looks the same everywhere: next to the blocks, in the code editor and in stories
+*/
+
+.token {
+  &.keyword.keyword {
+    color: #ff8fa3;
+  }
+  &.string.string,
+  &.interpolation-punctuation {
+    color: theme("colors.success");
+  }
+  &.number.number,
+  &.boolean.boolean {
+    color: theme("colors.primary");
+  }
+  &.function.function {
+    color: #a5c8ff;
+  }
+  &.punctuation.punctuation,
+  &.operator.operator {
+    color: theme("colors.code.text");
+  }
+  &.comment.comment {
+    color: theme("colors.code.muted");
+  }
+}
+
+.prism-code-editor.prism-code-editor {
+  --editor__bg: theme("colors.code.DEFAULT");
+  --widget__bg-error: #5a1d2b;
+  --widget__error-ring: 1px solid #ff8fa3;
+  caret-color: theme("colors.primary");
+  font-family: theme("fontFamily.mono");
+}
+
+/**
+* Stories
 */
 
 .markdown pre:has(code) {
-  background-color: #0D1116;
-  border-radius: 0.25rem;
-  padding: 0.25rem;
+  background-color: theme("colors.code.DEFAULT");
+  padding: 0.75rem;
   overflow-x: auto;
+  color: theme("colors.code.text");
+  font-size: 0.875rem;
+}
+
+.markdown {
+  strong {
+    font-weight: 700;
+  }
+
+  // calm enough to be used often, but still easy to spot
+  em {
+    font-style: normal;
+    font-weight: 600;
+    background: linear-gradient(transparent 62%, theme("colors.highlight") 62%);
+  }
+
+  :not(pre)>code {
+    background: theme("colors.beige.200");
+    padding: 0.05rem 0.3rem;
+    font-size: 0.9em;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  >p+p {
+    margin-top: 0;
+  }
 }
 
 
 @layer components {
-  .elevated-card {
-    position: relative;
-    margin-bottom: var(--elevation);
-    margin-right: var(--elevation);
+  // Everything is a solid piece with chamfered corners, in three sizes: panels hold content,
+  // cards and buttons lie on top, controls are small helpers. The right and bottom borders are
+  // thinner because the sides are black, too.
 
-    --animation: 100ms ease-out;
-    transition: margin var(--animation);
+  .neo-panel,
+  .neo-card,
+  .neo-button,
+  .neo-control,
+  .key {
+    --down: 0px;
+    --side: calc(var(--depth) - var(--down));
+  }
 
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      transform-origin: 0 0;
-      // z-index: -1;
+  .neo-panel,
+  .neo-card,
+  .neo-button,
+  .neo-control,
+  .key > span {
+    border: solid black;
+    box-shadow: chamfer();
+  }
+
+  .neo-panel {
+    --depth: 8px;
+    border-width: 4px 2px 2px 4px;
+  }
+
+  .neo-card,
+  .neo-button {
+    --depth: 5px;
+    border-width: 3px 2px 2px 3px;
+  }
+
+  .neo-control {
+    --depth: 4px;
+    border-width: 2px 1px 1px 2px;
+  }
+
+  .neo-button,
+  .neo-control,
+  .neo-press {
+    transform: translate(var(--down), var(--down));
+    transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 150ms;
+
+    &.is-down {
+      --down: calc(var(--depth) * 0.5);
     }
 
-    &::before {
-      width: 100%;
-      height: var(--elevation);
-      transform: skewx(45deg);
-      top: 100%;
-      left: 0;
-      background: #000000;
-      transition: height var(--animation);
-    }
-
-    &::after {
-      width: var(--elevation);
-      height: 100%;
-      transform: skewy(45deg);
-      top: 0;
-      left: 100%;
-      background: #000000;
-      // z-index: -2;
-      transition: width var(--animation);
-    }
-
-    &.hoverable {
-      &:hover {
-        margin-bottom: calc(var(--elevation) / 2);
-        margin-right: calc(var(--elevation) / 2);
-        margin-top: calc(var(--elevation) / 2);
-        margin-left: calc(var(--elevation) / 2);
-
-        &::before {
-          height: calc(var(--elevation) / 2);
-        }
-
-        &::after {
-          width: calc(var(--elevation) / 2);
-        }
+    @media (hover: hover) {
+      &:hover:not(:disabled):not(.is-down) {
+        --down: calc(var(--depth) * 0.25);
       }
     }
+
+    &:active:not(:disabled):not(.is-down) {
+      --down: calc(var(--depth) * 0.75);
+    }
+
+    &:disabled {
+      --down: var(--depth);
+      background: theme("colors.beige.100");
+      border-color: theme("colors.beige.600");
+      color: theme("colors.beige.800");
+    }
   }
 
-  .group:hover>.elevated-card.hoverable {
-    margin-bottom: calc(var(--elevation) / 2);
-    margin-right: calc(var(--elevation) / 2);
-    margin-top: calc(var(--elevation) / 2);
-    margin-left: calc(var(--elevation) / 2);
+  // Keys next to the editor stay down while they are active.
+  // The button itself never moves, only the key on it, so hovering its edge doesn't flicker.
+  .key {
+    --depth: 4px;
+    position: relative;
+    flex-shrink: 0;
+
+    @media (min-width: 1024px) {
+      --depth: 8px;
+    }
+
+    > span {
+      position: absolute;
+      inset: 0 var(--depth) var(--depth) 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-width: 4px 2px 2px 4px;
+      transform: translate(var(--down), var(--down));
+      transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 150ms;
+    }
+
+    &.is-down {
+      --down: calc(var(--depth) * 0.5);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled):not(.is-down) {
+        --down: calc(var(--depth) * 0.25);
+      }
+    }
+
+    &:active:not(:disabled) {
+      --down: calc(var(--depth) * 0.75);
+    }
+
+    &:disabled > span {
+      color: theme("colors.beige.800");
+      background: theme("colors.beige.100");
+    }
+  }
+
+  .key-tray {
+    position: relative;
 
     &::before {
-      height: calc(var(--elevation) / 2);
-    }
-
-    &::after {
-      width: calc(var(--elevation) / 2);
-    }
-  }
-}
-
-@layer utilities {
-  .elevated-0 {
-    --elevation: 0rem;
-  }
-
-  .elevated-1 {
-    --elevation: 0.25rem;
-  }
-
-  .elevated-2 {
-    --elevation: 0.5rem;
-  }
-
-  .elevated-3 {
-    --elevation: 0.75rem;
-  }
-
-  .elevated-4 {
-    --elevation: 1rem;
-  }
-
-  @supports (-webkit-text-stroke: 1px white) {
-    .text-outlined {
-      -webkit-text-stroke: 1.5px var(--text-outline-color);
+      content: "";
+      position: absolute;
+      inset: 4px -4px -4px 4px;
+      border: 4px solid theme("colors.beige.500");
+      background: rgb(201 187 156 / 50%);
     }
   }
 
   .text-sideways {
     writing-mode: vertical-lr;
-    text-orientation: mixed;
     transform: rotate(180deg);
   }
 
-  .animate-bg-up {
-    &::before {
-      position: absolute;
-      content: "";
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 0;
-      z-index: -1;
-      background: rgba(0, 0, 0, 0.12);
-      transition: all 150ms ease-out;
-    }
+  .neo-button {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    font-weight: 700;
+  }
 
-    &:hover::before,
-    &:focus::before {
-      height: 100%;
+  .neo-square {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    background: theme("colors.beige.300");
+    font-weight: 700;
+  }
+
+  .neo-note {
+    border: 2px solid black;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .neo-link {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      text-decoration-color: theme("colors.primary");
+      text-decoration-thickness: 3px;
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    z-index: 50;
+    left: 1rem;
+    top: -5rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid black;
+    background: theme("colors.primary");
+
+    &:focus {
+      top: 1rem;
     }
   }
 }

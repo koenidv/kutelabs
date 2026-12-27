@@ -1,35 +1,33 @@
-FROM oven/bun:alpine AS base
+# Build from the root of the repository: docker build . -f server/Dockerfile
+
+# The dependencies are plain JavaScript and the same for every platform.
+# Installing them on the platform of the builder avoids emulation, which is slow and can get stuck.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine AS installer
 WORKDIR /app
 
-# TODO .dockerignore
+# all packages of the workspace have to be there for the lockfile to match
+COPY package.json bun.lockb ./
+COPY app/package.json ./app/
+COPY client-runner/package.json ./client-runner/
+COPY editor-mixed/package.json ./editor-mixed/
+COPY server/package.json ./server/
+COPY shared/package.json ./shared/
+RUN bun install --frozen-lockfile --production --ignore-scripts --linker hoisted \
+  --filter @kutelabs/server --filter @kutelabs/shared
 
-FROM base AS builder
-RUN apk add --no-cache jq
-COPY . .
-RUN bun bun.lockb > yarn.lock
-RUN sed -i 's/"packageManager": "bun@[0-9.]*"/"packageManager": "yarn@1.22.22"/' package.json
-RUN rm bun.lockb
-RUN bunx turbo@^2 prune @kutelabs/server --docker
-RUN jq '.workspaces = '"$(find out/json/ -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | jq -R . | jq -s .)" out/json/package.json > tmp.json && mv tmp.json out/json/package.json
+COPY server ./server
+COPY shared ./shared
+RUN rm -rf app client-runner editor-mixed
 
-FROM base AS installer
-COPY --from=builder /app/out/json .
-COPY --from=builder /app/scripts ./scripts/
-
-RUN apk add --no-cache bash
-RUN bun install --yarn --frozen-lockfile --production
-COPY --from=builder /app/out/full .
-
-FROM base AS runner
+FROM oven/bun:1.4.5-alpine AS runner
+WORKDIR /app
 RUN apk add --no-cache docker-cli
 VOLUME [ "/data", "/var/run/docker.sock" ]
 
-COPY --from=installer /app/node_modules ./node_modules
-COPY --from=installer /app/server ./server
-COPY --from=installer /app/shared ./shared
-COPY --from=installer /app/package.json .
+COPY --from=installer /app ./
 
 ENV ENV=production
+ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATA_DIR=/data
 

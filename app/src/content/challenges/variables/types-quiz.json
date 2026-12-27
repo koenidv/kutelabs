@@ -2,21 +2,19 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 50,
-    "title": "Types Quiz",
-    "description": "This would be the spot to add the multiple choice editor",
+    "title": "Which type fits?",
+    "description": "Three quick questions about types",
     "published": "2024-01-01T00:00:00Z",
-    "color": "#B8A9F8",
-    "imageStart": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "color": "#b8a9f8",
+    "character": "quiz",
     "dialog": {
-      "static": "todo: challenge inputs / entrypoint params"
+      "static": "Time for a short quiz. I will ask which **type** fits a value: text, number, or true or false.\n\nTake your time. If an answer is not right, I will tell you why, so every answer teaches something."
     },
     "confetti": true
   },
+  "goal": "Answer the three questions.",
   "environment": {
-    "language": "js",
+    "language": "none",
     "appFeatures": []
   },
   "tests": [
@@ -28,9 +26,62 @@
     }
   ],
   "editor": {
-    "type": "mixed",
-    "initialBlocks": [],
-    "initialDrawerBlocks": [],
-    "mainFunction": "main"
+    "type": "quiz",
+    "questions": [
+      {
+        "question": "Which type fits the word toast?",
+        "options": [
+          {
+            "text": "Text",
+            "correct": true,
+            "explanation": "Words and letters are text, so toast fits a text variable."
+          },
+          {
+            "text": "Number",
+            "explanation": "A number holds amounts like 4, not words."
+          },
+          {
+            "text": "True or false",
+            "explanation": "True or false only answers yes or no questions."
+          }
+        ]
+      },
+      {
+        "question": "Which type fits the number of pebbles, like 7?",
+        "options": [
+          {
+            "text": "Number",
+            "correct": true,
+            "explanation": "A whole number like 7 fits a number variable."
+          },
+          {
+            "text": "Text",
+            "explanation": "Text is for words. A number you want to count with is a number."
+          },
+          {
+            "text": "True or false",
+            "explanation": "True or false cannot say how many there are."
+          }
+        ]
+      },
+      {
+        "question": "Boozle asks: is the toaster on? Which type fits the answer?",
+        "options": [
+          {
+            "text": "True or false",
+            "correct": true,
+            "explanation": "A yes or no answer is true or false."
+          },
+          {
+            "text": "Number",
+            "explanation": "The answer is yes or no, not an amount."
+          },
+          {
+            "text": "Text",
+            "explanation": "You could write yes as text, but true or false is made for this."
+          }
+        ]
+      }
+    ]
   }
 }

@@ -10,8 +10,9 @@ import {
   displayMessage,
   editorLoadingState,
   editorRef,
+  logState,
 } from "../state/state"
-import { BaseExecutionWrapper } from "./BaseExecutionWrapper"
+import { BaseExecutionWrapper, STEP_TIMEOUT } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks } from "./EnvironmentContext"
 import { transpileKtJs } from "./transpile"
 import { validateJs } from "./validateJs"
@@ -35,9 +36,14 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
 
   private getCallbacks(editor: EditorMixed) {
     const enabledCallbacks = ["markBlock", ...(this.environment.appFeatures ?? [])]
+    const editorCallbacks = editor.getExecutionCallbacks()
     return filterCallbacks(enabledCallbacks, {
       ...appFeatures,
-      ...editor.getExecutionCallbacks(),
+      ...editorCallbacks,
+      // rendering takes far longer than the step itself, skip it if nobody could follow anyway
+      markBlock: (...args: unknown[]) => {
+        if (this.testRunner.isWatchable) editorCallbacks["markBlock"]!(...args)
+      },
     })
   }
 
@@ -58,73 +64,90 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     }
   }
 
+  /** Points out empty inputs, instead of failing with a syntax error later */
+  private isComplete(editor: EditorMixed): boolean {
+    const [first] = editor.findIncomplete()
+    if (!first) return true
+    this.failRun()
+    displayMessage(first.message, "info", { single: true, duration: 8000 })
+    editor.getExecutionCallbacks()["markBlock"]!(first.blockId, BlockMarking.Error)
+    return false
+  }
+
   /**
    * Compile and run the code as JS
    */
   public runJs() {
     const editor = this.editorRef.get()
+    if (!editor) return
     editor.clearMarkings()
+    clearMessages()
+    logState.set([])
     this.runFailed.set(false)
+    if (!this.isComplete(editor)) return
 
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(JsCompiler, callbacks)
     if (!compiled) {
-      displayMessage("Please add your code to a function block", "info", { single: true })
+      displayMessage("Put your blocks into the main block first.", "info", { single: true })
       return
     }
-    this.running.set(true)
 
     const parsed = validateJs(compiled.code)
     if (!parsed.valid) {
+      this.failRun()
       if (parsed.line) {
         const causingBlockId = findBlockByLine(compiled.code.split("\n"), parsed.line)
         if (causingBlockId) {
           this.onBlockError(
             [causingBlockId],
-            "Error during code processing" + parsed.message ? ": " + parsed.message : "",
+            "Error during code processing" + (parsed.message ? ": " + parsed.message : ""),
             "Please check the highlighted block."
           )
           return
         }
       }
-      displayMessage("Please make sure your blocks are correct", "error", { single: true })
+      displayMessage("These blocks don't fit together yet. Please have another look.", "error", { single: true })
       return
     }
     this.lastRunCode = compiled.code
 
-    this.testRunner
-      .execute(compiled.code, {
-        argNames: compiled.argNames,
-        entrypoint: compiled.entrypoint,
-        callbacks: callbacks,
-        executionDelay: executionDelay[this.speed.get()],
-        timeout: 1000,
-      })
-      ?.then(_result => {
-        editor.onExecutionFinished()
-      })
+    const run = this.beginRun()
+    this.running.set(true)
+    this.execute(run, compiled.code, {
+      argNames: compiled.argNames,
+      entrypoint: compiled.entrypoint,
+      callbacks: callbacks,
+      executionDelay: executionDelay[this.speed.get() ?? "medium"],
+      timeout: STEP_TIMEOUT,
+    })
   }
 
   /**
    * Compile the code as Kt, transpile and run
    */
-  public async runKt() {
+  public runKt() {
     const editor = this.editorRef.get()
+    if (!editor) return
     editor.clearMarkings()
+    clearMessages()
+    logState.set([])
     this.runFailed.set(false)
+    if (!this.isComplete(editor)) return
 
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(KtCompiler, callbacks)
-    displayMessage("Processing", "info", { duration: -1, single: true })
     if (!compiled) {
-      displayMessage("Please add your code to a function block", "info", { single: true })
+      displayMessage("Put your blocks into the main block first.", "info", { single: true })
       return
     }
+    const run = this.beginRun()
     this.running.set(true)
     editorLoadingState.set(true)
 
-    transpileKtJs(this.abortController, compiled.code, compiled.entrypoint)
+    transpileKtJs(run.abortController, compiled.code, compiled.entrypoint)
       .then(transpiled => {
+        if (!this.isCurrent(run)) return // stopped meanwhile
         if (
           transpiled === null ||
           transpiled.status != TranspilationStatus.Success ||
@@ -136,31 +159,25 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
         clearMessages()
         this.lastRunCode = transpiled.transpiledCode
 
-        this.testRunner
-          .execute(transpiled.transpiledCode, {
-            argNames: compiled.argNames,
-            entrypoint: transpiled.entrypoint ?? `transpiled.${compiled.entrypoint}`,
-            callbacks: callbacks,
-            executionDelay: executionDelay[this.speed.get()],
-            timeout: 1000,
-          })
-          ?.then(_result => {
-            editor.onExecutionFinished()
-          })
+        this.execute(run, transpiled.transpiledCode, {
+          argNames: compiled.argNames,
+          entrypoint: transpiled.entrypoint ?? `transpiled.${compiled.entrypoint}`,
+          callbacks: callbacks,
+          executionDelay: executionDelay[this.speed.get() ?? "medium"],
+          timeout: STEP_TIMEOUT,
+        })
       })
       .catch(err => {
-        editorLoadingState.set(false)
-        this.running.set(false)
-        this.runFailed.set(true)
+        if (!this.isCurrent(run)) return // stopped: a newer run owns the state now
+        this.failRun()
         clearMessages()
-        if (err == "Execution stopped") return
-        if (err.message.includes("Unauthorized")) {
-          displayMessage("Please sign in", "error", { single: true })
+        const message = String(err?.message ?? err)
+        if (message.includes("Unauthorized")) {
+          displayMessage("Real Kotlin needs an account. Please sign in first.", "error", { single: true })
         } else {
-          displayMessage("Transpilation currently unavailable", "error", { single: true })
+          displayMessage("Boozle can't reach the Kotlin server right now. Please try again in a moment.", "error", { single: true })
         }
         console.error("Transpilation: Fetch failed", err)
-        return
       })
   }
 
@@ -176,15 +193,24 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     console.log(compiled?.code)
   }
 
+  protected onRunFinished() {
+    this.editorRef.get()?.onExecutionFinished()
+  }
+
+  protected onRunStopped() {
+    clearMessages()
+    this.editorRef.get()?.onExecutionFinished()
+  }
+
   protected onWorkerError(type: ErrorType.Timeout | ErrorType.Worker, message: string) {
     this.running.set(false)
     this.runFailed.set(true)
     if (type == ErrorType.Timeout) {
-      displayMessage("Timeout. Did you create an infinite loop?", "error", { single: true })
+      displayMessage("This is taking very long. Could there be a loop that never ends?", "error", { single: true })
     } else if (message.includes("SyntaxError")) {
-      displayMessage("Please make sure your blocks are correct", "error", { single: true })
+      displayMessage("These blocks don't fit together yet. Please have another look.", "error", { single: true })
     } else {
-      displayMessage("An error occured", "info", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
@@ -192,16 +218,22 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     this.running.set(false)
     this.runFailed.set(true)
     const editor = editorRef.get()
-    if (!editor || !this.lastRunCode) throw new Error("Editor not found")
-    const causingBlockId = findBlockByLine(this.lastRunCode.split("\n"), line)
-    if (!causingBlockId) throw new Error("No block id found")
+    // without a position (line -1) or a matching block, still tell what went wrong
+    const causingBlockId =
+      editor && this.lastRunCode && line >= 1
+        ? findBlockByLine(this.lastRunCode.split("\n"), line)
+        : undefined
+    if (!causingBlockId) {
+      addLog([err.message], "error")
+      displayMessage(err.message || "Something went wrong. Please try again.", "error", { single: true })
+      return
+    }
     this.onBlockError([causingBlockId], err.message)
   }
 
   private onTranspilationError(transpiled: ResultDtoInterface | null, originalCode: string) {
     try {
-      this.running.set(false)
-      editorLoadingState.set(false)
+      this.failRun()
       if (!transpiled) throw new Error("No transpilation result")
       const lines = this.findCompilerErrorLines(transpiled)
       if (!lines || lines.length === 0) {
@@ -222,8 +254,8 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
 
       this.onBlockError(causingBlockIds, this.constructErrorDisplayMessage(transpiled, lines))
     } catch (e) {
-      displayMessage("Transpilation failed", "error", { single: true })
-      this.runFailed.set(true)
+      this.failRun()
+      displayMessage("Kotlin couldn't read this program. Please have another look at your code.", "error", { single: true })
       console.error(e, transpiled)
     }
   }
@@ -244,13 +276,13 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     transpiled: ResultDtoInterface,
     lines: number[] | null
   ): string {
-    if (!lines || lines.length == 0) return "Something's wrong with your code."
+    if (!lines || lines.length == 0) return "Something in your code isn't right yet."
     if (lines.length > 1) return `Please check the highlighted blocks.`
     if (transpiled.message && transpiled.message.includes("error: ")) {
-      return `An error occurred: ${transpiled.message.split("error: ")[1]}. Please check the highlighted block.`
+      return `Kotlin says: ${transpiled.message.split("error: ")[1].trim()}. Please check the highlighted block.`
     }
     if (transpiled.message) {
-      return `An error occurred: ${transpiled.message}. Please check the highlighted block.`
+      return `Kotlin says: ${transpiled.message}. Please check the highlighted block.`
     }
     return "Please check the highlighted block."
   }

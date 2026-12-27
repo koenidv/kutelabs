@@ -4,7 +4,7 @@ import { BlockType } from "./BlockType"
 import { DataType, type TsTypeByDataType } from "./DataType"
 import type { DefinedExpression } from "./DefinedExpression"
 
-export type BlockDataByType<T extends BlockType, D = DataType> = T extends BlockType.Comment
+export type BlockDataByType<T extends BlockType, D extends DataType = DataType> = T extends BlockType.Comment
   ? BlockDataComment
   : T extends BlockType.Function
     ? BlockDataFunction
@@ -14,10 +14,12 @@ export type BlockDataByType<T extends BlockType, D = DataType> = T extends Block
         ? BlockDataExpression
         : T extends BlockType.Value
           ? BlockDataValue<D>
-          : T extends BlockType.VarInit
+          : T extends BlockType.VarInit | BlockType.ForRange | BlockType.ForEach
             ? BlockDataVariableInit<D>
             : T extends BlockType.Variable
               ? BlockDataVariable
+              : T extends BlockType.VarSet
+                ? BlockDataVariableSet
               : T extends BlockType.LogicJunction
                 ? BlockDataLogicJunction
                 : T extends BlockType.LogicComparison
@@ -72,6 +74,11 @@ export type BlockDataVariableInit<Type extends DataType> = {
   mutable: boolean
   nameEditable?: boolean
   typeEditable?: boolean
+}
+
+export type BlockDataVariableSet = {
+  /** Replace the value, or add to it */
+  mode: "=" | "+="
 }
 
 export type BlockDataVariable = {

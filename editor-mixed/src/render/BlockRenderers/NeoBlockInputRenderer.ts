@@ -43,7 +43,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
         placeholder=${placeholder ?? "text"}
         type="text"
         tabindex="${editable ? "0" : "-1"}"
-        style="width: 100%; height: 100%; box-sizing: border-box; font-family: monospace; font-size: ${13 *
+        style="width: 100%; height: 100%; box-sizing: border-box; font-family: var(--mono); font-size: ${15 *
         (textScaling ??
           1)}px; font-weight: normal; line-height: 1.5; padding: 0; margin: 0; border: none; outline: none; resize: none; overflow: hidden; padding: 0 4px; border: 2px solid black; box-sizing: border-box;"
         @input=${(e: InputEvent) => editable && onChange((e.target as HTMLInputElement).value)}
@@ -81,7 +81,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
         tabindex=${editable ? "0" : "-1"}>
         ${iconStart ? this.renderIcon(iconStart, new Coordinates(16, 16)) : ""}
         ${typeof value == "string"
-          ? html`<p style="font-family: monospace; font-size: 13px; font-weight: normal;">
+          ? html`<p style="font-family: var(--mono); font-size: 15px; font-weight: normal;">
               ${value}
             </p>`
           : ""}
@@ -94,7 +94,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
     onChange?: (value: boolean) => void,
     editable?: boolean
   ): TemplateResult<1> {
-    return this.renderInputButton(value ? "✅ Yes" : "❌ No", editable, () => onChange?.(!value))
+    return this.renderInputButton(value ? "✓ true" : "✗ false", editable, () => onChange?.(!value))
   }
 
   protected override renderInputNumber(
@@ -146,9 +146,9 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
           type="text"
           inputmode=${isFloat ? "decimal" : "numeric"}
           tabindex="${editable ? "0" : "-1"}"
-          style="width: 100%; height: 100%; box-sizing: border-box; font-family: monospace; font-size: ${13 *
+          style="width: 100%; height: 100%; box-sizing: border-box; font-family: var(--mono); font-size: ${15 *
           (textScaling ??
-            1)}px; font-weight: normal; line-height: 1.5; padding: 0; margin: 0; border: none; outline: none; resize: none; overflow: hidden; border: 2px solid black; box-sizing: border-box; padding: 0 4px;"
+            1)}px; font-weight: normal; line-height: 1.5; padding: 0; margin: 0; border: none; outline: none; resize: none; overflow: hidden; background: transparent; padding: 0 4px;"
           @keydown=${onKeydown}
           @input=${onInput}
           spellcheck="false" />
@@ -199,7 +199,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
   }
 
   protected override renderInputSelector(
-    _values: { id: string; display: string }[],
+    values: { id: string; display: string }[],
     selected: string
   ): TemplateResult<1> {
     return html`
@@ -215,7 +215,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
               d="m5 10l7 7l7-7" />
           </svg>
         </div>
-        <p style="font-family: monospace; font-size: 14px; font-weight: normal;">${selected}</p>
+        <p style="font-family: var(--mono); font-size: 15px; font-weight: normal;">${values.find(it => it.id === selected)?.display ?? selected}</p>
       </div>
     `
   }
@@ -227,7 +227,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
     let itemText
     switch (type) {
       case "string":
-        itemText = "string"
+        itemText = "text"
         break
       case "int":
         itemText = "number"
@@ -242,7 +242,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
     return html`
       <div
         style="width: 100%; height: 100%; display: flex; justify-content: space-between; align-items: center; background-color: white; border: 2px solid black; box-sizing: border-box;">
-        <p style="font-family: monospace; font-size: 14px; font-weight: normal; padding-left: 4px;">
+        <p style="font-family: var(--mono); font-size: 15px; font-weight: normal; padding-left: 4px;">
           ${value ? value.length + " " : ""}${itemText}${value?.length === 1 ? "" : "s"}
         </p>
         <svg

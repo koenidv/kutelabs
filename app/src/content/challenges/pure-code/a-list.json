@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 60,
+    "title": "A list of snacks",
+    "description": "Many things in one variable",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c7ceea",
+    "character": "list",
+    "dialog": {
+      "static": "My snack shelf is a **list**:\n\n```kt\nval snacks = listOf(\"toast\", \"apple\", \"banana\")\n```\n\n`snacks[0]` is the first item, because Kotlin counts from 0. `snacks.size` is how many there are, and a for loop can visit each one: `for (snack in snacks) { ... }`.\n\nPrint every snack on its own line, then print how many snacks there are."
+    },
+    "confetti": true
+  },
+  "goal": "Print each snack, then how many there are.",
+  "hints": [
+    "Use for (snack in snacks) { ... } inside main, below the list.",
+    "Inside the loop, print snack. After the loop, print the size.",
+    "After the loop, write println(snacks.size)."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "list": {
+          "description": "Boozle reads out the shelf and counts it",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"toast\",\"apple\",\"banana\",\"3\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Add a for loop below the list.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Print each snack first, then the size.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun main() {\n    val snacks = listOf(\"toast\", \"apple\", \"banana\")\n    for (snack in snacks) {\n        println(snack)\n    }\n    println(snacks.size)\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun main() {\n    val snacks = listOf(\"toast\", \"apple\", \"banana\")\n    // print every snack, then how many there are\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "main"
+  }
+}

@@ -60,6 +60,11 @@ export class RootBlock extends Block<BlockType.Root> {
     )
   }
 
+  /** Moves a stack of blocks */
+  public setPosition(block: AnyBlock, position: Coordinates) {
+    if (this._blocks.has(block)) this._blocks.set(block, position)
+  }
+
   public clear() {
     this._blocks.clear()
   }

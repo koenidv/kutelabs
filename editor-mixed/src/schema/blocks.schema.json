@@ -66,6 +66,15 @@
             },
             {
               "$ref": "#/$defs/MathOperationBlock"
+            },
+            {
+              "$ref": "#/$defs/RepeatBlock"
+            },
+            {
+              "$ref": "#/$defs/ForRangeBlock"
+            },
+            {
+              "$ref": "#/$defs/ForEachBlock"
             }
           ]
         },
@@ -267,9 +276,21 @@
           ]
         },
         "connectedBlocks": {
-          "description": "Function invocation blocks can't have downstream connected blocks",
-          "type": "null",
-          "additionalProperties": false
+          "description": "Arguments of the function, in order",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "enum": [
+                  "input"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
+          }
         }
       },
       "required": [
@@ -295,7 +316,29 @@
               "type": "string",
               "enum": [
                 "Custom",
-                "Println"
+                "Println",
+                "Run",
+                "Return",
+                "Break",
+                "Continue",
+                "Join",
+                "TextLength",
+                "TextUppercase",
+                "TextLowercase",
+                "TextContains",
+                "ToText",
+                "ToInt",
+                "ToDouble",
+                "Round",
+                "Min",
+                "Max",
+                "Random",
+                "ListGet",
+                "ListSize",
+                "ListContains",
+                "ListSet",
+                "ListAdd",
+                "ListRemoveAt"
               ]
             },
             "customExpression": {
@@ -641,6 +684,20 @@
           "type": "string",
           "const": "variable_set"
         },
+        "data": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "description": "Replace the value (=, default) or add to it (+=)",
+              "type": "string",
+              "enum": [
+                "=",
+                "+="
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
         "connectedBlocks": {
           "type": "array",
           "items": {
@@ -774,7 +831,8 @@
               "on": {
                 "enum": [
                   "inner",
-                  "input"
+                  "conditional",
+                  "after"
                 ]
               }
             }
@@ -933,8 +991,7 @@
                 "-",
                 "*",
                 "/",
-                "%",
-                ">="
+                "%"
               ]
             },
             "editable": {
@@ -957,6 +1014,130 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "RepeatBlock": {
+      "type": "object",
+      "description": "Repeats the inner blocks a number of times",
+      "properties": {
+        "type": {
+          "description": "Defines this block as a repeat block",
+          "type": "string",
+          "const": "repeat"
+        },
+        "connectedBlocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "enum": [
+                  "inner",
+                  "input",
+                  "after"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "ForRangeBlock": {
+      "type": "object",
+      "description": "Counts from the first to the second input",
+      "properties": {
+        "type": {
+          "description": "Defines this block as a for_range block",
+          "type": "string",
+          "const": "for_range"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "Name of the variable that is created for each round",
+              "type": "string"
+            },
+            "nameEditable": {
+              "type": "boolean",
+              "description": "If the name is editable, defaults to true"
+            }
+          },
+          "additionalProperties": false
+        },
+        "connectedBlocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "enum": [
+                  "inner",
+                  "input",
+                  "after"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "ForEachBlock": {
+      "type": "object",
+      "description": "Goes through all items of a list",
+      "properties": {
+        "type": {
+          "description": "Defines this block as a for_each block",
+          "type": "string",
+          "const": "for_each"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "Name of the variable that is created for each round",
+              "type": "string"
+            },
+            "nameEditable": {
+              "type": "boolean",
+              "description": "If the name is editable, defaults to true"
+            }
+          },
+          "additionalProperties": false
+        },
+        "connectedBlocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "enum": [
+                  "inner",
+                  "input",
+                  "after"
+                ]
+              }
+            },
+            "required": [
+              "on"
+            ]
           }
         }
       },

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "If, in Kotlin",
+    "description": "Choose with if and else",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#a8e6cf",
+    "character": "crossroads",
+    "dialog": {
+      "static": "The green **if** block looks like this in Kotlin:\n\n```kt\nif (temperature < 10) {\n    println(\"Hoodie on\")\n} else {\n    println(\"T-shirt day\")\n}\n```\n\nThe question goes in round brackets, the steps in curly brackets. **else** is what runs when the answer is no.\n\nThe function **advice** gets the **temperature**. Below 10 it should print **Hoodie on**, otherwise **T-shirt day**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Hoodie on below 10 degrees, otherwise T-shirt day.",
+  "hints": [
+    "Write the if inside the curly brackets of advice, and use temperature in the question.",
+    "if (temperature < 10) { ... } else { ... }",
+    "Put println(\"Hoodie on\") in the if part and println(\"T-shirt day\") in the else part."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          20
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ],
+      "run": {
+        "advice": {
+          "description": "Boozle picks the right clothes for the weather",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] < 10 ? ['Hoodie on'] : ['T-shirt day']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Write an if and else inside advice.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `At ${args[0]} degrees Boozle printed \"${got}\", but it should print \"${want[i]}\". Is the question temperature < 10?`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun advice(temperature: Int) {\n    if (temperature < 10) {\n        println(\"Hoodie on\")\n    } else {\n        println(\"T-shirt day\")\n    }\n}\n\nfun main() {\n    advice(5)\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun advice(temperature: Int) {\n    // choose with if and else\n}\n\nfun main() {\n    advice(5)\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "advice",
+    "argnames": [
+      "temperature"
+    ]
+  }
+}

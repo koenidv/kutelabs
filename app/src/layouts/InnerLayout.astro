@@ -1,37 +1,52 @@
 ---
-import BackButton from "../components/BackButton.astro"
 import Logo from "../svg/logo.svg"
 import OuterLayout from "./OuterLayout.astro"
 
 interface Props {
   title: string
+  description?: string
   navigateBackText?: string
   navigateBackDefaultUrl?: string
+  /** Fills the screen on phones, with a smaller header */
+  compact?: boolean
+  footer?: boolean
 }
-const { title, navigateBackText } = Astro.props
+const { title, description, navigateBackText, navigateBackDefaultUrl = "/learn", compact, footer } = Astro.props
 ---
 
-<OuterLayout title={title}>
-  <header class="flex items-center">
-    <nav class="w-full">
-      <div
-        class=`flex flex-row-reverse lg:flex-row ${navigateBackText ? "justify-between": "justify-center"} lg:justify-start items-center px-4 lg:px-8 py-8 w-full max-w-7xl lg:gap-4 h-24`>
-        <a href="/learn">
-          <Logo class="h-8 w- inline" />
+<OuterLayout title={title} description={description}>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class:list={["w-full flex items-center gap-3 lg:gap-6 px-4 lg:px-8", compact ? "h-14 lg:h-20 flex-none" : "h-20 lg:h-24"]}>
+    {
+      navigateBackText && (
+        <a
+          href={navigateBackDefaultUrl}
+          aria-label={navigateBackText}
+          class="lg:order-2 border-2 border-transparent hover:border-black hover:bg-beige-200 px-2 lg:px-3 py-1.5 transition-colors">
+          <span aria-hidden="true">←</span><span class="max-lg:hidden"> {navigateBackText}</span>
         </a>
-        {
-          navigateBackText && (
-            <BackButton navigateBackDefaultUrl="/learn">
-              <p class="relative animate-bg-up border-2 border-transparent hover:border-black box-border px-2 lg:px-4 py-2 transition-colors">
-                ← {navigateBackText}
-              </p>
-            </BackButton>
-          )
-        }
-      </div>
-    </nav>
+      )
+    }
+    <a href="/" class="flex-none lg:order-1" aria-label="kutelabs, to the start page">
+      <Logo class:list={["inline w-auto", compact ? "h-6 lg:h-8" : "h-7 lg:h-8"]} aria-hidden="true" />
+    </a>
+    <div class="ml-auto order-3 flex items-center gap-3"><slot name="header" /></div>
   </header>
-  <main>
+  <main id="main" class:list={[compact && "contents"]}>
     <slot />
   </main>
+  {
+    footer && (
+      <footer class="border-t-4 border-black bg-beige-50">
+        <div class="mx-auto max-w-6xl px-4 lg:px-8 py-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <p class="flex items-center gap-2.5 text-sm">
+            <a href="/" aria-label="kutelabs"><Logo class="h-6 w-auto" aria-hidden="true" /></a>
+            <span>by <a href="https://koeni.dev" class="neo-link font-semibold">Florian König</a></span>
+          </p>
+          <p class="text-sm">Your progress stays on this device, unless you create an account.</p>
+          {Astro.url.pathname.startsWith("/learn") ? <a href="/" class="neo-link text-sm font-semibold">Start page</a> : <a href="/learn" class="neo-link text-sm font-semibold">All lessons</a>}
+        </div>
+      </footer>
+    )
+  }
 </OuterLayout>

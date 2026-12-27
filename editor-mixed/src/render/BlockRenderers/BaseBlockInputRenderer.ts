@@ -14,7 +14,6 @@ import {
 import "../../drag/TapOrDragLayer"
 import "../../inputs/PrismKotlinEditor"
 import type { EditListWidget, OverlayWidget, Widget } from "../WidgetRenderers/BaseWidgetRenderer"
-import type { InternalBlockRenderProps } from "./BlockRendererTypes"
 import { PropertiesBlockRenderer } from "./PropertiesBlockRenderer"
 import type { BlockInputIcon } from "./InputIcon"
 
@@ -51,7 +50,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param widgetSize Size of the widget that will be opened
    * @param inputElement Function to render the input element
    * @param onWidgetOpened Function to be called when the widget is opened
-   * @param props context properties to be passed down the block tree
    * @returns SVG template result for the input field
    */
   protected inputInWidget<RefType extends HTMLElement, W extends Widget = OverlayWidget>(
@@ -70,8 +68,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       targetRef: RefType,
       evt: MouseEvent | TouchEvent | KeyboardEvent
     ) => void = () => {},
-    enabled: boolean,
-    props: InternalBlockRenderProps
+    enabled: boolean
   ): TemplateResult<2> {
     const openInWidget = (evt: MouseEvent | TouchEvent | KeyboardEvent) => {
       if (!enabled) return
@@ -79,10 +76,10 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       this.setWidget(
         widget ?? {
           type: "overlay",
+          origin: evt.currentTarget as HTMLElement,
           content: update => html`
             <div
-              style="border-radius: ${6 /
-              this._workspaceScaleFactor}px; width: 100%; height: 100%; overflow: auto;">
+              style="width: 100%; height: 100%; overflow: auto;">
               ${inputElement(widgetInputRef, update)}
             </div>
           `,
@@ -121,7 +118,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
                 .isInDrawer
                 ? this._safariFixOnly
                 : this._safariTransform}"
-              tabindex=${registered.block.isInDrawer ? -1 : ++props.tabindex}
+              tabindex=${registered.block.isInDrawer ? -1 : 0}
               @mousedown=${onOpenEvent}
               @touchstart=${onOpenEvent}
               @keydown=${onOpenEvent}>
@@ -163,11 +160,10 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     enabled: boolean,
     value: string | { label: string },
     onClick: (e: Event) => void,
-    iconStart: BlockInputIcon | undefined,
-    props: InternalBlockRenderProps
+    iconStart: BlockInputIcon | undefined
   ): TemplateResult<2> {
     return svg`
-    <foreignObject x=${position.x} y=${position.y} width=${size.x} height=${size.y} style="border-radius: 6px;">
+    <foreignObject x=${position.x} y=${position.y} width=${size.x} height=${size.y}>
     ${this.tapOrDragLayer(
       reference => html`
         <div
@@ -176,7 +172,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
             .isInDrawer
             ? this._safariFixOnly
             : this._safariTransform}"
-          tabindex=${registered.block.isInDrawer ? -1 : ++props.tabindex}>
+          tabindex=${registered.block.isInDrawer ? -1 : 0}>
           <div style="pointer-events: none; width: 100%; height: 100%;">
             ${this.renderInputButton(value, enabled, onClick, reference, iconStart)}
           </div>
@@ -196,7 +192,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param value current value of the input field
    * @param onChange function to call when the value changes
    * @param singleLine whether the input enforces a single line input
-   * @param props context properties to be passed down the block tree
    * @returns SVG template result for the editable code input
    */
   public editableCode(
@@ -206,8 +201,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     editable: boolean,
     value: string,
     onChange: (value: string) => void,
-    singleLine: boolean,
-    props: InternalBlockRenderProps
+    singleLine: boolean
   ): TemplateResult<2> {
     return this.inputInWidget<HTMLTextAreaElement>(
       registered,
@@ -215,11 +209,17 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       undefined,
       size,
       undefined,
-      ref => this.renderInputCode(registered, value, onChange, singleLine, ref),
+      (ref, update) => html`
+        <div
+          style="width: 100%; height: 100%; --text-scale: ${update
+            ? 1 / this._workspaceScaleFactor
+            : 1}">
+          ${this.renderInputCode(registered, value, onChange, singleLine, ref)}
+        </div>
+      `,
       undefined,
       this.setSelectionOnWidgetOpened.bind(this),
-      editable,
-      props
+      editable
     )
   }
 
@@ -230,7 +230,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param size size of the input field (in svg units)
    * @param value current value of the input field
    * @param onChange function to call when the value changes
-   * @param props context properties to be passed down the block tree
    * @returns SVG template result for the editable string input
    */
   public inputString(
@@ -240,8 +239,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     editable: boolean,
     value: string,
     onChange: (value: string) => void,
-    placeholder: string,
-    props: InternalBlockRenderProps
+    placeholder: string
   ): TemplateResult<2> {
     return this.inputInWidget<HTMLInputElement>(
       registered,
@@ -257,12 +255,11 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
           () => {},
           placeholder,
           ref,
-          widget != undefined ? (1 / this._workspaceScaleFactor) * 0.82 : 1
+          widget != undefined ? 1 / this._workspaceScaleFactor : 1
         ),
       undefined,
       this.setSelectionOnWidgetOpened.bind(this),
-      editable,
-      props
+      editable
     )
   }
 
@@ -273,7 +270,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param size size of the input field (in svg units)
    * @param value current value of the input field
    * @param onChange function to call when the value changes
-   * @param props context properties to be passed down the block tree
    * @returns SVG template result for the editable string input
    */
   public inputBoolean(
@@ -282,8 +278,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     size: Coordinates,
     editable: boolean,
     value: boolean,
-    onChange: (value: boolean) => void,
-    props: InternalBlockRenderProps
+    onChange: (value: boolean) => void
   ): TemplateResult<2> {
     const onClick = (e: MouseEvent | TouchEvent | KeyboardEvent) => {
       if (!editable) return
@@ -309,7 +304,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
                 .isInDrawer
                 ? this._safariFixOnly
                 : this._safariTransform}"
-              tabindex=${registered.block.isInDrawer ? -1 : ++props.tabindex}
+              tabindex=${registered.block.isInDrawer ? -1 : 0}
               @mousedown="${onClick}"
               @touchstart="${onClick}"
               @keydown="${onClick}">
@@ -332,8 +327,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     value: number,
     onChange: (value: number) => void,
     isFloat: boolean,
-    placeholder: string,
-    props: InternalBlockRenderProps
+    placeholder: string
   ): TemplateResult<2> {
     const element = (
       ref: Ref<HTMLInputElement>,
@@ -354,7 +348,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         isFloat,
         placeholder,
         ref,
-        update != undefined ? (1 / this._workspaceScaleFactor) * 0.82 : 1
+        update != undefined ? 1 / this._workspaceScaleFactor : 1
       )
 
     return this.inputInWidget<HTMLInputElement>(
@@ -366,8 +360,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       (ref, update) => element(ref, update, value),
       undefined,
       this.setSelectionOnWidgetOpened.bind(this),
-      editable,
-      props
+      editable
     )
   }
 
@@ -378,8 +371,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     type: T,
     editable: boolean,
     values: TsTypeByDataType<T>[],
-    onChange: (value: TsTypeByDataType<T>[]) => void,
-    props: InternalBlockRenderProps
+    onChange: (value: TsTypeByDataType<T>[]) => void
   ): TemplateResult<2> {
     const inputElement = this.inputElementByDataType(type)
 
@@ -394,6 +386,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         type: "edit-list",
         values: values,
         onEdited: onChange,
+        newItem: { string: "", int: 0, float: 0, boolean: false }[type] as TsTypeByDataType<T>,
         renderItem: (value, _index, onItemChange) => {
           return inputElement(
             value,
@@ -403,8 +396,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         },
       },
       undefined,
-      editable,
-      props
+      editable
     )
   }
 
@@ -432,7 +424,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param values list of ids and values to select from
    * @param selected id of the currently selected value
    * @param onSelected function to call when a value is selected
-   * @param props context properties to be passed down the block tree
    * @returns
    */
   public inputSelector(
@@ -441,10 +432,9 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     size: Coordinates,
     widgetSize: Coordinates,
     editable: boolean,
-    values: { id: string; display: string }[],
+    values: { id: string; display: string; description?: string }[],
     selected: string,
-    onSelected: (id: string) => void,
-    props: InternalBlockRenderProps
+    onSelected: (id: string) => void
   ): TemplateResult<2> {
     return this.inputInWidget(
       registered,
@@ -463,8 +453,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         },
       },
       undefined,
-      editable,
-      props
+      editable
     )
   }
 
@@ -476,7 +465,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param size size of the input field (in svg units)
    * @param value current value of the input field
    * @param onChange function to call when the value changes
-   * @param props context properties to be passed down the block tree
    */
   protected abstract renderInputCode(
     registered: AnyRegisteredBlock,
@@ -492,7 +480,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param onChange function to call when the value changes
    * @param onKeydown function to call when a key is pressed
    * @param reference reference to set on to the input field element
-   * @param props context properties to be passed down the block tree
    */
   protected abstract renderInputString(
     value: string,
@@ -522,7 +509,6 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * Defaults to a string input with true/false values
    * @param value current value of the input field
    * @param onChange function to call when the value changes
-   * @param props context properties to be passed down the block tree
    */
   protected abstract renderInputBoolean(
     value: boolean,
@@ -555,10 +541,9 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * The input may display a widget to facilitate selecting from a list of values
    * @param values list of ids and values to select from
    * @param selected id of the currently selected value
-   * @param props context properties to be passed down the block tree
    */
   protected abstract renderInputSelector(
-    values: { id: string; display: string }[],
+    values: { id: string; display: string; description?: string }[],
     selected: string
   ): TemplateResult<1>
 

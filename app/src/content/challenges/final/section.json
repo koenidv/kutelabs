@@ -1,6 +1,7 @@
 {
   "$schema": "../../../schema/section.schema.json",
   "order": 1000,
-  "title": "The Final",
-  "description": "One last challenge and I'll let you go into the wild"
+  "title": "The postcard",
+  "description": "One last stop before you go",
+  "character": "postcard"
 }

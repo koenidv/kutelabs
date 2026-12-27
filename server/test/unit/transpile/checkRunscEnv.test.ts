@@ -1,18 +1,21 @@
 import { checkRunscEnvironment } from "@kutelabs/server/src/transpile/checkRunscEnv"
-import {
-  beforeEach,
-  describe,
-  expect,
-  mock,
-  test
-} from "bun:test"
+import { beforeEach, describe, expect, mock, test } from "bun:test"
 
 const exitMock = mock()
 
 const mockEnv = {} as any
 mock.module("../../../src/env", () => ({ ...mockEnv, env: mockEnv }))
 
-describe("checkRunscEnv", () => {
+// these tests cover a host without gVisor, they are meaningless where runsc is installed
+const hasRunsc = (() => {
+  try {
+    return Bun.spawnSync(["docker", "info"]).stdout.toString().includes("runsc")
+  } catch {
+    return false
+  }
+})()
+
+describe.skipIf(hasRunsc)("checkRunscEnv", () => {
   beforeEach(() => {
     exitMock.mockClear()
   })

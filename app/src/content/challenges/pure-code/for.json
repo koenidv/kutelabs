@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "Counting with for",
+    "description": "Repeat with a counter, in one line",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffb7c5",
+    "character": "loop",
+    "dialog": {
+      "static": "Pip the snail is racing, one slow step at a time. A **for** loop counts the steps:\n\n```kt\nfor (step in 1..5) {\n    println(step)\n}\n```\n\n`1..5` means every number from 1 to 5. The counter **step** is a new variable for each round. If you do not need the counter, `repeat(5) { ... }` does the same job.\n\nMake **steps** print 1, 2, 3 and so on up to the number it gets, then print **Pip made it**."
+    },
+    "confetti": true
+  },
+  "goal": "Print 1 up to the number of steps, then Pip made it.",
+  "hints": [
+    "Write the for loop inside the curly brackets of steps.",
+    "for (step in 1..count) { ... } uses the input count at the end of the range.",
+    "Print the counter inside the loop, and print Pip made it after the closing curly bracket."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          5
+        ],
+        [
+          1
+        ]
+      ],
+      "run": {
+        "steps": {
+          "description": "Pip counts every step, then arrives",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([...Array.from({length: args[0]}, (_, i) => i + 1), 'Pip made it']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Write a for loop inside steps.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Does the loop start at 1 and end at count?`}}if(out.length>want.length)return `More lines than needed were printed. Print Pip made it only once, after the loop.`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun steps(count: Int) {\n    for (step in 1..count) {\n        println(step)\n    }\n    println(\"Pip made it\")\n}\n\nfun main() {\n    steps(5)\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun steps(count: Int) {\n    // count the steps with for\n}\n\nfun main() {\n    steps(5)\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "steps",
+    "argnames": [
+      "count"
+    ]
+  }
+}

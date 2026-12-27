@@ -1,6 +1,6 @@
 import type { CallbackCollection } from "./callbacks/CallbackCollection"
 import { ErrorType, Executor, type ExecutionError } from "./Executor"
-import { ScriptFactory } from "./ScriptFactory"
+import { ScriptFactory, USER_CODE_LINE_OFFSET } from "./ScriptFactory"
 
 type Args = any[]
 export type Test = {
@@ -29,6 +29,10 @@ export enum TestResult {
 export type ExecutionConfig = {
   argNames: string[]
   entrypoint: string
+  /**
+   * Milliseconds the code can take for a single step. The whole program can take longer,
+   * otherwise long programs would fail on slow devices. Endless loops reach the maximum number of steps.
+   */
   timeout: number
   callbacks: CallbackCollection
   executionDelay?: number
@@ -36,8 +40,30 @@ export type ExecutionConfig = {
   allowedApis?: string[]
 }
 
-const DEFAULT_DISALLOWED_GLOBALS = ["window", "document", "localStorage", "fetch"]
+const DEFAULT_DISALLOWED_GLOBALS = [
+  "window",
+  "document",
+  "localStorage",
+  "indexedDB",
+  "caches",
+  "fetch",
+  "XMLHttpRequest",
+  "WebSocket",
+  "EventSource",
+  "BroadcastChannel",
+  "Worker",
+  "importScripts",
+]
 const DEFAULT_ALLOWED_APIS = ["Math"]
+
+/** Long-running code speeds up, so loops can be watched without getting boring. Maps steps -> delay factor */
+const SPEEDUP: [number, number][] = [
+  [60, 0],
+  [30, 0.1],
+  [15, 0.35],
+]
+/** Code that requests more steps than this is assumed to never finish */
+const MAX_STEPS = 3000
 
 export class TestRunner {
   private readonly testSuite: TestSuite
@@ -57,7 +83,9 @@ export class TestRunner {
 
   private executionDelay = 0
   private firstCallFinished = false
+  private steps = 0
 
+  private currentRun = 0
   private currentUserCode: string | null = null
   private currentScript: string | null = null
   private currentCallbacks: CallbackCollection | null = null
@@ -100,6 +128,8 @@ export class TestRunner {
     this.resetPivotTests()
     this.executionDelay = config.executionDelay ?? -1
     this.firstCallFinished = false
+    this.steps = 0
+    this.currentRun++
     this.currentUserCode = userCode
     this.currentScript = this.buildScript(userCode, config)
     this.currentCallbacks = config.callbacks
@@ -111,8 +141,8 @@ export class TestRunner {
    * Cancels the execution of the user code and all tests.
    */
   cancel() {
+    this.settleRemainingTests(TestResult.None)
     this.executor.cancel?.()
-    this.failRemainingTests("Execution stopped", TestResult.None)
   }
 
   /**
@@ -149,117 +179,131 @@ export class TestRunner {
     return factory.build()
   }
 
+  private get speedup(): number {
+    return SPEEDUP.find(([steps]) => this.steps > steps)?.[1] ?? 1
+  }
+
+  /**
+   * Whether the code currently runs slow enough to be followed.
+   * It's not worth showing each step of very long programs, or when they are tested with more inputs.
+   */
+  public get isWatchable(): boolean {
+    return !this.firstCallFinished && this.speedup > 0
+  }
+
   /**
    * Resolves wait requests from the executed code with a delay if this is the first call
    * @param resolve resolving function for the wait request
    */
-  onWaitRequest(resolve: () => void) {
+  private onWaitRequest(resolve: () => void) {
+    if (++this.steps > MAX_STEPS) {
+      this.onError(ErrorType.Timeout, { message: "Execution timed out", stack: "" })
+      this.executor.cancel?.()
+      return
+    }
+    if (!this.isWatchable) {
+      this.executor.restartTimeout()
+      return resolve()
+    }
+
+    const run = this.currentRun
     this.executor.pauseTimeout()
     setTimeout(
       () => {
-        this.executor.resumeTimeout()
+        if (run !== this.currentRun) return
+        this.executor.restartTimeout()
         resolve()
       },
-      this.firstCallFinished ? 0 : this.executionDelay
+      Math.max(0, this.executionDelay) * this.speedup
     )
   }
 
   /**
    * Called when an invokation of the user function has completed. The user function is called for each set of arguments defined in the test suite.
+   * All tests for these arguments are run. If any of them fails, the remaining sets of arguments are not executed.
    * @param args Set of arguments the user function was called with
    * @param result Result of the user function
    */
   private onResult(args: Args, result: any): void {
     this.firstCallFinished = true
-    if (Object.keys(this.pivotTests).length === 0) this.onFinished?.()
+    this.steps = 0
+    this.executor.restartTimeout()
     if (!this.currentCallbacks) throw new Error("No callbacks set")
-    this.getTestsForArgs(args).forEach(
-      test => this.runTest(test, args, result, this.currentCallbacks!),
-      this
-    )
-    this.currentCallbacks.resetCalls()
-  }
 
-  /**
-   * Filters pivoted tests to find those that should be run on a result from the given set arguments
-   * @param args Set of arguments that the user function has been run with
-   * @returns list of tests to run
-   */
-  private getTestsForArgs(args: Args): (PivotTest & { id: string })[] {
-    return Object.entries(this.pivotTests)
-      .filter(([_id, test]) =>
-        test.args.some(
-          argSet =>
-            argSet.length === args.length && argSet.every((value, index) => value === args[index])
-        )
-      )
-      .map(([id, test]) => ({ ...test, id }))
+    let anyFailed = false
+    for (const [id, test] of Object.entries(this.pivotTests)) {
+      if (!test.args.some(it => argsEqual(it, args))) continue
+
+      const outcome = this.runTest(id, test, args, result, this.currentCallbacks)
+      if (outcome.result !== TestResult.Passed) {
+        anyFailed = true
+        delete this.pivotTests[id]
+        this.onFinalTestResult(id, outcome.result, this.withArgs(outcome.message, args))
+        continue
+      }
+
+      test.args = test.args.filter(it => !argsEqual(it, args))
+      if (test.args.length === 0) {
+        delete this.pivotTests[id]
+        this.onFinalTestResult(id, TestResult.Passed)
+      }
+    }
+    this.currentCallbacks.resetCalls()
+
+    if (anyFailed) {
+      this.settleRemainingTests(TestResult.None)
+      this.executor.cancel?.()
+    }
   }
 
   /**
    * Runs a test on the result of the user function
-   * @param test pivoted test to run
+   * @param id test id
+   * @param test test to run
    * @param args arguments the user function was called with
    * @param result result of the user function
+   * @param callbacks callbacks including the calls made to them during this invokation
    */
   private runTest(
-    test: PivotTest & { id: string },
+    id: string,
+    test: PivotTest,
     args: Args,
     result: any,
     callbacks: CallbackCollection
-  ): void {
+  ): { result: TestResult; message?: string } {
     try {
-      const testResult = test.function({
+      const outcome = test.function({
         args,
         result,
         callbacks,
         executedCode: this.currentUserCode!,
       })
-      if (testResult === true) {
-        this.onTestResult(test.id, args, TestResult.Passed)
-      } else {
-        this.failRemainingTests(
-          typeof testResult === "string" ? testResult : undefined,
-          TestResult.Failed
-        )
+      if (outcome === true) return { result: TestResult.Passed }
+      return {
+        result: TestResult.Failed,
+        message: typeof outcome === "string" ? outcome : undefined,
       }
     } catch (error) {
-      console.error(`Test ${test.id}('${test.description}') failed:`, error)
-      this.failRemainingTests(undefined, TestResult.Error)
+      console.error(`Test ${id}('${test.description}') failed:`, error)
+      return { result: TestResult.Error }
     }
   }
 
-  /**
-   * Fails all still remaining tests. This is called when an error occurs or the execution times out.
-   */
-  private failRemainingTests(message?: string, result = TestResult.Failed) {
-    Object.entries(this.pivotTests).forEach(([testId, _]) => {
-      this.onFinalTestResult(testId, result, message)
-    })
-    this.onFinished?.()
+  /** Mention the inputs that led to a failure, as they're otherwise not visible to the user */
+  private withArgs(message: string | undefined, args: Args): string | undefined {
+    if (args.length === 0) return message
+    const inputs = args.map(it => JSON.stringify(it)).join(", ")
+    return message ? `With ${inputs}: ${message}` : `Doesn't work with ${inputs} yet`
   }
 
   /**
-   * Called when a test has completed.
-   * This updates the list of arguments remaining for the test and reports the result if there are no more arguments to run the test with.
-   * @param id id of the test that was completed
-   * @param args arguments the user function was run with for this test
-   * @param passed result of the test *(not named result to avoid confusion with the result of the user function)*
-   * @param message optional message from the test if it failed
+   * Sets the result for all tests that don't have one yet.
+   * This is called when an error occurs, a test fails, or the execution was stopped.
    */
-  private onTestResult(id: string, args: Args, passed: TestResult, message?: string) {
-    this.pivotTests[id].args = this.pivotTests[id].args.filter(
-      argSet =>
-        argSet.length != args.length || !argSet.every((value, index) => value === args[index])
-    )
-    if (this.pivotTests[id].args.length === 0) {
-      // fixme should fail remaining args of this test if test failed
-      delete this.pivotTests[id]
-      this.onFinalTestResult(id, passed, message)
-      if (Object.keys(this.pivotTests).length === 0) this.onFinished?.()
-    } else {
-      console.log(`test ${id}(${args}): ${this.pivotTests[id].args.length} argsets remaining`)
-    }
+  private settleRemainingTests(result: TestResult, message?: string) {
+    const remaining = Object.keys(this.pivotTests)
+    this.pivotTests = {}
+    remaining.forEach(id => this.onFinalTestResult(id, result, message))
   }
 
   /**
@@ -268,7 +312,7 @@ export class TestRunner {
    * **Worker** type errors happened somewhere outside the user function - which also includes evaluating the user function - and commonly occur due to syntax errors in the user code.
    * Unfortunately, these errors will not provide the position in the user code (for syntax errors) at which they occurred, only the positon of the worker script command.
    *
-   * **Execution** type errors occured during the execution of the user function and will provide the position in the user code at which they occurred in the stack trace.
+   * **Execution** type errors occured during the execution of the user function and will provide the position in the user code at which they occurred in the stack trace, if the browser supports it.
    *
    * **Timeout** errors signal the worker script was not completed during the specified timeout.
    *
@@ -276,43 +320,15 @@ export class TestRunner {
    * @param error the error that occured
    */
   private onError(type: ErrorType, error: ErrorEvent | ExecutionError) {
+    this.settleRemainingTests(TestResult.Failed)
     if (type == ErrorType.Worker || type == ErrorType.Timeout) {
-      this.failRemainingTests()
       this.onGeneralError(type, error.message)
       return
     }
 
     const execerr = error as ExecutionError
-    const linecol = this.matchLineInStack(execerr.stack)
-    if (!linecol) throw new Error(`Could not find line in stack: ${execerr.stack}`)
-    linecol[0] -= this.findUserFunctionStartLine()
-    this.failRemainingTests(execerr.message)
-    this.onUserCodeError(execerr, ...linecol)
-  }
-
-  /**
-   * Matches the line number in the stack trace of an error
-   * @param stack stack trace of an error
-   * @returns line number and column in the user code that caused the error, or undefined if not found
-   */
-  private matchLineInStack(stack: string): [number, number] | undefined {
-    const linecol = stack.match(/<anonymous>:(\d+):(\d+)/)
-    if (!linecol || linecol?.length < 2) return undefined
-    return [parseInt(linecol[1]), parseInt(linecol[2])]
-  }
-
-  /**
-   * Finds the index of the first user line in the worker script
-   */
-  private findUserFunctionStartLine(): number {
-    // find __startUser line
-    if (!this.currentScript) return 0
-    const line = this.currentScript.split("\n").findIndex(line => line.includes("__startUser"))
-    if (line === -1) {
-      console.error("Could not find __startUser line in worker script")
-      return 0
-    }
-    return line + 1
+    this.onUserCodeError(execerr, ...findUserCodePosition(execerr.stack))
+    this.executor.cancel?.()
   }
 
   /**
@@ -321,5 +337,24 @@ export class TestRunner {
    */
   private onExecutionCompleted() {
     this.currentScript = null
+    this.settleRemainingTests(TestResult.None)
+    this.onFinished?.()
   }
+}
+
+function argsEqual(a: Args, b: Args): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/**
+ * Finds the position in the user code that caused an error
+ * @param stack stack trace of the error
+ * @returns line (starting at 1) and column, or -1 for both if the browser does not provide it (Safari)
+ */
+export function findUserCodePosition(stack: string): [line: number, column: number] {
+  const match =
+    stack.match(/<anonymous>:(\d+):(\d+)/) ?? // Chromium
+    stack.match(/> Function:(\d+):(\d+)/) // Firefox
+  if (!match) return [-1, -1]
+  return [parseInt(match[1]) - USER_CODE_LINE_OFFSET, parseInt(match[2])]
 }

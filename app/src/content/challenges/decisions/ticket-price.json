@@ -1,0 +1,301 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 80,
+    "title": "The ticket booth",
+    "description": "Put it all together: how much is a ticket?",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffe29a",
+    "character": "celebrate",
+    "dialog": {
+      "static": "I run the ticket booth at the pond fair, and I need a program to tell me the price, using the visitor's **age**.\n\nChildren under **4** get in free, so the price is **0**. Children under **13** and people **65 or older** pay **5**. Everyone else pays **10**.\n\nThat is three prices, so chain two **if/else** blocks, and use **or** for the 5 case. Print only the price, as a number. Everything you need is in the drawer."
+    },
+    "confetti": true
+  },
+  "goal": "Print 0 under 4, 5 under 13 or at 65 and older, otherwise 10.",
+  "hints": [
+    "Ask the free question first (age < 4). Its else part holds a second if/else for the 5 case.",
+    "The 5 case needs an or block with two questions: age < 13 and age >= 65.",
+    "if age < 4: 0. Else if (age < 13 or age >= 65): 5. Else: 10."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          12
+        ],
+        [
+          13
+        ],
+        [
+          30
+        ],
+        [
+          64
+        ],
+        [
+          65
+        ],
+        [
+          80
+        ]
+      ],
+      "run": {
+        "price": {
+          "description": "Every visitor pays the right price",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0] < 4 ? 0 : (args[0] < 13 || args[0] >= 65) ? 5 : 10]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print the price as a number.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `For age ${args[0]} the price should be ${args[0] < 4 ? 0 : (args[0] < 13 || args[0] >= 65) ? 5 : 10}, but it says ${got}. Check the borders: under 4 is free, under 13 pays 5, 65 and older pays 5.`}}if(out.length>want.length)return `Only one price should be printed, but there are ${out.length} lines. Is a print block outside its if/else part?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "age",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": true,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": "<"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "age"
+                      }
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 4
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifFalse",
+                  "type": "conditional",
+                  "elsebranch": true,
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "logic_junction",
+                      "data": {
+                        "mode": "or"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "conditionalInput",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": "<"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "variable",
+                              "data": {
+                                "name": "age"
+                              }
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 13
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "on": "conditionalInput",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": ">="
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "variable",
+                              "data": {
+                                "name": "age"
+                              }
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 65
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifTrue",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 5
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifFalse",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 10
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "age",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": 2
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": "<"
+        },
+        "connectedBlocks": [],
+        "count": 3
+      },
+      {
+        "type": "logic_junction",
+        "data": {
+          "mode": "or"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 3
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0,
+          "placeholder": "number"
+        },
+        "count": 6
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

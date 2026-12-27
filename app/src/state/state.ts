@@ -50,3 +50,9 @@ export function clearMessages() {
 
 /* Whether the current challenge has been completed */
 export const challengeCompleted = atom(false)
+
+/* Set when the learner just completed the challenge, to celebrate it */
+export const celebrating = atom(false)
+
+/* What to show on small screens, where the story and the editor don't fit next to each other */
+export const lessonView = atom<"story" | "build">("story")

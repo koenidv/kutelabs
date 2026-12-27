@@ -79,7 +79,7 @@ export class CallbackCollection {
     for (const [name, callback] of Object.entries(callbacks)) {
       proxies[name] =
         callback instanceof Callback
-          ? `(it) => {postMessage({type:"${MSG_TYPE_CALLBACK}",data:{path:"${[...path, name].join(".")}",data:it}})}`
+          ? `(it) => {postMessage({type:"${MSG_TYPE_CALLBACK}",data:{path:"${[...path, name].join(".")}",data:toCloneable(it)}})}`
           : this.callbacksToProxies(callback, [...path, name])
     }
     return proxies

@@ -1,7 +1,12 @@
 import { Block, type AnyBlock } from "../blocks/Block"
 import type { BlockDataVariable, BlockDataVariableInit } from "../blocks/configuration/BlockData"
-import { BlockType } from "../blocks/configuration/BlockType"
-import type { DataType } from "../blocks/configuration/DataType"
+import { BlockType, createsVariable } from "../blocks/configuration/BlockType"
+import {
+  DataType,
+  isArrayType,
+  simpleTypeFromArrayType,
+} from "../blocks/configuration/DataType"
+import { isValidName, toValidName } from "../blocks/configuration/reservedNames"
 import { DefaultConnectors } from "../connections/DefaultConnectors"
 import { BaseSideEffect, type TrackedData } from "./BaseSideEffect"
 import type { VariableHInterface } from "./VariableHInterface"
@@ -17,7 +22,7 @@ export class VariableHelper
   implements VariableHInterface
 {
   protected onBlockAddedToWorkspace = (block: AnyBlock) => {
-    if (block.type === BlockType.VarInit)
+    if (createsVariable(block.type))
       return this.handleVarInitAdded(block as Block<BlockType.VarInit>)
     if (block.type === BlockType.Variable)
       return this.handleVarBlockAdded(block as Block<BlockType.Variable>)
@@ -64,17 +69,9 @@ export class VariableHelper
       drawerBlock,
     })
 
-    const matchingPendingUsages = this.pendingUsages.filter(
-      usage => usage.data.name === block.data.name
-    )
-    if (matchingPendingUsages.length > 0) {
-      this.pendingUsages = this.pendingUsages.filter(usage => usage.data.name !== block.data.name)
-      if (this.pendingUsages.length == 0)
-        console.info("✓ All pending variable usages were resolved")
-    }
-    matchingPendingUsages.forEach(usage => this.handleVarBlockAdded(usage), this)
+    this.resolvePendingUsages(block.data.name)
 
-    block.on("dataChanged", this.handleBlockDataChanged.bind(this))
+    block.on("dataChanged", this.handleBlockDataChanged)
 
     this.requestUpdate()
   }
@@ -90,7 +87,7 @@ export class VariableHelper
     let requestUpdate = false
 
     if (currentData.name !== changedBlock.data.name) {
-      const newName = changedBlock.data.name.replaceAll(/[^a-zA-Z0-9]/g, "_")
+      const newName = toValidName(changedBlock.data.name, currentData.name)
       if (this.isNameAvailable(newName)) {
         currentData.name = newName
         currentData.usages.forEach(usage => {
@@ -133,8 +130,16 @@ export class VariableHelper
     block.updateData(data => ({ ...data, variableHelper: new WeakRef(this) }))
   }
 
+  /** Links variable blocks that were loaded before the variable was known */
+  private resolvePendingUsages(name: string) {
+    const matching = this.pendingUsages.filter(usage => usage.data.name === name)
+    if (matching.length === 0) return
+    this.pendingUsages = this.pendingUsages.filter(usage => usage.data.name !== name)
+    matching.forEach(usage => this.handleVarBlockAdded(usage), this)
+  }
+
   protected onBlockRemovedFromWorkspace = (block: AnyBlock) => {
-    if (block.type === BlockType.VarInit)
+    if (createsVariable(block.type))
       return this.handleVarInitRemoved(block as Block<BlockType.VarInit>)
     if (block.type === BlockType.Variable)
       return this.handleVarBlockRemoved(block as Block<BlockType.Variable>)
@@ -151,7 +156,7 @@ export class VariableHelper
       const data = this.tracked.get(block as Block<BlockType.VarInit>)!
       this.remoteUsages(data)
 
-      block.off("dataChanged", this.handleBlockDataChanged.bind(this))
+      block.off("dataChanged", this.handleBlockDataChanged)
 
       this.tracked.delete(block as Block<BlockType.VarInit>)
     }
@@ -162,7 +167,7 @@ export class VariableHelper
    * @param data tracked data of the variable
    */
   private remoteUsages(data: {
-    drawerBlock?: Block<BlockType.Variable>
+    drawerBlock?: AnyBlock
     usages: Block<BlockType.Variable>[]
   }) {
     if (data.drawerBlock) {
@@ -229,7 +234,7 @@ export class VariableHelper
    * @returns true if the name is available, false if it's already registered or invalid
    */
   public isNameAvailable(name: string): boolean {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,30}$/.test(name)) return false
+    if (!isValidName(name)) return false
     for (const { name: registeredName } of this.tracked.values())
       if (registeredName === name) return false
     for (const registeredName of this.functionPropertyVariables.keys())
@@ -243,14 +248,11 @@ export class VariableHelper
    * @returns next available name
    */
   public nextAvailableName(base: string): string {
-    let name = base
-      .replace(/^[^a-zA-Z]/, "")
-      .replaceAll(/[^a-zA-Z0-9]/g, "")
-      .substring(0, 30)
-      .padStart(1, "v")
-    let i = 1
+    const cleaned = toValidName(base, "v")
+    let name = cleaned
+    let i = 2
     while (!this.isNameAvailable(name)) {
-      name = `${base}${i++}`
+      name = `${cleaned}${i++}`
     }
     return name
   }
@@ -275,7 +277,26 @@ export class VariableHelper
    * @returns variable type or undefined if the variable is not registered
    */
   public getVariableType(name: string): DataType | undefined {
-    return this.dataByVarName(name)?.type
+    const type = this.dataByVarName(name)?.type
+    return type === DataType.Dynamic ? this.inferType(name) : type
+  }
+
+  private resolvingType = new Set<string>()
+
+  /** Works out the type of a variable without a set type from the value or list it's created with */
+  private inferType(name: string): DataType | undefined {
+    const block = [...this.tracked.entries()].find(([_, data]) => data.name === name)?.[0] as
+      | AnyBlock
+      | undefined
+    if (!block || this.resolvingType.has(name)) return undefined // the value might use the variable itself
+    this.resolvingType.add(name)
+    try {
+      const type = DefaultConnectors.getValueOrVariableType(block.inputs[0] ?? null) ?? undefined
+      if (block.type !== BlockType.ForEach) return type
+      return type && isArrayType(type) ? simpleTypeFromArrayType(type) : undefined
+    } finally {
+      this.resolvingType.delete(name)
+    }
   }
 
   /**
@@ -285,6 +306,11 @@ export class VariableHelper
    */
   public getVariableMutable(name: string): boolean | undefined {
     return this.dataByVarName(name)?.mutable
+  }
+
+  public override clear() {
+    super.clear()
+    this.functionPropertyVariables.clear()
   }
 
   //#region Function Property Variables
@@ -318,6 +344,7 @@ export class VariableHelper
         type,
         mutable,
       })
+      this.resolvePendingUsages(name)
     } else {
       console.error("Parameter already registered", name)
     }

@@ -17,7 +17,6 @@ import { QuotesBehavior } from "./QuotesBehavior"
 
 @customElement("prism-kotlin-editor")
 export class PrismKotlinEditor extends LitElement {
-  
   declare value: string
   declare reference: Ref<HTMLTextAreaElement>
   declare highlighted: string
@@ -61,19 +60,19 @@ export class PrismKotlinEditor extends LitElement {
         height: max-content;
         position: relative;
         overflow: hidden;
-        background: #272822;
-        border-radius: 0.3rem;
+        background: #0d1116;
       }
       textarea.input,
       pre.highlighted {
         min-width: 100%;
         min-height: 100%;
         box-sizing: border-box;
-        font-family: monospace;
-        font-size: 14px;
+        font-family: var(--mono, monospace);
+        font-size: calc(14px * var(--text-scale, 1));
+        font-weight: 400;
         line-height: 1.5;
         tab-size: 2;
-        padding: 0;
+        padding: calc(2px * var(--text-scale, 1)) calc(5px * var(--text-scale, 1));
         margin: 0;
         min-width: 100%;
         min-height: 100%;
@@ -93,8 +92,38 @@ export class PrismKotlinEditor extends LitElement {
         outline: none;
         overflow: hidden;
       }
+      /* has to match the invisible text in the textarea, or the cursor is in the wrong place */
+      pre.highlighted code {
+        font: inherit;
+        text-shadow: none;
+      }
+      textarea.input::placeholder {
+        color: #a5a29a;
+        opacity: 1;
+      }
+      .token.keyword {
+        color: #ff8fa3;
+      }
+      .token.string,
+      .token.interpolation-punctuation {
+        color: #b4f8a0;
+      }
+      .token.number,
+      .token.boolean {
+        color: #ffc524;
+      }
+      .token.function {
+        color: #a5c8ff;
+      }
+      .token.punctuation,
+      .token.operator {
+        color: #e6edf3;
+      }
       pre.highlighted {
+        text-shadow: none;
         pointer-events: none;
+        background: transparent;
+        border-radius: 0;
       }
     `,
   ]
@@ -108,7 +137,8 @@ export class PrismKotlinEditor extends LitElement {
           tabindex=${this.disableFocus ? -1 : 0}
           class="input"
           .value=${this.value}
-          @mousedown=${console.log}
+          aria-label="Kotlin code"
+          placeholder="Kotlin code"
           @input=${this.handleInput}
           @keydown=${this.handleKeyDown}
           spellcheck="false"></textarea>

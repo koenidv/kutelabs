@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 50,
+    "title": "Your own function",
+    "description": "Give a job a name and reuse it",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#b5ead7",
+    "character": "machine",
+    "dialog": {
+      "static": "A function is a little machine: things go in, one thing comes out. In Kotlin it looks like this:\n\n```kt\nfun double(number: Int): Int {\n    return number * 2\n}\n```\n\nThe inputs are in round brackets, each with a type. **: Int** after them says what comes out, and **return** hands it back.\n\nMake **total** give back the price of all my snacks: the number of snacks times the price of one."
+    },
+    "confetti": true
+  },
+  "goal": "Return snacks times price from total.",
+  "hints": [
+    "Look for the line with return inside total. It always gives back 0 right now.",
+    "Multiply the two inputs with *.",
+    "Write return snacks * price."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          3,
+          2
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "run": {
+        "total": {
+          "description": "The machine gives back the price of all snacks",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=args[0] * args[1];if(result===undefined||result===null)return \"Nothing came back yet. Connect a block to the return slot at the bottom of main.\";if(String(result)!==String(want)){const got=result;return `With ${args[0]} snacks at ${args[1]} each it gave back ${got}, but it should be ${want}.`}return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun total(snacks: Int, price: Int): Int {\n    return snacks * price\n}\n\nfun main() {\n    println(total(3, 2))\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun total(snacks: Int, price: Int): Int {\n    return 0\n}\n\nfun main() {\n    println(total(3, 2))\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "total",
+    "argnames": [
+      "snacks",
+      "price"
+    ]
+  }
+}

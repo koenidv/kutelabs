@@ -4,7 +4,6 @@ import { DefaultConnectors } from "../connections/DefaultConnectors"
 import type { BlockRInterface } from "../registries/BlockRInterface"
 import type { ConnectorRegistry } from "../registries/ConnectorRegistry"
 import { Coordinates } from "../util/Coordinates"
-import { objectsEqual1d } from "../util/ObjectUtils"
 import { Block, type AnyBlock } from "./Block"
 import { blocksAreSimiliar } from "./blocksMatch"
 import { BlockType } from "./configuration/BlockType"
@@ -77,7 +76,7 @@ export class DrawerBlock extends Block<BlockType.Root> {
       return
     }
 
-    this._blocks.set(block, this._blocks.get(block) ?? 0 + drawerItemCount)
+    this._blocks.set(block, (this._blocks.get(block) ?? 0) + drawerItemCount)
     block.isInDrawer = true
     // todo invalidate block
 
