@@ -46,6 +46,23 @@ describe("TestRunner", () => {
     expect(performance.now() - start).toBeLessThan(1500) // 20ms * 401 steps would take 8s
   })
 
+  test("slow devices have enough time for long programs, as long as something happens", async () => {
+    const out = await run(
+      `async function main(n) {
+        for (let i = 0; i < 8; i++) {
+          await requestWait()
+          const end = Date.now() + 60
+          while (Date.now() < end);
+        }
+        return n
+      }`,
+      [{ args: [[1], [2]], run: { a: { description: "", function: ({ args, result }: any) => args[0] === result } } }],
+      ["n"]
+    )
+    expect(out.generalError).toBeUndefined()
+    expect(out.results["a"]!.result).toBe(TestResult.Passed)
+  })
+
   test("passes when the result is correct", async () => {
     const out = await run("function main() { return 1 }", [{ args: [[]], run: { a: returns(1) } }])
     expect(out.results["a"].result).toBe(TestResult.Passed)

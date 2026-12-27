@@ -12,7 +12,7 @@ import {
   editorRef,
   logState,
 } from "../state/state"
-import { BaseExecutionWrapper } from "./BaseExecutionWrapper"
+import { BaseExecutionWrapper, STEP_TIMEOUT } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks } from "./EnvironmentContext"
 import { transpileKtJs } from "./transpile"
 import { validateJs } from "./validateJs"
@@ -119,7 +119,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
       entrypoint: compiled.entrypoint,
       callbacks: callbacks,
       executionDelay: executionDelay[this.speed.get() ?? "medium"],
-      timeout: 1000,
+      timeout: STEP_TIMEOUT,
     })
   }
 
@@ -164,7 +164,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
           entrypoint: transpiled.entrypoint ?? `transpiled.${compiled.entrypoint}`,
           callbacks: callbacks,
           executionDelay: executionDelay[this.speed.get() ?? "medium"],
-          timeout: 1000,
+          timeout: STEP_TIMEOUT,
         })
       })
       .catch(err => {

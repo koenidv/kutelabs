@@ -22,7 +22,7 @@ export class Executor {
 
   private timeout = new Timeout()
   public pauseTimeout = () => this.timeout.pause()
-  public resumeTimeout = () => this.timeout.resume()
+  public restartTimeout = () => this.timeout.restart()
 
   public cancel: (() => void) | null = null
 
@@ -40,6 +40,7 @@ export class Executor {
 
   /**
    * Runs a script in a new worker. Errors are reported using the onError callback.
+   * @param timeoutMs how long the script can run without a sign of life, see `restartTimeout`
    * @returns promise that resolves as soon as the script completed, failed, timed out or was cancelled
    */
   async execute(script: string, timeoutMs: number, callbacks?: CallbackCollection): Promise<void> {

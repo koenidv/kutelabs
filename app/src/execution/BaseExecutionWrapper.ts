@@ -12,6 +12,9 @@ import { addLog, displayMessage, editorLoadingState, setTestResult } from "../st
 /** One run of the user's code, from the click on run until it has finished or was stopped */
 export type Run = { id: number; abortController: AbortController }
 
+/** Milliseconds without a sign of life until a program is stopped, generous for slow devices */
+export const STEP_TIMEOUT = 2500
+
 export abstract class BaseExecutionWrapper {
   protected readonly testRunner: SandboxTestRunner
   protected readonly environment: Challenge["environment"]
