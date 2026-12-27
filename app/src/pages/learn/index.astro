@@ -8,10 +8,10 @@ import type { Section } from "../../schema/section"
 
 const sections = (await navigationStore.getSections()).filter(it => it.lessons.length > 0)
 const first = sections[0].lessons[0]
-const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
+const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
 ---
 
-<InnerLayout title="Learn" description="All kutelabs lessons, from your first block to real Kotlin.">
+<InnerLayout title="Learn" description="All kutelabs lessons, from your first block to real Kotlin." footer>
   <AccountButton slot="header" image={getCharacter("wave")!.src} client:load />
 
   <div class="mx-auto max-w-4xl w-full px-4 lg:px-8 pb-24">
@@ -19,61 +19,69 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 
     <a
       id="continue"
+      data-celebrate={getCharacter("celebrate")!.src}
       href={`/learn/${first.id}`}
-      class="group flex items-end gap-4 border-4 border-black bg-[#B4F8A0] shadow-[8px_8px_0_black] hover:shadow-[4px_4px_0_black] hover:translate-x-1 hover:translate-y-1 transition-[transform,box-shadow] duration-100">
+      class="group flex items-end gap-4 neo-panel bg-success hover:shadow-[4px_4px_0_black] hover:translate-x-1 hover:translate-y-1 transition-[transform,box-shadow] duration-100">
       <img src={getCharacter("wave")!.src} alt="" width="160" height="160" class="w-28 lg:w-40 flex-none pt-3 pl-2" />
       <div class="self-center py-5 pr-5 grow">
         <p class="text-sm" data-label>Start here</p>
         <p class="font-poppins font-black text-xl lg:text-3xl" data-title>{(first.data as Challenge).story.title}</p>
         <div class="flex items-center gap-3 pt-3" data-progress hidden>
-          <div class="h-4 grow max-w-64 border-2 border-black bg-beige-50"><div class="h-full bg-[#52AC74] w-0" data-bar></div></div>
+          <div class="h-4 grow max-w-64 border-2 border-black bg-beige-50"><div class="h-full bg-done w-0" data-bar></div></div>
           <span class="text-sm" data-count></span>
         </div>
       </div>
     </a>
 
-    <div class="flex flex-col gap-14 pt-14">
+    <div class="flex flex-col gap-6 pt-12">
       {
         sections.map((section, sectionIndex) => {
-          const { title, description } = section.data as Section
+          const { title, description, character, devOnly } = section.data as Section
           const color = colors[sectionIndex % colors.length]
+          const drawing = getCharacter(character ?? (section.lessons[0].data as Challenge).story.character)
           return (
-            <section aria-labelledby={`s-${sectionIndex}`}>
-              <div class="flex items-baseline gap-3 pb-1">
-                <h2 id={`s-${sectionIndex}`} class="text-2xl lg:text-3xl font-poppins font-black">{title}</h2>
-                <span class="text-sm" data-section-count data-total={section.lessons.length} />
-              </div>
-              {description && <p class="pb-5">{description}</p>}
-              <ol class="!list-none !p-0 grid sm:grid-cols-2 gap-5">
+            <details class="section neo-panel bg-beige-50" open={sectionIndex === 0} data-dev={devOnly} hidden={devOnly}>
+              <summary class="flex items-end gap-3 lg:gap-5 pl-4 lg:pl-6 pr-3 cursor-pointer min-h-24 lg:min-h-28" style={`background-color: ${color}`}>
+                <div class="grow self-center py-4">
+                  <h2 class="text-xl lg:text-2xl font-poppins font-black leading-tight">{title}</h2>
+                  {description && <p class="text-sm lg:text-base pt-0.5">{description}</p>}
+                  <p class="flex items-center gap-2 pt-2.5">
+                    <span class="flex" aria-hidden="true">
+                      {section.lessons.map(it => <span class="dot" data-dot={it.id} />)}
+                    </span>
+                    <span class="text-xs font-semibold" data-section-count data-total={section.lessons.length}>
+                      {section.lessons.length} {section.lessons.length === 1 ? "lesson" : "lessons"}
+                    </span>
+                  </p>
+                </div>
+                {drawing && <img src={drawing.src} alt="" width="112" height="112" class="w-20 lg:w-28 flex-none pt-2" />}
+                <svg class="chevron flex-none self-center" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 9l7 7l7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <ol class="!list-none border-t-4 border-black !p-4 lg:!p-6 grid sm:grid-cols-2 gap-4 lg:gap-5">
                 {section.lessons.map((lesson, index) => {
                   const { story } = lesson.data as Challenge
-                  const character = getCharacter(story.character)
                   return (
                     <li class="!m-0">
                       <a
                         href={`/learn/${lesson.id}`}
                         data-lesson={lesson.id}
                         data-lesson-title={story.title}
-                        class="lesson-card relative flex h-full min-h-32 border-[3px] border-black shadow-[6px_6px_0_black] hover:shadow-[3px_3px_0_black] hover:translate-x-[3px] hover:translate-y-[3px] transition-[transform,box-shadow] duration-100"
-                        style={`background-color: ${color}`}>
-                        <div class="grow p-4 flex flex-col gap-1">
-                          <span class="text-xs font-semibold">
-                            {index + 1}
-                            <span class="done-label" hidden> · Done</span>
-                          </span>
-                          <span class="font-poppins font-black text-lg leading-tight">{story.title}</span>
-                          {story.description && <span class="text-sm">{story.description}</span>}
-                        </div>
-                        {character && (
-                          <img src={character.src} alt="" width="112" height="112" loading="lazy" class="w-24 lg:w-28 flex-none self-end" />
-                        )}
-                        <span class="check" aria-hidden="true" hidden>✓</span>
+                        data-drawing={getCharacter(story.character)?.src}
+                        class="neo-control flex items-center gap-3 h-full bg-white p-3">
+                        <span class="number" style={`background-color: ${color}`} aria-hidden="true">{index + 1}</span>
+                        <span class="check" role="img" aria-label="Done:" hidden>✓</span>
+                        <span class="flex flex-col">
+                          <span class="font-bold leading-snug">{story.title}</span>
+                          {story.description && <span class="text-sm leading-snug">{story.description}</span>}
+                        </span>
                       </a>
                     </li>
                   )
                 })}
               </ol>
-            </section>
+            </details>
           )
         })
       }
@@ -81,21 +89,75 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
   </div>
 </InnerLayout>
 
-<style>
-  .check {
-    position: absolute;
-    top: -0.8rem;
-    right: -0.8rem;
-    width: 2rem;
-    height: 2rem;
-    border: 3px solid black;
-    background: #52ac74;
-    color: white;
-    font-weight: 900;
-    line-height: 1.6rem;
-    text-align: center;
+<style lang="scss">
+  .hover-press {
+    transition:
+      transform 80ms,
+      box-shadow 80ms;
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translate(3px, 3px);
+        box-shadow: 5px 5px 0 black;
+      }
+    }
+    &:active {
+      transform: translate(8px, 8px);
+      box-shadow: 0 0 0 black;
+    }
   }
+
+  summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:hover h2 {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 0.2em;
+    }
+  }
+  .chevron {
+    transition: transform 150ms;
+  }
+  [open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid black;
+    background: white;
+
+    & + & {
+      border-left: 0;
+    }
+    &.done {
+      background: theme("colors.done.DEFAULT");
+    }
+  }
+
+  .number,
+  .check {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid black;
+    font-weight: 700;
+  }
+  .check {
+    background: theme("colors.done.DEFAULT");
+  }
+
   .check[hidden],
+  .number[hidden],
+  .section[hidden],
   [data-progress][hidden] {
     display: none;
   }
@@ -104,17 +166,30 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 <script>
   import { learner } from "../../state/learner"
 
-  const lessons = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-lesson]"))
+  // sections for testing are only shown on request, and never in production
+  if (new URLSearchParams(location.search).has("debug"))
+    document.querySelectorAll<HTMLElement>("[data-dev]").forEach(it => (it.hidden = false))
+
+  const sections = Array.from(document.querySelectorAll<HTMLDetailsElement>("details.section:not([hidden])"))
+  const lessons = sections.flatMap(it =>
+    Array.from(it.querySelectorAll<HTMLAnchorElement>("[data-lesson]"))
+  )
+  /** Only opened once, so nothing closes while someone is looking around */
+  let hasOpenedSection = false
 
   function showProgress(ids: string[]) {
     const isDone = (it: HTMLAnchorElement) => ids.includes(it.dataset["lesson"]!)
-    lessons.filter(isDone).forEach(it =>
-      it.querySelectorAll<HTMLElement>(".check, .done-label").forEach(el => (el.hidden = false))
-    )
-    document.querySelectorAll("section").forEach(section => {
-      const count = section.querySelector<HTMLElement>("[data-section-count]")
+    lessons.forEach(it => {
+      it.querySelector<HTMLElement>(".check")!.hidden = !isDone(it)
+      it.querySelector<HTMLElement>(".number")!.hidden = isDone(it)
+    })
+    document
+      .querySelectorAll<HTMLElement>("[data-dot]")
+      .forEach(it => it.classList.toggle("done", ids.includes(it.dataset["dot"]!)))
+    sections.forEach(section => {
+      const count = section.querySelector<HTMLElement>("[data-section-count]")!
       const done = Array.from(section.querySelectorAll<HTMLAnchorElement>("[data-lesson]")).filter(isDone)
-      if (count && done.length) count.textContent = `${done.length} of ${count.dataset["total"]} done`
+      if (done.length) count.textContent = `${done.length} of ${count.dataset["total"]} done`
     })
 
     const done = lessons.filter(isDone).length
@@ -125,12 +200,17 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
     const next =
       lessons.slice(lastDone + 1).find(it => !isDone(it)) ?? lessons.find(it => !isDone(it))
     card.href = (next ?? lessons[0]).href
+    if (next && !hasOpenedSection) {
+      hasOpenedSection = true
+      sections.forEach(it => (it.open = it.contains(next)))
+    }
     card.querySelector("[data-label]")!.textContent = next
       ? "Continue where you left off"
       : "You finished everything!"
     card.querySelector("[data-title]")!.textContent = next
       ? next.dataset["lessonTitle"]!
       : "Play it all again?"
+    card.querySelector("img")!.src = next?.dataset["drawing"] ?? card.dataset["celebrate"]!
     card.querySelector<HTMLElement>("[data-progress]")!.hidden = false
     card.querySelector<HTMLElement>("[data-bar]")!.style.width = `${(done / lessons.length) * 100}%`
     card.querySelector("[data-count]")!.textContent = `${done} of ${lessons.length}`

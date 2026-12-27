@@ -86,7 +86,7 @@ const lessons: Lesson[] = [
             {
               empty: "Nothing was printed yet. Add a print block below the set block, then run.",
               wrong:
-                "`The Output say \"${out[0]}\", but the new score is 8. Did the set block run before the print block?`",
+                "`The Output says \"${out[0]}\", but the new score is 8. Did the set block run before the print block?`",
             }
           ),
         },
@@ -128,13 +128,13 @@ const lessons: Lesson[] = [
     // scene: Boozle at the pond edge with a small pile of pebbles, holding three more
     story:
       "I collect pebbles by the pond. I have 4, and I just found 3 more.\n\n" +
-      "Setting the number to 7 works, but it is easier to say how much to **add**. The set block can do that: its **+=** mode means _change by_ and adds to what the box already holds.\n\n" +
-      "Take the set block from the drawer, make sure it says **+=**, and add **3** to the pebbles. Then print the pebbles.",
-    goal: "Add 3 to pebbles with the += block and print it.",
+      "Setting the number to 7 works, but it is easier to say how much to **add**. The **change** block does exactly that: it adds to what the box already holds. In Kotlin, it's written as `+=`.\n\n" +
+      "Take the **change** block from the drawer and change the **pebbles** by **3**. Then print the pebbles.",
+    goal: "Change pebbles by 3 and print it.",
     hints: [
-      "Put the set block below the pebbles variable. It needs to say += in the middle.",
-      "Put the pink pebbles block into the middle of the set block and the 3 block next to it.",
-      "Add a print block below the set block with the pink pebbles block. It should print 7.",
+      "Put the change block below the pebbles variable.",
+      "Put the pink pebbles block into the middle of the change block and the 3 block next to it.",
+      "Add a print block below the change block with the pink pebbles block. It should print 7.",
     ],
     tests: [
       {
@@ -146,7 +146,7 @@ const lessons: Lesson[] = [
             {
               empty: "Nothing was printed yet. Add a print block below the set block, then run.",
               wrong:
-                "`The Output say \"${out[0]}\", but Boozle should have 7 pebbles. Does the set block say += and add 3?`",
+                "`The Output says \"${out[0]}\", but Boozle should have 7 pebbles. Does the change block add 3?`",
             }
           ),
         },
@@ -312,25 +312,25 @@ const lessons: Lesson[] = [
         {
           question: "Which type fits the word toast?",
           options: [
-            { text: "Text", correct: true, explanation: "Right. Words and letters are text, so toast fits a text variable." },
-            { text: "Number", explanation: "Not quite. A number holds amounts like 4, not words." },
-            { text: "True or false", explanation: "Not quite. True or false only answers yes or no questions." },
+            { text: "Text", correct: true, explanation: "Words and letters are text, so toast fits a text variable." },
+            { text: "Number", explanation: "A number holds amounts like 4, not words." },
+            { text: "True or false", explanation: "True or false only answers yes or no questions." },
           ],
         },
         {
           question: "Which type fits the number of pebbles, like 7?",
           options: [
-            { text: "Number", correct: true, explanation: "Right. A whole number like 7 fits a number variable." },
-            { text: "Text", explanation: "Not quite. Text is for words. A number you want to count with is a number." },
-            { text: "True or false", explanation: "Not quite. True or false cannot say how many there are." },
+            { text: "Number", correct: true, explanation: "A whole number like 7 fits a number variable." },
+            { text: "Text", explanation: "Text is for words. A number you want to count with is a number." },
+            { text: "True or false", explanation: "True or false cannot say how many there are." },
           ],
         },
         {
           question: "Boozle asks: is the toaster on? Which type fits the answer?",
           options: [
-            { text: "True or false", correct: true, explanation: "Right. A yes or no answer is true or false." },
-            { text: "Number", explanation: "Not quite. The answer is yes or no, not an amount." },
-            { text: "Text", explanation: "Not quite. You could write yes as text, but true or false is made for this." },
+            { text: "True or false", correct: true, explanation: "A yes or no answer is true or false." },
+            { text: "Number", explanation: "The answer is yes or no, not an amount." },
+            { text: "Text", explanation: "You could write yes as text, but true or false is made for this." },
           ],
         },
       ],
@@ -348,7 +348,7 @@ const lessons: Lesson[] = [
     story:
       "Kit's party is today, and I want to write a card for every guest.\n\n" +
       "The **join** block sticks two pieces together into one text. A piece can be typed text or a variable. Each guest arrives as the input **friend**.\n\n" +
-      "Print a greeting that joins the text **Happy birthday, ** (with a space after the comma), the pink **friend** block, and the text **!**. For Mo it should read: Happy birthday, Mo!",
+      "Print a greeting that joins the text **Happy birthday,** (with a space after the comma), the pink **friend** block, and the text **!**. For Mo it should read: Happy birthday, Mo!",
     goal: "Print Happy birthday, followed by the name of the friend and a !.",
     hints: [
       "Put a join block into the print block. It has two holes.",

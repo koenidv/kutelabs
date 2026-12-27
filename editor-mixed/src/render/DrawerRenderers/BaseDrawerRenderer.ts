@@ -78,7 +78,8 @@ export abstract class BaseDrawerRenderer {
                     viewBox="0 0 ${contentWidth} ${layout.fullHeight}"
                     preserveAspectRatio="xMinYMin meet"
                     style="min-height: 100%; display: block; overflow: hidden;"
-                    role="list">
+                    role="group"
+                    aria-label="Available blocks">
                     ${this.renderDrawer(
                       layout.positions,
                       contentWidth,

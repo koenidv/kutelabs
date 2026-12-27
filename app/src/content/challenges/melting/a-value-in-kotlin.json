@@ -145,7 +145,7 @@
         }
       }
     ],
-    "initialDrawerBlocks": [],
+    "hideDrawer": true,
     "mainFunction": "main"
   }
 }

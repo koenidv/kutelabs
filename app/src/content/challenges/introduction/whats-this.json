@@ -3,7 +3,7 @@
   "story": {
     "order": 1,
     "title": "Huh, what's this?",
-    "description": "Meet Boozle and make your first block program run",
+    "description": "Put your name into a tiny program",
     "published": "2024-01-01T00:00:00Z",
     "color": "#FFD203",
     "dialog": {

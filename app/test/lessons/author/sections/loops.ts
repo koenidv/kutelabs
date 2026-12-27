@@ -457,7 +457,7 @@ const lessons: Lesson[] = [
       "Use an **if/else** block with **number % 2 == 0**. Print **even** if it is true, and **odd** if not.",
     goal: "Print even when number % 2 is 0, otherwise print odd.",
     hints: [
-      "Take the if/else block. Its question is a comparison with a math block on the left.",
+      "Take the if/else block. Its question is a comparison with a math block at the top.",
       "The math block is number % 2, and it is compared with 0. Switch the math block to % if it shows another sign.",
       "Print even in the first part and odd in the else part.",
     ],

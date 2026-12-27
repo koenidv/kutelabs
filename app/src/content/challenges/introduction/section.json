@@ -2,6 +2,6 @@
   "$schema": "../../../schema/section.schema.json",
   "order": 1,
   "title": "Hello!",
-  "character": "wave",
+  "character": "print",
   "description": "Meet Boozle and make your first program run"
 }

@@ -21,6 +21,9 @@ export abstract class BaseExecutionWrapper {
   public running = atom(false)
   public runFailed = atom(false)
   public onSuccess = () => {}
+  /** Called after a run with the first thing that isn't right yet */
+  public onTestFailed: (message: string) => void = () => {}
+  private failedTest: string | null = null
 
   private runCounter = 0
   private currentRun: Run | null = null
@@ -78,6 +81,7 @@ export abstract class BaseExecutionWrapper {
   protected execute(run: Run, code: string, config: ExecutionConfig): boolean {
     if (!this.isCurrent(run)) return false
     this.executing = true
+    this.failedTest = null
     const started = this.testRunner.execute(code, config)
     if (!started) {
       this.executing = false
@@ -90,7 +94,7 @@ export abstract class BaseExecutionWrapper {
       this.executing = false
       if (!this.isCurrent(run)) return
       this.failRun()
-      displayMessage("An error occurred", "error", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     })
     return true
   }
@@ -104,8 +108,15 @@ export abstract class BaseExecutionWrapper {
   }
 
   private handleTestResult(id: string, result: TestResult, message?: string) {
-    if (result != TestResult.Passed && result != TestResult.Pending) this.runFailed.set(true)
+    if (result != TestResult.Passed && result != TestResult.Pending) {
+      this.runFailed.set(true)
+      this.failedTest ??= message || `Not quite yet: ${this.describeTest(id)}`
+    }
     setTestResult(id, result, message)
+  }
+
+  private describeTest(id: string): string {
+    return this.tests.find(it => it.run[id])?.run[id]?.description ?? "something is different"
   }
 
   private handleGeneralError(type: ErrorType.Timeout | ErrorType.Worker, message: string) {
@@ -124,7 +135,7 @@ export abstract class BaseExecutionWrapper {
     } catch (e) {
       // the position could not be matched: still tell the user what went wrong
       console.error("Could not display error position", e)
-      displayMessage(err?.message || "An error occurred", "error", { single: true })
+      displayMessage(err?.message || "Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
@@ -144,6 +155,7 @@ export abstract class BaseExecutionWrapper {
       console.error(e)
     }
     if (!this.runFailed.get()) this.onSuccess()
+    else if (this.failedTest) this.onTestFailed(this.failedTest)
   }
 
   public stop() {

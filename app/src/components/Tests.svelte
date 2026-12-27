@@ -16,9 +16,9 @@
   const stateToColorClass = (state: TestResult | null) => {
     switch (state) {
       case TestResult.Passed:
-        return "text-[#1c7a43]"
+        return "text-done-dark"
       case TestResult.Failed:
-        return "text-[#c8102e]"
+        return "text-error-dark"
       default:
         return ""
     }
@@ -42,7 +42,7 @@
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
             role="img"
-            class="test-untested size-5 iconify iconify--humbleicons"
+            class="test-untested size-5"
             viewBox="0 0 24 24"
             ><path
               fill="none"

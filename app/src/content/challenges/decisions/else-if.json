@@ -8,7 +8,7 @@
     "color": "#ffdac1",
     "character": "crossroads",
     "dialog": {
-      "static": "Kit and I race snails. Pip is slow, but still gets a medal: gold, silver or bronze, depending on the **score**.\n\nThree results need two questions. Ask the first one. If the answer is _no_, the **else** part asks the second question, using another **if/else** block put right inside it. Like a path that splits again.\n\nBuild it: score above 80 prints **Gold**, score above 40 prints **Silver**, anything else prints **Bronze**. Both questions are ready on the right."
+      "static": "Kit and I race snails. Pip is slow, but still gets a medal: gold, silver or bronze, depending on the **score**.\n\nThree results need two questions. Ask the first one. If the answer is _no_, the **else** part asks the second question, using another **if/else** block put right inside it. Like a path that splits again.\n\nBuild it: score above 80 prints **Gold**, score above 40 prints **Silver**, anything else prints **Bronze**. Both questions are already built for you."
     },
     "confetti": true
   },

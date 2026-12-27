@@ -23,27 +23,20 @@
 
 <div
   class="flex w-full min-h-full items-center flex-col gap-4 overflow-x-hidden select-none max-lg:hidden">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (there is a button below) -->
   <div
-    class={`postcard-container ${flipped ? "flipped top-[20%]" : "top-[25%]"} h-[60%] max-w-[75%] aspect-[3/2] absolute z-10 transition-[top] duration-500`}
+    class={`postcard-container ${flipped ? "flipped top-[17%]" : "top-[25%]"} h-[58%] max-w-[75%] aspect-[3/2] absolute z-10 transition-[top] duration-500 cursor-pointer`}
     onclick={e => {
       if (!(e.target as Element).closest("a")) flip()
-    }}
-    onkeydown={e => {
-      if (e.target !== e.currentTarget || (e.key != "Enter" && e.key != " ")) return
-      e.preventDefault()
-      flip()
-    }}
-    role="button"
-    aria-label={flipped ? "The message on the postcard. Press to flip it" : "A postcard. Press to flip it and read the message"}
-    tabindex="0">
+    }}>
     <div class="postcard w-full min-h-full h-fit shadow-2xl transition-transform duration-500">
-      <div class="postcard-front bg-beige-50">
+      <div class="postcard-front bg-beige-50" inert={flipped}>
         <img
           src={config.imageFront.src}
           alt={config.imageFront.alt}
           class="w-full h-full object-cover border-white border-8" />
       </div>
-      <div class="postcard-back bg-beige-50">
+      <div class="postcard-back bg-beige-50" inert={!flipped}>
         <PostcardContent {config} />
       </div>
     </div>
@@ -52,14 +45,12 @@
     <div class="h-[15%] flex items-center">
       <h1 transition:fade={{ duration: 300 }} class="font-poppins text-4xl font-black">{title}</h1>
     </div>
-    <p
-      transition:fade={{ duration: 300 }}
-      class="absolute top-[85%] pt-4 font-normal text-sm font-mono">
-      click to flip
-    </p>
   {:else}
     <div transition:fade={{ duration: 300 }} class="h-full w-full absolute bg-card-overlay"></div>
   {/if}
+  <button class="neo-button bg-primary absolute bottom-[4%] z-20" onclick={flip}>
+    {flipped ? "Look at the postcard" : "Turn the postcard over"}
+  </button>
 </div>
 
 <div class="lg:hidden flex justify-center">

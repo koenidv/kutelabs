@@ -43,7 +43,6 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
       displayMessage("Write some code first", "info", { single: true })
       return
     }
-    displayMessage("Processing", "info", { duration: -1, single: true })
     const run = this.beginRun()
     this.running.set(true)
     editorLoadingState.set(true)
@@ -55,7 +54,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
     } catch (e) {
       console.error("Could not prepare the code", e)
       this.failRun()
-      displayMessage("An error occurred", "error", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
@@ -102,9 +101,9 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
         const message = String(err?.message ?? err)
         console.error("Transpilation: Fetch failed", err)
         if (message.includes("Unauthorized")) {
-          displayMessage("Please sign in", "error", { single: true })
+          displayMessage("Real Kotlin needs an account. Please sign in first.", "error", { single: true })
         } else {
-          displayMessage("Transpilation currently unavailable", "error", { single: true })
+          displayMessage("Boozle can't reach the Kotlin server right now. Please try again in a moment.", "error", { single: true })
         }
       })
   }
@@ -133,18 +132,18 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
   }
 
   protected onRunStopped(): void {
-    clearMessages() // e.g. "Processing"
+    clearMessages()
   }
 
   protected onWorkerError(type: ErrorType.Timeout | ErrorType.Worker, message: string): void {
     this.running.set(false)
     this.runFailed.set(true)
     if (type == ErrorType.Timeout) {
-      displayMessage("Your code took too long to execute", "error", { single: true })
+      displayMessage("This is taking very long. Could there be a loop that never ends?", "error", { single: true })
     } else if (message.includes("SyntaxError")) {
-      displayMessage("Your code contains sytax errors", "error", { single: true })
+      displayMessage("There's a typo somewhere in your code. Please have another look.", "error", { single: true })
     } else {
-      displayMessage("An error occured", "info", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
@@ -155,7 +154,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
   protected onUserCodeError(err: ExecutionError, line: number, column: number) {
     this.running.set(false)
     this.runFailed.set(true)
-    const indicator = err.stack?.split("\n")[0] || err.message || "An error occurred"
+    const indicator = err.stack?.split("\n")[0] || err.message || "Something went wrong. Please try again."
 
     let originalPosition: MappedPosition | null = null
 
@@ -231,7 +230,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
       if (transpiled == null) throw new Error("No transpilation result")
 
       if (transpiled.status != TranspilationStatus.CompilationError) {
-        displayMessage("An error occurred", "error", { single: true })
+        displayMessage("Something went wrong. Please try again.", "error", { single: true })
         console.error(transpiled.status, transpiled)
       }
 
@@ -276,7 +275,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
       console.error("Transpilation failed", transpiled)
     } catch (e) {
       this.failRun()
-      displayMessage("An error occurred", "error", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
       console.error(e, transpiled)
     }
   }

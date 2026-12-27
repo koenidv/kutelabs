@@ -5,7 +5,7 @@
 </script>
 
 {#if $challengeCompleted}
-  <a href={nextUrl ?? "/learn"} class="neo-button bg-[#B4F8A0] text-center" data-astro-prefetch>
+  <a href={nextUrl ?? "/learn"} class="neo-button bg-success text-center" data-astro-prefetch>
     {nextUrl ? "Next lesson" : "All lessons"}
     {#if nextTitle}<span class="block text-xs font-medium">{nextTitle}</span>{/if}
   </a>

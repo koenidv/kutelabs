@@ -50,16 +50,16 @@
     {#each config.questions as _, index}
       <div
         class="h-3 grow border-2 border-black transition-colors {index < current || done
-          ? 'bg-[#52AC74]'
+          ? 'bg-done'
           : index === current
-            ? 'bg-[#FFC524]'
+            ? 'bg-primary'
             : 'bg-beige-50'}">
       </div>
     {/each}
   </div>
 
-  <div class="border-4 border-black bg-beige-50 shadow-[8px_8px_0_black]">
-    <div class="flex items-end justify-between gap-4 border-b-4 border-black bg-[#d9c7ff] px-5 lg:px-8">
+  <div class="neo-panel bg-beige-50">
+    <div class="flex items-end justify-between gap-4 border-b-4 border-black bg-accent px-5 lg:px-8">
       <h2
         bind:this={heading}
         tabindex="-1"
@@ -76,13 +76,13 @@
           <button
             onclick={() => choose(index)}
             aria-disabled={isSolved || isChosen}
-            class="w-full text-left border-2 border-black px-4 py-3 transition-colors whitespace-pre-line {isChosen
+            class="w-full text-left px-4 py-3 whitespace-pre-line {isChosen
               ? option.correct
-                ? 'bg-[#B4F8A0]'
-                : 'bg-[#ffb8c4] shake'
+                ? 'border-2 border-black bg-success'
+                : 'border-2 border-black bg-error shake'
               : isSolved
-                ? 'opacity-50 cursor-default'
-                : 'bg-white shadow-[4px_4px_0_black] hover:bg-[#FFF3CC] active:shadow-none active:translate-x-1 active:translate-y-1'}">
+                ? 'border-2 border-black opacity-50 cursor-default'
+                : 'neo-control bg-white hover:bg-highlight'}">
             {option.text}
           </button>
           {#if isChosen}
@@ -98,9 +98,9 @@
 
   <div class="flex justify-end">
     {#if done}
-      <button class="neo-button bg-beige-300" onclick={restart}>Play again</button>
+      <button class="neo-button bg-beige-50" onclick={restart}>Play again</button>
     {:else}
-      <button class="neo-button bg-[#FFC524]" disabled={!isSolved} onclick={next}>
+      <button class="neo-button bg-primary" disabled={!isSolved} onclick={next}>
         {current < config.questions.length - 1 ? "Next question" : "Finish"}
       </button>
     {/if}

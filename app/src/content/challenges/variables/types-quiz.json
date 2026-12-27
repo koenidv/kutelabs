@@ -34,15 +34,15 @@
           {
             "text": "Text",
             "correct": true,
-            "explanation": "Right. Words and letters are text, so toast fits a text variable."
+            "explanation": "Words and letters are text, so toast fits a text variable."
           },
           {
             "text": "Number",
-            "explanation": "Not quite. A number holds amounts like 4, not words."
+            "explanation": "A number holds amounts like 4, not words."
           },
           {
             "text": "True or false",
-            "explanation": "Not quite. True or false only answers yes or no questions."
+            "explanation": "True or false only answers yes or no questions."
           }
         ]
       },
@@ -52,15 +52,15 @@
           {
             "text": "Number",
             "correct": true,
-            "explanation": "Right. A whole number like 7 fits a number variable."
+            "explanation": "A whole number like 7 fits a number variable."
           },
           {
             "text": "Text",
-            "explanation": "Not quite. Text is for words. A number you want to count with is a number."
+            "explanation": "Text is for words. A number you want to count with is a number."
           },
           {
             "text": "True or false",
-            "explanation": "Not quite. True or false cannot say how many there are."
+            "explanation": "True or false cannot say how many there are."
           }
         ]
       },
@@ -70,15 +70,15 @@
           {
             "text": "True or false",
             "correct": true,
-            "explanation": "Right. A yes or no answer is true or false."
+            "explanation": "A yes or no answer is true or false."
           },
           {
             "text": "Number",
-            "explanation": "Not quite. The answer is yes or no, not an amount."
+            "explanation": "The answer is yes or no, not an amount."
           },
           {
             "text": "Text",
-            "explanation": "Not quite. You could write yes as text, but true or false is made for this."
+            "explanation": "You could write yes as text, but true or false is made for this."
           }
         ]
       }

@@ -15,7 +15,7 @@
   "goal": "Print Come in if word is kiwi, otherwise print Go away.",
   "hints": [
     "Put the if/else block into main. Click the symbol on the comparison block to change it to ==.",
-    "Put the word variable on the left of the comparison and a text block with kiwi on the right.",
+    "Connect the word variable at the top of the comparison and a text block with kiwi below it.",
     "If word == kiwi: print Come in. Else: print Go away. Remember: = is not the same as ==."
   ],
   "environment": {

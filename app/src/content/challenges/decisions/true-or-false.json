@@ -8,14 +8,14 @@
     "color": "#c8e6a0",
     "character": "scale",
     "dialog": {
-      "static": "Sometimes I want to know something about the pond, like: are there more than 5 frogs tonight?\n\nA **comparison** block asks a question like that. It looks at two things and answers either **true** or **false**. Try the **>** block, which means _is bigger than_. There is also **<**, _is smaller than_.\n\nPut a **print** block into **main**. Then take a comparison block from the drawer, check that it says **>**, hook up **frogs** on the left, type **5** on the right, and put it into the print block."
+      "static": "Sometimes I want to know something about the pond, like: are there more than 5 frogs tonight?\n\nA **comparison** block asks a question like that. It looks at two things and answers either **true** or **false**. Try the **>** block, which means _is bigger than_. There is also **<**, _is smaller than_.\n\nPut a **print** block into **main**. Then take a comparison block from the drawer, check that it says **>**, connect **frogs** at the top and **5** below it, and put it into the print block."
     },
     "confetti": true
   },
   "goal": "Print whether frogs is bigger than 5.",
   "hints": [
     "Start with the print block inside main. The comparison block fits into its hole.",
-    "On the left of the comparison goes the frogs variable, on the right goes a number block with 5.",
+    "The frogs variable goes to the top of the comparison, a number block with 5 goes below it.",
     "The block should read: frogs > 5. Try different numbers of frogs and see how the answer changes."
   ],
   "environment": {

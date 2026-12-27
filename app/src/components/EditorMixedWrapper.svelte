@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Icon, { loadIcons } from "@iconify/svelte"
   import "@kutelabs/editor-mixed"
   import type { EditorMixed, ProgramChange } from "@kutelabs/editor-mixed"
   import { onMount } from "svelte"
   import type { MixedContentEditorConfiguration } from "../schema/challenge"
   import { clearSavedBlocks, readSavedBlocks, saveBlocks } from "../state/savedBlocks"
-  import { editorLoadingState, editorRef } from "../state/state"
+  import { editorRef } from "../state/state"
+  import EditorLoading from "./EditorLoading.svelte"
 
   const {
     data,
@@ -36,14 +36,7 @@
     })
     return () => ref.removeEventListener("program-change", onChange)
   })
-
-  loadIcons(["svg-spinners:ring-resize"])
 </script>
 
 <editor-mixed {data} {minimal} useDefaultConfig bind:this={ref}></editor-mixed>
-{#if $editorLoadingState}
-  <div
-    class="absolute top-0 left-0 w-full h-full flex items-center justify-center bg-beige-100 bg-opacity-50 backdrop-blur-[2px]">
-    <Icon class="test-pending size-10" icon="svg-spinners:ring-resize" />
-  </div>
-{/if}
+<EditorLoading />

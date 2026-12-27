@@ -43,8 +43,16 @@ export type ProgramChange = {
   initial: boolean
 }
 
+/** Below this width there's only space for one stack of blocks next to the drawer */
+const NARROW_WIDTH = 500
+
 @customElement("editor-mixed")
 export class EditorMixed extends LitElement {
+  static {
+    // blocks can only be measured and arranged after they were rendered once
+    this.disableWarning?.("change-in-update")
+  }
+
   //#region Properties
   workspaceRef = createRef<SVGSVGElement>()
   dragWorkspaceRef = createRef<SVGSVGElement>()
@@ -116,6 +124,9 @@ export class EditorMixed extends LitElement {
   //#region Rendering
 
   static styles = css`
+    :host {
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
     #editor-container {
       height: 100%;
       width: 100%;
@@ -186,7 +197,7 @@ export class EditorMixed extends LitElement {
             style="position: absolute; top: 0; left: 0; pointer-events: all;"
             aria-label="Block workspace"
             aria-describedby="sr-workspace-helper"
-            role="tree">
+            role="group">
             ${this.extrasRenderer.renderBackground()} ${this.blockRenderer.render()}
           </svg>
           <p></p>
@@ -349,6 +360,7 @@ export class EditorMixed extends LitElement {
    */
   private applyState(state: EditorState, reason: "initial" | "history" | "change") {
     this.loading = reason
+    this.needsArrangement = reason != "history"
     this.dragHelper?.cancelDrag()
     this.widgetRenderer?.removeWidget?.()
     this.blockRegistry.clear()
@@ -370,8 +382,18 @@ export class EditorMixed extends LitElement {
     this.snapshotTimer = setTimeout(() => this.takeSnapshot(), 60)
   }
 
+  /** Places the blocks of a new program next to or below each other, depending on the space */
+  private arrange() {
+    if (!this.needsArrangement || !this.layouter) return
+    this.needsArrangement = false
+    const width = this.getBoundingClientRect().width
+    if (this.layouter.separateStacks(width > 0 && width < NARROW_WIDTH)) this.requestUpdate()
+  }
+  private needsArrangement = false
+
   private takeSnapshot() {
     if (this.dragHelper?.isDragging) return // will be called again after the block was dropped
+    this.arrange()
     const state = this.serialize()
     const { loading } = this
     this.loading = null
@@ -519,14 +541,14 @@ export class EditorMixed extends LitElement {
     const height = Math.max(...areas.map(it => it.bottom)) - top
 
     const drawerWidth = this.drawerRenderer?.width ?? 0
-    const isSmall = bounds.width < 500
-    const margin = { x: isSmall ? 16 : 32, y: this.minimal ? 16 : 64 }
+    const isSmall = bounds.width < NARROW_WIDTH
+    const margin = { x: isSmall ? 12 : 32, y: this.minimal ? 16 : 64 }
     const space = {
       x: bounds.width - drawerWidth - margin.x * 2,
       y: bounds.height - margin.y * 2,
     }
     // blocks should stay readable, even if that means some of them are not visible
-    const scale = Math.min(space.x / width, space.y / height).coerceIn(this.minimal ? 0.4 : isSmall ? 0.5 : 0.6, 1.1)
+    const scale = Math.min(space.x / width, space.y / height).coerceIn(this.minimal ? 0.4 : isSmall ? 0.45 : 0.6, 1.1)
     const start = {
       // programs grow to the right and to the bottom while they are edited
       x: drawerWidth + margin.x + (this.minimal ? Math.max(0, (space.x - width * scale) / 2) : 0),

@@ -29,7 +29,7 @@
 
 {#if isDone}
   <p role="status">All set! You can sign in with your new password now.</p>
-  <a href="/learn" class="neo-button bg-[#FFC524]">Go to the lessons</a>
+  <a href="/learn" class="neo-button bg-primary">Go to the lessons</a>
 {:else}
   {#if token}
     <form class="flex flex-col gap-4 w-full max-w-sm" onsubmit={submit}>
@@ -43,11 +43,11 @@
           autocomplete="new-password"
           class="border-2 border-black bg-white px-3 py-2 text-base font-medium" />
       </label>
-      <button class="neo-button bg-[#FFC524]">Save password</button>
+      <button class="neo-button bg-primary">Save password</button>
     </form>
   {/if}
   {#if error}
-    <p role="alert" class="border-2 border-black bg-[#ffb8c4] p-3 text-sm">{error}</p>
-    <a href="/learn" class="underline underline-offset-4">Go to the lessons</a>
+    <p role="alert" class="neo-note bg-error text-sm">{error}</p>
+    <a href="/learn" class="neo-link">Go to the lessons</a>
   {/if}
 {/if}

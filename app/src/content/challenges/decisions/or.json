@@ -8,7 +8,7 @@
     "color": "#c7ceea",
     "character": "toolbox",
     "dialog": {
-      "static": "I take a blanket along when it is cold. I also take it when it is windy, even on a warm day.\n\nThe **or** block is different from **and**: it says _yes_ when **at least one** of its two questions is _yes_. Both can be _yes_ too.\n\nThe cold question is ready on the right. **windy** is a true or false input. Build an **if** with an **or** block, and print **Blanket** when it is colder than 10 or windy."
+      "static": "I take a blanket along when it is cold. I also take it when it is windy, even on a warm day.\n\nThe **or** block is different from **and**: it says _yes_ when **at least one** of its two questions is _yes_. Both can be _yes_ too.\n\nThe cold question is already built for you. **windy** is a true or false input. Build an **if** with an **or** block, and print **Blanket** when it is colder than 10 or windy."
     },
     "confetti": true
   },

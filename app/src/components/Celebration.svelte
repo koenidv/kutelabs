@@ -29,20 +29,20 @@
     <div
       role="status"
       transition:fly={{ y: reducedMotion ? 0 : 160, duration: reducedMotion ? 0 : 260 }}
-      class="celebration pointer-events-auto relative flex items-end w-full max-w-2xl border-4 border-black bg-[#B4F8A0] shadow-[8px_8px_0_black]">
+      class="celebration pointer-events-auto relative flex items-end w-full max-w-2xl neo-panel bg-success">
       <img src={image} alt="" class="w-28 lg:w-44 -mt-10 flex-none" />
       <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 grow self-center p-4 lg:pr-6">
         <div>
           <p class="font-poppins font-black text-xl lg:text-2xl">{praise}</p>
           <button
-            class="text-sm underline underline-offset-4 hover:no-underline"
+            class="neo-link text-sm"
             onclick={() => celebrating.set(false)}>Keep playing here</button>
         </div>
         <a
           bind:this={nextLink}
           href={nextUrl ?? "/learn"}
-          class="neo-button bg-[#FFC524] text-center"
+          class="neo-button bg-primary text-center"
           data-astro-prefetch>
           {nextUrl ? "Next" : "All lessons"}
           {#if nextTitle}<span class="block text-xs font-medium">{nextTitle}</span>{/if}

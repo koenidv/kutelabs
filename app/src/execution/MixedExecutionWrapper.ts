@@ -89,7 +89,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(JsCompiler, callbacks)
     if (!compiled) {
-      displayMessage("Please add your code to a function block", "info", { single: true })
+      displayMessage("Put your blocks into the main block first.", "info", { single: true })
       return
     }
 
@@ -107,7 +107,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
           return
         }
       }
-      displayMessage("Please make sure your blocks are correct", "error", { single: true })
+      displayMessage("These blocks don't fit together yet. Please have another look.", "error", { single: true })
       return
     }
     this.lastRunCode = compiled.code
@@ -138,10 +138,9 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     const callbacks = this.getCallbacks(editor)
     const compiled = editor.compile(KtCompiler, callbacks)
     if (!compiled) {
-      displayMessage("Please add your code to a function block", "info", { single: true })
+      displayMessage("Put your blocks into the main block first.", "info", { single: true })
       return
     }
-    displayMessage("Processing", "info", { duration: -1, single: true })
     const run = this.beginRun()
     this.running.set(true)
     editorLoadingState.set(true)
@@ -174,9 +173,9 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
         clearMessages()
         const message = String(err?.message ?? err)
         if (message.includes("Unauthorized")) {
-          displayMessage("Please sign in", "error", { single: true })
+          displayMessage("Real Kotlin needs an account. Please sign in first.", "error", { single: true })
         } else {
-          displayMessage("Transpilation currently unavailable", "error", { single: true })
+          displayMessage("Boozle can't reach the Kotlin server right now. Please try again in a moment.", "error", { single: true })
         }
         console.error("Transpilation: Fetch failed", err)
       })
@@ -199,7 +198,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
   }
 
   protected onRunStopped() {
-    clearMessages() // e.g. "Processing"
+    clearMessages()
     this.editorRef.get()?.onExecutionFinished()
   }
 
@@ -207,11 +206,11 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     this.running.set(false)
     this.runFailed.set(true)
     if (type == ErrorType.Timeout) {
-      displayMessage("Timeout. Did you create an infinite loop?", "error", { single: true })
+      displayMessage("This is taking very long. Could there be a loop that never ends?", "error", { single: true })
     } else if (message.includes("SyntaxError")) {
-      displayMessage("Please make sure your blocks are correct", "error", { single: true })
+      displayMessage("These blocks don't fit together yet. Please have another look.", "error", { single: true })
     } else {
-      displayMessage("An error occured", "info", { single: true })
+      displayMessage("Something went wrong. Please try again.", "error", { single: true })
     }
   }
 
@@ -226,7 +225,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
         : undefined
     if (!causingBlockId) {
       addLog([err.message], "error")
-      displayMessage(err.message || "An error occurred", "error", { single: true })
+      displayMessage(err.message || "Something went wrong. Please try again.", "error", { single: true })
       return
     }
     this.onBlockError([causingBlockId], err.message)
@@ -256,7 +255,7 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
       this.onBlockError(causingBlockIds, this.constructErrorDisplayMessage(transpiled, lines))
     } catch (e) {
       this.failRun()
-      displayMessage("Transpilation failed", "error", { single: true })
+      displayMessage("Kotlin couldn't read this program. Please have another look at your code.", "error", { single: true })
       console.error(e, transpiled)
     }
   }
@@ -277,13 +276,13 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
     transpiled: ResultDtoInterface,
     lines: number[] | null
   ): string {
-    if (!lines || lines.length == 0) return "Something's wrong with your code."
+    if (!lines || lines.length == 0) return "Something in your code isn't right yet."
     if (lines.length > 1) return `Please check the highlighted blocks.`
     if (transpiled.message && transpiled.message.includes("error: ")) {
-      return `An error occurred: ${transpiled.message.split("error: ")[1]}. Please check the highlighted block.`
+      return `Kotlin says: ${transpiled.message.split("error: ")[1].trim()}. Please check the highlighted block.`
     }
     if (transpiled.message) {
-      return `An error occurred: ${transpiled.message}. Please check the highlighted block.`
+      return `Kotlin says: ${transpiled.message}. Please check the highlighted block.`
     }
     return "Please check the highlighted block."
   }

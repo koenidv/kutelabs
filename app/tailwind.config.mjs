@@ -7,6 +7,7 @@ export default {
 		extend: {
 			fontFamily: {
 				poppins: ["Poppins", ...defaultTheme.fontFamily.sans],
+				mono: ["ui-monospace", "SF Mono", "Menlo", "Consolas", "monospace"],
 				gummy: ["Sour Gummy", ...defaultTheme.fontFamily.sans],
 			},
 			colors: {
@@ -23,18 +24,23 @@ export default {
 					800: "#867c68",
 					900: "#363127"
 				},
-				"purp": {
-					400: "#AE78FE"
-				}
-			}
+				// what things mean, instead of how they look
+				primary: "#ffc524",
+				highlight: "#ffe9a8",
+				success: "#b4f8a0",
+				done: { DEFAULT: "#52ac74", dark: "#1c7a43" },
+				info: "#fff3cc",
+				error: { DEFAULT: "#ffb8c4", dark: "#c8102e" },
+				accent: { DEFAULT: "#d9c7ff", dark: "#7a37ff" },
+				code: { DEFAULT: "#0d1116", text: "#e6edf3", muted: "#9aa4b2", line: "#7d8590" },
+			},
+			// one depth for each size: panels, cards and buttons, small controls
+			boxShadow: {
+				panel: "8px 8px 0 black",
+				card: "5px 5px 0 black",
+				control: "3px 3px 0 black",
+			},
 		},
 	},
-	safelist: [
-		"elevated-0",
-		"elevated-1",
-		"elevated-2",
-		"elevated-3",
-		"elevated-4",
-	],
 	plugins: [],
 }

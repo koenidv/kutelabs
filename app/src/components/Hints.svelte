@@ -11,7 +11,7 @@
       {#each hints.slice(0, shown) as hint, index}
         <p
           transition:slide={{ duration: 150 }}
-          class="w-full border-2 border-black bg-[#FFF3CC] px-3 py-2 text-sm">
+          class="neo-note bg-info w-full text-sm">
           <b class="font-semibold">Hint {index + 1}</b>
           {hint}
         </p>
@@ -20,7 +20,7 @@
     {#if shown < hints.length}
       <button
         onclick={() => shown++}
-        class="text-sm font-semibold underline decoration-2 decoration-[#FFC524] underline-offset-4 hover:bg-[#FFC524] py-1">
+        class="neo-link text-sm font-semibold py-1">
         {shown === 0 ? "Stuck? Get a hint" : "Another hint"}
       </button>
     {/if}

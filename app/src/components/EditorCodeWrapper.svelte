@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Icon, { loadIcons } from "@iconify/svelte"
   import type { PrismEditor } from "prism-code-editor"
   import { onMount } from "svelte"
   import { fade } from "svelte/transition"
   import type { CodeEditorConfiguration } from "../schema/challenge"
-  import { editorLoadingState, editorRef } from "../state/state"
+  import { editorRef } from "../state/state"
+  import EditorLoading from "./EditorLoading.svelte"
 
   import { createEditor } from "prism-code-editor"
   import { defaultCommands, editHistory, setIgnoreTab } from "prism-code-editor/commands"
@@ -48,6 +48,7 @@
       highlightBracketPairs()
     )
     setIgnoreTab(false)
+    editor.textarea.setAttribute("aria-label", "Your Kotlin code")
 
     editor.addListener("update", () => {
       clearHighlight()
@@ -199,24 +200,15 @@
     clearHighlight: clearHighlight,
     reset: reset,
   })
-
-  loadIcons(["svg-spinners:ring-resize"])
 </script>
 
 <div id="editor-code" bind:this={editor as any} transition:fade={{ duration: 60 }}></div>
-{#if $editorLoadingState}
-  <div
-    transition:fade={{ duration: 150 }}
-    class="absolute top-0 left-0 w-full h-full flex items-center justify-center border-beige-600 border-4 bg-beige-800 text-white bg-opacity-50 backdrop-blur-[2px]">
-    <Icon class="test-pending size-10" icon="svg-spinners:ring-resize" />
-  </div>
-{/if}
+<EditorLoading />
 
 <style lang="scss">
   #editor-code :global {
     height: 100%;
     width: 100%;
-    border: 1px solid theme("colors.beige.600");
     .prism-code-editor {
       height: 100%;
       width: 100%;

@@ -27,12 +27,13 @@ import type { BlockRegistry } from "../../registries/BlockRegistry"
 import type { AnyRegisteredBlock, RegisteredBlock } from "../../registries/RegisteredBlock"
 import { RectBuilder } from "../../svg/RectBuilder"
 import { adjustHex } from "../../util/ColorUtils"
+import { typeFieldWidth } from "../Layouters/textWidth"
 import type { BaseLayouter } from "../Layouters/BaseLayouter"
 import { type SizeProps } from "../SizeProps"
 import type { BaseWidgetRenderer } from "../WidgetRenderers/BaseWidgetRenderer"
 import type { BaseBlockInputRenderer } from "./BaseBlockInputRenderer"
 import { BaseBlockRenderer } from "./BaseBlockRenderer"
-import { BlockMarking, type InternalBlockRenderProps, type SvgResult } from "./BlockRendererTypes"
+import { BlockMarking, type SvgResult } from "./BlockRendererTypes"
 import { BlockInputIcon } from "./InputIcon"
 import { NeoBlockInputRenderer } from "./NeoBlockInputRenderer"
 
@@ -89,8 +90,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected renderContainer(
-    { block, size, globalPosition, marking }: AnyRegisteredBlock,
-    _props: InternalBlockRenderProps
+    { block, size, globalPosition, marking }: AnyRegisteredBlock
   ): SvgResult {
     return guard(
       [
@@ -278,14 +278,13 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected renderDefaultContent({ block, size }: AnyRegisteredBlock): SvgResult {
-    return svg`<text x=${size.fullWidth / 2} y=${size.fullHeight / 2} fill="white" alignment-baseline="middle" text-anchor="middle" font-family="monospace">
+    return svg`<text x=${size.fullWidth / 2} y=${size.fullHeight / 2} fill="white" alignment-baseline="middle" text-anchor="middle" style="font-family: var(--mono)">
       ${block.data && "name" in block.data ? block.data.name : block.type}
     </text>`
   }
 
   protected override renderContentComment(
-    registered: RegisteredBlock<BlockType.Comment, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Comment, any>
   ): SvgResult {
     const { block, size } = registered
     return svg`
@@ -296,7 +295,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         font-size=${block.data.fontSize ?? 12}
         alignment-baseline="middle" 
         text-anchor="middle" 
-        font-family="monospace"
+        style="font-family: var(--mono)"
         font-weight="400"
         transform="rotate(${block.data.rotation ?? 0}, ${size.fullWidth / 2}, ${size.fullHeight / 2})"
       >${block.data.value}</text>
@@ -304,8 +303,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentFunction(
-    registered: RegisteredBlock<BlockType.Function, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Function, any>
   ): SvgResult {
     const { block, size } = registered
 
@@ -321,8 +319,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
               !block.isInDrawer && (block.data.nameEditable ?? true),
               block.isInDrawer ? "" : block.data.name,
               (name: string) => block.updateData(cur => ({ ...cur, name })),
-              "name",
-              props
+              "name"
             )
       }
       ${this.renderReturns(registered)}
@@ -332,6 +329,8 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     let accY = size.heads[0]
     const areParamsEditable = block.data.paramsEditable ?? !block.data.isMain
 
+    const typeWidth = Math.max(0, ...block.data.params.map(it => typeFieldWidth(it.type)))
+
     block.data.params.map((param, index) => {
       if (!areParamsEditable) {
         const height = size.heads[index + 1] ?? 6
@@ -340,22 +339,21 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             x="24"
             y=${accY + (height - 6) / 2}
             fill="white"
-            font-family="monospace"
-            font-size="14"
+            style="font-family: var(--mono)"
             alignment-baseline="middle"
-          >${param.name}<tspan opacity="0.75" alignment-baseline="middle">: ${kotlinType(param.type)}</tspan></text>
+          >${param.name}<tspan opacity="0.85" alignment-baseline="middle">: ${kotlinType(param.type)}</tspan></text>
         `)
         accY += height
         return
       }
+      const fieldHeight = (size.heads[index + 1] ?? 6) - 6
+      const removeX = size.fullWidth - 6 - fieldHeight
+      const typeX = removeX - 4 - typeWidth
       params.push(
         this.inputRenderer.inputString(
           registered,
           new Coordinates(6, accY),
-          new Coordinates(
-            (size.fullWidth - 8 - size.heads[index + 1]) / 2 - 3,
-            (size.heads[index + 1] ?? 6) - 6
-          ),
+          new Coordinates(typeX - 10, fieldHeight),
           !block.isInDrawer,
           param.name,
           (name: string) => {
@@ -364,18 +362,14 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
               params: cur.params.map((p, i) => (i == index ? { ...p, name } : p)),
             }))
           },
-          "param",
-          props
+          "param"
         )
       )
       params.push(
         this.inputRenderer.inputSelector(
           registered,
-          new Coordinates(6 + (size.fullWidth - 8 - size.heads[index + 1]) / 2 + 1, accY),
-          new Coordinates(
-            (size.fullWidth - 8 - size.heads[index + 1]) / 2 - 3,
-            (size.heads[index + 1] ?? 6) - 6
-          ),
+          new Coordinates(typeX, accY),
+          new Coordinates(typeWidth, fieldHeight),
           new Coordinates(200, 264),
           !block.isInDrawer,
           SelectableDataTypes.map(id => ({ id, display: DataTypeNames[id] })),
@@ -384,15 +378,14 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             block.updateData(cur => ({
               ...cur,
               params: cur.params.map((p, i) => (i == index ? { ...p, type: id as DataType } : p)),
-            })),
-          props
+            }))
         )
       )
       params.push(
         this.inputRenderer.inputButton(
           registered,
-          new Coordinates(12 + (size.fullWidth - 15 - size.heads[index + 1]) + 3, accY),
-          new Coordinates((size.heads[index + 1] ?? 6) - 6, (size.heads[index + 1] ?? 6) - 6),
+          new Coordinates(removeX, accY),
+          new Coordinates(fieldHeight, fieldHeight),
           !block.isInDrawer,
           { label: `Remove parameter ${param.name}` },
           () => {
@@ -402,8 +395,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             }))
             this.requestUpdate()
           },
-          BlockInputIcon.Remove,
-          props
+          BlockInputIcon.Remove
         )
       )
       accY += size.heads[index + 1]
@@ -424,8 +416,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             }))
             this.requestUpdate()
           },
-          BlockInputIcon.Add,
-          props
+          BlockInputIcon.Add
         )
       )
     }
@@ -446,8 +437,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentFunctionInvocation(
-    registered: RegisteredBlock<BlockType.FunctionInvoke, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.FunctionInvoke, any>
   ): SvgResult {
     const { block, size } = registered
     const params = block.data.functionHelper?.deref()?.getParams(block.data.name) ?? []
@@ -463,8 +453,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentConditional(
-    registered: RegisteredBlock<BlockType.Conditional, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Conditional, any>
   ): SvgResult {
     const { block, size } = registered
     return [
@@ -482,8 +471,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentLoop(
-    registered: RegisteredBlock<BlockType.Loop, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Loop, any>
   ): SvgResult {
     const { size } = registered
     return svg`
@@ -496,8 +484,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentVariableInit(
-    registered: RegisteredBlock<BlockType.VarInit, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.VarInit, any>
   ): SvgResult {
     const { block, size } = registered
     if (block.data.type === DataType.Dynamic) {
@@ -511,42 +498,40 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
           block.data.nameEditable ?? true,
           block.isInDrawer ? "" : block.data.name,
           (name: string) => block.updateData(cur => ({ ...cur, name })),
-          "name",
-          props
+          "name"
         )}
         <text x=${size.fullWidth - 16} y=${size.fullHeight / 2} text-anchor="middle" alignment-baseline="middle">=</text>
       `
     }
+    const typeWidth = typeFieldWidth(block.data.type)
+    const typeX = size.fullWidth - 8 - typeWidth
     return svg`
           <text x=${-size.fullHeight / 2} y="5" transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">create</text>
           ${this.inputRenderer.inputString(
             registered,
             new Coordinates(24, 6),
-            new Coordinates((size.fullWidth - 52) / 2, size.fullHeight - 12),
+            new Coordinates(typeX - 44, size.fullHeight - 12),
             block.data.nameEditable ?? true,
             block.isInDrawer ? "" : block.data.name,
             (name: string) => block.updateData(cur => ({ ...cur, name })),
-            "name",
-            props
+            "name"
           )}
-          <text x=${-size.fullHeight / 2} y=${(size.fullWidth - 52) / 2 + 26} transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">as</text>
+          <text x=${-size.fullHeight / 2} y=${typeX - 18} transform="rotate(270)" text-anchor="middle" alignment-baseline="hanging">as</text>
           ${this.inputRenderer.inputSelector(
             registered,
-            new Coordinates((size.fullWidth - 52) / 2 + 44, 6),
-            new Coordinates((size.fullWidth - 52) / 2, size.fullHeight - 12),
+            new Coordinates(typeX, 6),
+            new Coordinates(typeWidth, size.fullHeight - 12),
             new Coordinates(200, 264),
             block.data.typeEditable ?? true,
             SelectableDataTypes.map(id => ({ id, display: DataTypeNames[id] })),
             block.data.type,
-            (id: string) => block.updateData(cur => ({ ...cur, type: id })),
-            props
+            (id: string) => block.updateData(cur => ({ ...cur, type: id }))
           )}
         `
   }
 
   protected override renderContentVariableSet(
-    registered: RegisteredBlock<BlockType.VarSet, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.VarSet, any>
   ): SvgResult {
     const { block, size } = registered
     const [before, after] = block.data?.mode === "+=" ? ["change", "by"] : ["set", "to"]
@@ -557,8 +542,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentValue(
-    registered: RegisteredBlock<BlockType.Value, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Value, any>
   ): SvgResult {
     const { block, size } = registered
     if (block.data.type == DataType.Dynamic) {
@@ -568,10 +552,9 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         new Coordinates(6, 6),
         new Coordinates(size.fullWidth - 12, size.fullHeight - 12),
         !block.isInDrawer && (block.data.editable ?? true),
-        !block.isInDrawer || !block.data.editable ? block.data.value : "code()",
+        !block.isInDrawer || !block.data.editable ? block.data.value : "",
         (value: string) => block.updateData(cur => ({ ...cur, value })),
-        true,
-        props
+        true
       )
     } else if (block.data.type == DataType.Boolean) {
       return this.inputRenderer.inputBoolean(
@@ -580,8 +563,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         new Coordinates(size.fullWidth - 10, size.fullHeight - 10),
         !block.isInDrawer && (block.data.editable ?? true),
         Boolean(block.data.value),
-        (value: boolean) => block.updateData(cur => ({ ...cur, value })),
-        props
+        (value: boolean) => block.updateData(cur => ({ ...cur, value }))
       )
     } else if (block.data.type == DataType.Int || block.data.type == DataType.Float) {
       return this.inputRenderer.inputNumber(
@@ -592,8 +574,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         !block.isInDrawer || !block.data.editable ? block.data.value : null,
         (value: number) => block.updateData(cur => ({ ...cur, value })),
         block.data.type == DataType.Float,
-        (block.data.placeholder ?? block.data.type == DataType.Int) ? "number" : "decimal",
-        props
+        (block.data.placeholder ?? block.data.type == DataType.Int) ? "number" : "decimal"
       )
     } else if (isArrayType(block.data.type)) {
       return this.inputRenderer.inputArray(
@@ -603,8 +584,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         simpleTypeFromArrayType(block.data.type),
         !block.isInDrawer && (block.data.editable ?? true),
         block.data.value,
-        (value: any[]) => block.updateData(cur => ({ ...cur, value })),
-        props
+        (value: any[]) => block.updateData(cur => ({ ...cur, value }))
       )
     }
     return this.inputRenderer.inputString(
@@ -614,14 +594,12 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
       !block.isInDrawer && (block.data.editable ?? true),
       !block.isInDrawer || !block.data.editable ? block.data.value : null,
       (value: string) => block.updateData(cur => ({ ...cur, value })),
-      block.data.placeholder ?? "text",
-      props
+      block.data.placeholder ?? "text"
     )
   }
 
   protected override renderContentExpression(
-    registered: RegisteredBlock<BlockType.Expression, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Expression, any>
   ): SvgResult {
     const { block } = registered
     if (registered.block.data.editable) {
@@ -639,10 +617,9 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         new Coordinates(6, 6),
         new Coordinates(registered.size.fullWidth - 12, registered.size.fullHeight - 12),
         block.data.editable !== false,
-        block.isInDrawer ? "code()" : value,
+        block.isInDrawer ? "" : value,
         onChange,
-        false,
-        props
+        false
       )
     } else {
       const { kind, labels } = DefinedExpressionData[block.data.expression]
@@ -668,8 +645,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentRepeat(
-    registered: RegisteredBlock<BlockType.Repeat, any>,
-    _props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.Repeat, any>
   ): SvgResult {
     const { size } = registered
     return svg`
@@ -679,28 +655,25 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentForRange(
-    registered: RegisteredBlock<BlockType.ForRange, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.ForRange, any>
   ): SvgResult {
     const { size } = registered
     return [
-      this.renderLoopVariable(registered, "count", "from", props),
+      this.renderLoopVariable(registered, "count", "from"),
       svg`<text x=${size.fullWidth - 14} y=${size.heads[0] + 24} fill="black" text-anchor="end" alignment-baseline="middle">to</text>`,
     ]
   }
 
   protected override renderContentForEach(
-    registered: RegisteredBlock<BlockType.ForEach, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.ForEach, any>
   ): SvgResult {
-    return this.renderLoopVariable(registered, "for each", "in", props)
+    return this.renderLoopVariable(registered, "for each", "in")
   }
 
   private renderLoopVariable(
     registered: AnyRegisteredBlock,
     before: string,
-    after: string,
-    props: InternalBlockRenderProps
+    after: string
   ): TemplateResult<2> {
     const { block, size } = registered as RegisteredBlock<BlockType.ForRange, any>
     const start = 32 + before.length * 8.5
@@ -713,8 +686,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         !block.isInDrawer && (block.data.nameEditable ?? true),
         block.data.name,
         (name: string) => block.updateData(cur => ({ ...cur, name })),
-        "name",
-        props
+        "name"
       )}
       <text x=${size.fullWidth - 14} y="24" fill="black" text-anchor="end" alignment-baseline="middle">${after}</text>
     `
@@ -729,8 +701,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
   }
 
   protected override renderContentLogicJunction(
-    registered: RegisteredBlock<BlockType.LogicJunction, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.LogicJunction, any>
   ): SvgResult {
     const { size, block } = registered
     return svg`
@@ -745,15 +716,13 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
           { id: LogicJunctionMode.Or, display: "or", description: "at least one" },
         ],
         block.data.mode,
-        (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicJunctionMode })),
-        props
+        (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicJunctionMode }))
       )}
     `
   }
 
   protected override renderContentLogicComparison(
-    registered: RegisteredBlock<BlockType.LogicComparison, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.LogicComparison, any>
   ): SvgResult {
     const { size, block } = registered
     return svg`
@@ -765,15 +734,13 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         block.data.editable ?? true,
         operatorOptions(LogicComparisonOperator),
         block.data.mode,
-        (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicComparisonOperator })),
-        props
+        (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicComparisonOperator }))
       )}
     `
   }
 
   protected override renderContentMathOperation(
-    registered: RegisteredBlock<BlockType.MathOperation, any>,
-    props: InternalBlockRenderProps
+    registered: RegisteredBlock<BlockType.MathOperation, any>
   ): SvgResult {
     const { size, block } = registered
     return svg`
@@ -785,8 +752,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         block.data.editable ?? true,
         operatorOptions(MathOperation),
         block.data.mode,
-        (id: string) => block.updateData(cur => ({ ...cur, mode: id as MathOperation })),
-        props
+        (id: string) => block.updateData(cur => ({ ...cur, mode: id as MathOperation }))
       )}
     `
   }

@@ -124,6 +124,7 @@ export class RectBuilder {
 
   /**
    * Generate the SVG path string for the rectangle and its features.
+   * Features that aren't on an edge, like connectors within a block, are not part of the outline.
    */
   generatePath(): string {
     const path: string[] = []
@@ -136,8 +137,6 @@ export class RectBuilder {
       this.drawRect(path, position, { x: width, y: height }, radius)
     )
 
-    if (this.features.length > 0)
-      console.warn("RectBuilder: not all features were placed", this.features)
     return path.join(" ")
   }
 

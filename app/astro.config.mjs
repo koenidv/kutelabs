@@ -4,7 +4,6 @@ import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
 import sentry from "@sentry/astro";
 import compress from "astro-compress";
-import icon from "astro-icon";
 import { defineConfig, envField } from "astro/config";
 import markdownIntegration from '@astropub/md'
 
@@ -21,7 +20,7 @@ export default defineConfig({
       project: "kutelabs-astro",
       authToken: process.env["SECRET_SENTRY_AUTH_TOKEN"],
     },
-  })] : []), tailwind(), icon(), svelte(), markdownIntegration(), compress()],
+  })] : []), tailwind(), svelte(), markdownIntegration(), compress()],
   output: "static",
   // builds and checks would otherwise break a running dev server, as they'd replace its files
   vite: { cacheDir: `node_modules/.vite-${process.argv[2] ?? "dev"}` },

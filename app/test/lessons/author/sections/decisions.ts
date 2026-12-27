@@ -27,11 +27,11 @@ const lessons: Lesson[] = [
     story:
       "Sometimes I want to know something about the pond, like: are there more than 5 frogs tonight?\n\n" +
       "A **comparison** block asks a question like that. It looks at two things and answers either **true** or **false**. Try the **>** block, which means _is bigger than_. There is also **<**, _is smaller than_.\n\n" +
-      "Put a **print** block into **main**. Then take a comparison block from the drawer, check that it says **>**, hook up **frogs** on the left, type **5** on the right, and put it into the print block.",
+      "Put a **print** block into **main**. Then take a comparison block from the drawer, check that it says **>**, connect **frogs** at the top and **5** below it, and put it into the print block.",
     goal: "Print whether frogs is bigger than 5.",
     hints: [
       "Start with the print block inside main. The comparison block fits into its hole.",
-      "On the left of the comparison goes the frogs variable, on the right goes a number block with 5.",
+      "The frogs variable goes to the top of the comparison, a number block with 5 goes below it.",
       "The block should read: frogs > 5. Try different numbers of frogs and see how the answer changes.",
     ],
     tests: [
@@ -185,7 +185,7 @@ const lessons: Lesson[] = [
     story:
       "Kit and I race snails. Pip is slow, but still gets a medal: gold, silver or bronze, depending on the **score**.\n\n" +
       "Three results need two questions. Ask the first one. If the answer is _no_, the **else** part asks the second question, using another **if/else** block put right inside it. Like a path that splits again.\n\n" +
-      "Build it: score above 80 prints **Gold**, score above 40 prints **Silver**, anything else prints **Bronze**. Both questions are ready on the right.",
+      "Build it: score above 80 prints **Gold**, score above 40 prints **Silver**, anything else prints **Bronze**. Both questions are already built for you.",
     goal: "Print Gold above 80, Silver above 40, otherwise Bronze.",
     hints: [
       "Put the first if/else (score > 80) into main. Its else part is where the second if/else goes.",
@@ -252,7 +252,7 @@ const lessons: Lesson[] = [
     goal: "Print Come in if word is kiwi, otherwise print Go away.",
     hints: [
       "Put the if/else block into main. Click the symbol on the comparison block to change it to ==.",
-      "Put the word variable on the left of the comparison and a text block with kiwi on the right.",
+      "Connect the word variable at the top of the comparison and a text block with kiwi below it.",
       "If word == kiwi: print Come in. Else: print Go away. Remember: = is not the same as ==.",
     ],
     tests: [
@@ -302,7 +302,7 @@ const lessons: Lesson[] = [
     // scene: Boozle at a little machine with two switches that both have to be flipped
     story:
       "Kit's party at the pond happens only on **Saturday** and only when the sun is out. If one of the two is missing, we stay home.\n\n" +
-      "The **and** block joins two questions. It says _yes_ only when **both** are _yes_. The sun question is a ready-made true or false input called **sunny**. The Saturday question is waiting on the right.\n\n" +
+      "The **and** block joins two questions. It says _yes_ only when **both** are _yes_. The sun question is a ready-made true or false input called **sunny**. The Saturday question is already built for you.\n\n" +
       "Build an **if** with an **and** block: when it is Saturday and sunny, print **Party**.",
     goal: "Print Party only when day is Saturday and it is sunny.",
     hints: [
@@ -366,7 +366,7 @@ const lessons: Lesson[] = [
     story:
       "I take a blanket along when it is cold. I also take it when it is windy, even on a warm day.\n\n" +
       "The **or** block is different from **and**: it says _yes_ when **at least one** of its two questions is _yes_. Both can be _yes_ too.\n\n" +
-      "The cold question is ready on the right. **windy** is a true or false input. Build an **if** with an **or** block, and print **Blanket** when it is colder than 10 or windy.",
+      "The cold question is already built for you. **windy** is a true or false input. Build an **if** with an **or** block, and print **Blanket** when it is colder than 10 or windy.",
     goal: "Print Blanket when temperature is below 10 or it is windy.",
     hints: [
       "Put an if block into main and an or block into its top slot.",

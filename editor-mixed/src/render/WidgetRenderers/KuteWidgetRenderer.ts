@@ -35,15 +35,14 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
       <style>
         #editor-widgets [role="list"] button {
           background-color: transparent;
-          font-family: monospace;
+          font-family: var(--mono);
           line-height: 1.5;
           border: none;
           text-align: start;
           padding: 0.5rem;
-          border-radius: 0.3rem;
         }
         #editor-widgets [role="list"] button.selected {
-          background-color: #be93fe;
+          background-color: #ffc524;
         }
         #editor-widgets [role="list"] button:hover {
           background-color: #ffe9a8;
@@ -114,7 +113,6 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
             border: none;
             background-color: transparent;
             padding: 0.25rem;
-            border-radius: 0.25rem;
             transition: background-color 100ms;
           }
           .edit-list-add {

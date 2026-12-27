@@ -1,7 +1,6 @@
 ---
 import { Markdown } from "@astropub/md"
 import { PUBLIC_TRANSPILE_REQUIRE_AUTH } from "astro:env/client"
-import { Icon } from "astro-icon/components"
 import { getCharacter } from "../../characters"
 import BottomPanel from "../../components/BottomPanel.svelte"
 import Celebration from "../../components/Celebration.svelte"
@@ -10,6 +9,7 @@ import EditorCode from "../../components/EditorCodeWrapper.svelte"
 import EditorMixed from "../../components/EditorMixedWrapper.svelte"
 import HelpDialog from "../../components/HelpDialog.astro"
 import Hints from "../../components/Hints.svelte"
+import LessonProgress from "../../components/LessonProgress.svelte"
 import LessonTabs from "../../components/LessonTabs.svelte"
 import NextChallengeButton from "../../components/NextChallengeButton.svelte"
 import Postcard from "../../components/Postcard.svelte"
@@ -17,6 +17,7 @@ import Quiz from "../../components/Quiz.svelte"
 import SignInGate from "../../components/auth/SignInGate.svelte"
 import Snackbar from "../../components/Snackbar.svelte"
 import Tests from "../../components/Tests.svelte"
+import SpinnerIcon from "../../icons/spinner-animated.svelte"
 import InnerLayout from "../../layouts/InnerLayout.astro"
 import { navigationStore } from "../../navigation/NavigationStore"
 import type { Challenge } from "../../schema/challenge"
@@ -37,7 +38,6 @@ const nextUrl = next ? `/learn/${next.id}` : undefined
 const nextTitle = next ? (next.data as Challenge).story.title : undefined
 
 const section = (await navigationStore.getSections()).find(it => it.lessons.some(l => l.id === id))!
-const position = section.lessons.findIndex(it => it.id === id) + 1
 const sectionTitle = (section.data as Section).title
 
 const character = getCharacter(story.character)
@@ -54,22 +54,13 @@ const celebration = getCharacter("celebrate")!.src
   navigateBackText="All lessons"
   compact={editor.type === "mixed" || editor.type === "code"}>
   <Fragment slot="header">
-    <div class="flex items-center gap-3" aria-label={`${sectionTitle}, lesson ${position} of ${section.lessons.length}`} role="img">
-      <span class="text-sm max-lg:hidden">{sectionTitle}</span>
-      <div class="flex gap-1">
-        {
-          section.lessons.map((_, index) => (
-            <div
-              class:list={[
-                "w-2.5 lg:w-4 h-3 border-2 border-black",
-                index < position - 1 ? "bg-[#52AC74]" : index === position - 1 ? "bg-[#FFC524]" : "bg-beige-50",
-              ]}
-            />
-          ))
-        }
-      </div>
-    </div>
-    {(editor.type === "mixed" || editor.type === "code") && <HelpDialog editorType={editor.type} />}
+    <LessonProgress
+      section={sectionTitle}
+      lessons={section.lessons.map(it => ({ id: it.id, title: (it.data as Challenge).story.title }))}
+      current={id}
+      client:load
+    />
+    {(editor.type === "mixed" || editor.type === "code") && <HelpDialog editorType={editor.type} hasDrawer={editor.type === "mixed" && !editor.hideDrawer} />}
   </Fragment>
 
   {needsAccount && <SignInGate image={getCharacter("stop")!.src} client:load />}
@@ -89,34 +80,34 @@ const celebration = getCharacter("celebrate")!.src
       </div>
     ) : (
       <div id="kutelabs" class="lesson" data-view="story">
-        <section class="lesson-story border-4 border-beige-200 bg-beige-50 flex flex-col" aria-label="Story">
-          <div class="grow overflow-y-auto p-5 flex flex-col gap-5">
+        <section class="lesson-story neo-panel bg-beige-50" aria-label="Story">
+          <div class:list={["h-full overflow-y-auto p-5 flex flex-col gap-5", character && "pb-0"]}>
             <div class="flex flex-col gap-3 markdown">
               <h1 class="font-poppins font-black text-2xl">{story.title}</h1>
               <Markdown of={story.dialog.static} />
             </div>
             {challenge.goal && (
-              <p class="border-2 border-black bg-[#d9c7ff] px-3 py-2">
+              <p class="neo-note bg-accent">
                 <b class="font-bold">Your goal:</b> {challenge.goal}
               </p>
             )}
             <Tests tests={challenge.tests} client:load />
             <Hints hints={challenge.hints ?? []} client:idle />
             <NextChallengeButton nextUrl={nextUrl} nextTitle={nextTitle} client:idle />
+            {character && (
+              <img
+                src={character.src}
+                alt={character.alt}
+                width="176"
+                height="176"
+                class="flex-none self-end mt-auto w-36 lg:w-44"
+              />
+            )}
           </div>
-          {character && (
-            <img
-              src={character.src}
-              alt={character.alt}
-              width="176"
-              height="176"
-              class="story-character flex-none self-end w-36 lg:w-44 mr-4"
-            />
-          )}
         </section>
 
         <div class="lesson-controls">
-          <div class="lg:hidden grow h-12"><LessonTabs client:load /></div>
+          <div class="lg:hidden grow flex"><LessonTabs client:load /></div>
           <Controls
             id={id}
             tests={challenge.tests}
@@ -127,10 +118,10 @@ const celebration = getCharacter("celebrate")!.src
           />
         </div>
 
-        <section class="lesson-editor flex flex-col border-4 border-black bg-white min-w-0" aria-label="Your program">
+        <section class="lesson-editor neo-panel flex flex-col bg-white min-w-0" aria-label="Your program">
           <div class="relative grow min-h-0 overflow-hidden">
             <div class="absolute inset-0 flex items-center justify-center bg-beige-100">
-              <Icon name="svg-spinners:ring-resize" />
+              <SpinnerIcon class="size-6" />
             </div>
             <div class="absolute inset-0">
               {editor.type === "mixed" ? (

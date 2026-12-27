@@ -5,9 +5,11 @@ import {
   expect,
   kotlin,
   lesson,
+  lessons,
   loadSolution,
   openLesson,
   run,
+  stacks,
   test,
 } from "./fixtures"
 
@@ -37,6 +39,43 @@ test("finishing a lesson is remembered and leads to the next one", async ({ page
   const card = page.locator(`[data-lesson="${hello}"]`)
   await expect(card.locator(".check")).toBeVisible()
   await expect(page.locator("#continue")).toContainText("Continue where you left off")
+})
+
+test("the header shows which lessons are really done", async ({ page }) => {
+  await openLesson(page, "first-steps/order-of-steps")
+  const lessons = page.getByRole("navigation").getByRole("link")
+  await expect(lessons).toHaveCount(4)
+  await expect(page.getByRole("link", { name: /, done$/ })).toHaveCount(0)
+  await loadSolution(page, "first-steps/order-of-steps")
+  await run(page).click()
+  await expect(page.getByRole("link", { name: /, done$/ })).toHaveCount(1)
+  await lessons.first().click()
+  await expect(page).toHaveURL(/what-happened/)
+})
+
+test("ready-made blocks never cover each other", async ({ page }) => {
+  for (const { id, data } of lessons) {
+    if (!(data.editor.initialBlocks?.length > 1)) continue
+    await openLesson(page, id)
+    await page.waitForTimeout(150)
+    const all = await stacks(page)
+    all.forEach((a, index) =>
+      all.slice(index + 1).forEach(b => {
+        const isApart = a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y
+        expect(isApart, `blocks of ${id}`).toBe(true)
+      })
+    )
+  }
+})
+
+test("only the section with the next lesson is open", async ({ page }) => {
+  await openLesson(page, hello)
+  await loadSolution(page, hello)
+  await run(page).click()
+  await expect(celebration(page)).toBeVisible()
+  await page.goto("/learn")
+  await expect(page.locator("details[open]")).toHaveCount(1)
+  await expect(page.locator("details[open]")).toContainText("First steps")
 })
 
 /** Builds the program like a person does */
@@ -130,10 +169,11 @@ test("the quiz can be solved after a wrong answer", async ({ page }) => {
 
 test("the postcard can be flipped by keyboard", async ({ page }) => {
   await page.goto("/learn/final/done")
-  await page
-    .getByRole("button", { name: /flip|postcard|turn/i })
-    .first()
-    .press("Enter")
+  const turn = page.getByRole("button", { name: "Turn the postcard over" })
+  await expect(async () => {
+    await turn.press("Enter", { timeout: 500 }) // might not be interactive yet
+    await expect(turn).toBeHidden({ timeout: 500 })
+  }).toPass()
   await expect(page.getByText("Boozle out!").first()).toBeVisible()
 })
 

@@ -7,7 +7,9 @@ import {
   type BlockSizeCount,
 } from "./BaseDrawerRenderer"
 import type { AnyBlock } from "../../blocks/Block"
+import type { BlockDataFunction, BlockDataVariableInit } from "../../blocks/configuration/BlockData"
 import { BlockType } from "../../blocks/configuration/BlockType"
+import type { DataType } from "../../blocks/configuration/DataType"
 
 export class NeoDrawerRenderer extends BaseDrawerRenderer {
   override maxWidth: number = Infinity // blocks keep their size, the drawer is scaled instead
@@ -17,17 +19,35 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
   /** Leaves enough space for the program on small screens */
   protected override scaleFor(contentWidth: number): number {
     const isSmall = typeof window !== "undefined" && window.innerWidth < 640
-    return Math.min(0.85, (isSmall ? 150 : 230) / contentWidth)
+    return Math.min(0.85, (isSmall ? 134 : 230) / contentWidth)
   }
 
   protected override orderBlocks(
     blocks: { block: AnyBlock; count: number }[]
   ): { block: AnyBlock; count: number }[] {
+    const types = Object.values(BlockType)
     return blocks.sort(
       (a, b) =>
-        Object.values(BlockType).indexOf(a.block.type) -
-        Object.values(BlockType).indexOf(b.block.type)
+        types.indexOf(a.block.type) - types.indexOf(b.block.type) ||
+        this.definedAt(a.block) - this.definedAt(b.block)
     )
+  }
+
+  /** Variables are listed in the order they're created in the program */
+  private definedAt({ type, data }: AnyBlock): number {
+    if (type != BlockType.Variable || !data || !("name" in data)) return 0
+    for (const { block, globalPosition } of this.blockRegistry._blocks.values()) {
+      if (block.isInDrawer || !block.data || !globalPosition) continue
+      if (block.type == BlockType.Function) {
+        const index = (block.data as BlockDataFunction).params.findIndex(it => it.name == data.name)
+        if (index >= 0) return globalPosition.y + index / 100
+      } else if (
+        [BlockType.VarInit, BlockType.ForRange, BlockType.ForEach].includes(block.type) &&
+        (block.data as BlockDataVariableInit<DataType>).name == data.name
+      )
+        return globalPosition.y
+    }
+    return 0
   }
 
   calculatePositions(blockSizes: BlockSizeCount[]): {
@@ -78,9 +98,9 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
       <rect x="0" y="0" width="1000" height="6000" fill="url(#studs)" opacity="0.5" />
 
       ${blocks.map(
-        (it, index) => svg`
+        it => svg`
           <g transform="translate(${it.position.x}, ${it.position.y})">
-            ${renderBlock(it.block, Coordinates.zero, { tabindex: index, level: 0 })}
+            ${renderBlock(it.block, Coordinates.zero)}
           </g>
         `
       )}
@@ -135,8 +155,21 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
           background-color: #fdfcf8;
           box-shadow: 3px 3px 0 black;
           cursor: pointer;
+          transition:
+            transform 80ms,
+            box-shadow 80ms;
+        }
+        .expand-collapse:active {
+          transform: translate(3px, 3px);
+          box-shadow: none;
+        }
+        .expand-collapse:focus-visible {
+          outline: 3px solid #7a37ff;
+          outline-offset: 2px;
         }
         .expand-collapse:hover {
+          transform: translate(1px, 1px);
+          box-shadow: 2px 2px 0 black;
           background-color: #ffe9a8;
         }
       </style>

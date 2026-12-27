@@ -104,11 +104,22 @@ export class KotlinWriter {
     const params = block.data.params
       .map(it => `${it.name || KOTLIN_HOLE}: ${kotlinType(it.type, this.mutableLists)}`)
       .join(", ")
-    const returnType = returnedBlock(block) ? `: ${kotlinReturnType(block, this.mutableLists)}` : ""
-    this.add(block, 0, `fun ${block.data.name}(${params})${returnType} {`)
+    this.add(
+      block,
+      0,
+      `fun ${block.data.name || KOTLIN_HOLE}(${params})${this.returnType(block)} {`
+    )
     this.writeStatements(block.inners[0] ?? null, 1)
     if (block.output) this.add(block.output, 1, `return ${this.expression(block.output)}`)
     this.add(block, 0, "}")
+  }
+
+  private returnType(block: Block<BlockType.Function>): string {
+    const returned = returnedBlock(block)
+    if (!returned) return ""
+    // e.g. the result of a function that isn't finished
+    if (DefaultConnectors.getValueOrVariableType(returned) == null) return `: ${KOTLIN_HOLE}`
+    return `: ${kotlinReturnType(block, this.mutableLists)}`
   }
 
   private writeStatements(first: AnyBlock | null, depth: number) {

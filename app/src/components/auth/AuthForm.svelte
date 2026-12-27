@@ -93,7 +93,7 @@
   {/if}
 
   {#if mailSent}
-    <p role="status" class="border-2 border-black bg-[#B4F8A0] p-3">
+    <p role="status" class="neo-note bg-success">
       If there is an account for {email}, a link is on its way. Have a look at your mails!
     </p>
   {:else}
@@ -119,17 +119,17 @@
             autocomplete={mode === "signUp" ? "new-password" : "current-password"} />
         </label>
       {/if}
-      {#if error}<p role="alert" class="border-2 border-black bg-[#ffb8c4] p-3 text-sm">{error}</p>{/if}
-      <button class="neo-button bg-[#FFC524] mt-1" disabled={busy}>
+      {#if error}<p role="alert" class="neo-note bg-error text-sm">{error}</p>{/if}
+      <button class="neo-button bg-primary mt-1" disabled={busy}>
         {busy ? "One moment…" : submitLabels[mode]}
       </button>
     </form>
   {/if}
 
   {#if mode === "forgot"}
-    <button class="link" onclick={() => show("signIn")}>Back to sign in</button>
+    <button class="neo-link text-sm w-fit" onclick={() => show("signIn")}>Back to sign in</button>
   {:else if mode === "signIn" && options.passwordReset}
-    <button class="link" onclick={() => show("forgot")}>I forgot my password</button>
+    <button class="neo-link text-sm w-fit" onclick={() => show("forgot")}>I forgot my password</button>
   {/if}
 </div>
 
@@ -139,9 +139,6 @@
   }
   .tab[aria-pressed="true"] {
     @apply bg-black text-white;
-  }
-  .link {
-    @apply text-sm underline underline-offset-4 hover:no-underline w-fit;
   }
   label {
     @apply flex flex-col gap-1 text-sm font-semibold;

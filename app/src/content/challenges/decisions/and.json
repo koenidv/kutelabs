@@ -8,7 +8,7 @@
     "color": "#ffb7c5",
     "character": "machine",
     "dialog": {
-      "static": "Kit's party at the pond happens only on **Saturday** and only when the sun is out. If one of the two is missing, we stay home.\n\nThe **and** block joins two questions. It says _yes_ only when **both** are _yes_. The sun question is a ready-made true or false input called **sunny**. The Saturday question is waiting on the right.\n\nBuild an **if** with an **and** block: when it is Saturday and sunny, print **Party**."
+      "static": "Kit's party at the pond happens only on **Saturday** and only when the sun is out. If one of the two is missing, we stay home.\n\nThe **and** block joins two questions. It says _yes_ only when **both** are _yes_. The sun question is a ready-made true or false input called **sunny**. The Saturday question is already built for you.\n\nBuild an **if** with an **and** block: when it is Saturday and sunny, print **Party**."
     },
     "confetti": true
   },

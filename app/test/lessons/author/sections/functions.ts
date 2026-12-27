@@ -131,7 +131,7 @@ const lessons: Lesson[] = [
     goal: "Make double give back its amount times two.",
     hints: [
       "Take a math block. It has two holes and a symbol in the middle, which you can change.",
-      "Put the amount block into the left hole, the symbol should be a star (times) and type 2 on the right.",
+      "Connect the amount block at the top, the symbol should be a star (times), and type 2 below it.",
       "Put amount * 2 into the slot at the bottom of the double block, not into main.",
     ],
     tests: [

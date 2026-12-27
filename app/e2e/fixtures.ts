@@ -104,6 +104,23 @@ export async function dragBlock(
   await page.mouse.up()
 }
 
+/** Position and size of every separate stack of blocks in the workspace */
+export const stacks = (page: Page) =>
+  page.evaluate(() => {
+    const editor = document.querySelector("editor-mixed") as any
+    const workspace = editor.workspaceRef.value.getScreenCTM()
+    return (editor.blockRegistry.root.blocks as any[]).map(({ block, position }) => {
+      const areas = block.allConnectedRecursive.map((it: any) => editor.blockRegistry.getRegistered(it))
+      return {
+        x: position.x as number,
+        y: position.y as number,
+        right: Math.max(...areas.map((it: any) => it.globalPosition.x + it.size.fullWidth)),
+        bottom: Math.max(...areas.map((it: any) => it.globalPosition.y + it.size.fullHeight)),
+        screenX: position.x * workspace.a + workspace.e,
+      }
+    })
+  })
+
 export const run = (page: Page) => page.getByRole("button", { name: "Run your code" })
 export const celebration = (page: Page) => page.locator(".celebration")
 

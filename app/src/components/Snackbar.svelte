@@ -1,70 +1,42 @@
 <script lang="ts">
-  import { consumedMessage, snackbarState, type SnackbarMessage } from "../state/state"
-  import ElevatedBox from "./ElevatedBox.svelte"
+  import { fly } from "svelte/transition"
   import CloseIcon from "../icons/close.svelte"
+  import { consumedMessage, snackbarState, type SnackbarType } from "../state/state"
 
-  let displayMessage: SnackbarMessage | undefined = undefined
-  let messageConsumer: Timer
+  const message = $derived($snackbarState[0])
 
-  function startMessageConsumption() {
-    displayMessage = undefined
-    if (messageConsumer) clearInterval(messageConsumer)
-    if ($snackbarState.length == 0) return
+  $effect(() => {
+    if (!message || message.duration < 0) return
+    const { id } = message
+    const timer = setTimeout(() => consumedMessage(id), message.duration)
+    return () => clearTimeout(timer)
+  })
 
-    const newMessage = $snackbarState[0]
-    setTimeout(() => (displayMessage = newMessage), 0)
-
-    if (newMessage.duration >= 0) {
-      const id = newMessage?.id
-      messageConsumer = setInterval(() => {
-        if (newMessage && newMessage.id == id) {
-          consumedMessage(id)
-        }
-      }, newMessage.duration)
-    }
-  }
-
-  $: $snackbarState, startMessageConsumption()
-
-  function typeToColor(type: string) {
-    switch (type) {
-      case "error":
-        return "bg-[#ffb8c4]"
-      case "success":
-        return "bg-[#B4F8A0]"
-      case "info":
-        return "bg-[#FFF3CC]"
-      default:
-        return "bg-white"
-    }
+  const colors: Record<SnackbarType, string> = {
+    error: "bg-error",
+    success: "bg-success",
+    info: "bg-info",
+    warning: "bg-info",
   }
 </script>
 
-{#if displayMessage}
-  <div role="status" class={`messagebox absolute z-10 bottom-4 left-4 right-16 lg:right-52 w-fit`}>
-    <ElevatedBox elevation={1}>
-      <div class={`flex flex-row gap-4 p-4 ${typeToColor(displayMessage.type)}`}>
-        <p>{displayMessage.message}</p>
+<!-- Stays above the buttons of the editor on small screens, and next to them on large ones -->
+<div
+  role="status"
+  class="absolute z-10 inset-x-3 bottom-16 lg:bottom-4 lg:left-4 lg:right-52 flex pointer-events-none">
+  {#if message}
+    {#key message.id}
+      <div
+        in:fly={{ y: 16, duration: 150 }}
+        class="messagebox pointer-events-auto flex items-start gap-2 max-w-xl border-[3px] border-black shadow-card pl-4 {colors[
+          message.type
+        ]}">
+        <p class="py-3 text-sm lg:text-base">{message.message}</p>
         <button
-          on:click={() => displayMessage && consumedMessage(displayMessage.id)}
+          class="flex-none flex items-center justify-center w-11 h-11"
+          onclick={() => consumedMessage(message.id)}
           aria-label="Close message"><CloseIcon /></button>
       </div>
-    </ElevatedBox>
-  </div>
-{/if}
-
-<style>
-  .messagebox {
-    animation: slideIn 150ms ease-out;
-  }
-  @keyframes slideIn {
-    from {
-      bottom: 0rem;
-      opacity: 0;
-    }
-    to {
-      bottom: 1rem;
-      opacity: 1;
-    }
-  }
-</style>
+    {/key}
+  {/if}
+</div>

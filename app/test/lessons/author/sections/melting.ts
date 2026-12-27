@@ -44,7 +44,6 @@ const lessons: Lesson[] = [
     editor: {
       type: "mixed",
       start: [main(fun("main", print(codeValue(""))))],
-      drawer: [],
       solution: [main(fun("main", print(codeValue('"Hi Kotlin"'))))],
     },
   },
@@ -82,7 +81,6 @@ const lessons: Lesson[] = [
     editor: {
       type: "mixed",
       start: [main(fun("main", steps(print(codeValue("")), print(codeValue("")))))],
-      drawer: [],
       solution: [main(fun("main", steps(print(codeValue("6 * 7")), print(codeValue('"boozle".uppercase()')))))],
     },
   },
@@ -187,7 +185,7 @@ const lessons: Lesson[] = [
     story:
       "This code block is tall: it holds **several lines** of Kotlin. That is enough for a whole loop.\n\n" +
       "Kotlin writes \"count from 1 to 3\" as `for (i in 1..3)`, and the lines to repeat go between curly brackets. Type these three lines into the block:\n\n" +
-      "```\nfor (i in 1..3) {\n    println(\"Hooray \" + i)\n}\n```\n\n" +
+      "```kotlin\nfor (i in 1..3) {\n    println(\"Hooray \" + i)\n}\n```\n\n" +
       "Press Enter for each new line.",
     goal: "Print Hooray 1, Hooray 2 and Hooray 3 with a for loop typed into the big code block.",
     hints: [
@@ -217,7 +215,6 @@ const lessons: Lesson[] = [
       start: [
         main(fun("main", steps(print(value("Party", "string", { editable: false })), code("", 4), print(value("Done", "string", { editable: false }))))),
       ],
-      drawer: [],
       solution: [
         main(
           fun(

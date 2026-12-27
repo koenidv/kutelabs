@@ -32,7 +32,7 @@ function describeMissing(block: AnyBlock): string | null {
 
   if (name === "") return "This block needs a name."
   if (block.type === BlockType.VarSet && !block.inners[0])
-    return "Which variable should be changed? Put a red variable block inside."
+    return "Which variable should be changed? Put a pink variable block inside."
   if (block.type === BlockType.Function && connectors.outputExtension) {
     if (isEmpty(connectors.outputExtension))
       return `${name} should return something. Connect a value next to "returns".`
@@ -53,7 +53,7 @@ function describeMissing(block: AnyBlock): string | null {
 
   const empty = connectors.inputExtensions.filter(isEmpty).length
   if (empty === 0) return null
-  if (block.type === BlockType.VarInit) return `Connect a value to save it in ${name}.`
+  if (block.type === BlockType.VarInit) return `"${name}" is still empty. Connect a value to it.`
   if (empty === 1) return "Something is missing here. Connect a value to the empty spot."
   return `This block needs ${empty} more values.`
 }

@@ -67,6 +67,8 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
             box-shadow 80ms;
         }
         .control:hover:not(:disabled) {
+          transform: translate(1px, 1px);
+          box-shadow: 2px 2px 0 black;
           background-color: #ffe9a8;
         }
         .control:active:not(:disabled) {

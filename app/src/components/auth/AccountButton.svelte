@@ -33,11 +33,11 @@
 </script>
 
 {#if $currentUser}
-  <button class="border-2 border-black bg-white px-3 py-1.5 text-sm font-semibold max-w-48 truncate" onclick={open}>
+  <button class="neo-control bg-beige-50 px-3 h-9 text-sm font-semibold max-w-48 truncate" onclick={open}>
     {$currentUser.name}
   </button>
 {:else if $currentUser === null}
-  <button class="text-sm font-semibold underline underline-offset-4 hover:no-underline text-right" onclick={open}>
+  <button class="neo-link text-sm font-semibold text-right" onclick={open}>
     Sign in<span class="max-sm:hidden">{" to keep your progress everywhere"}</span>
   </button>
 {/if}
@@ -47,7 +47,7 @@
   bind:this={dialog}
   onclick={e => e.target === dialog && dialog?.close()}
   aria-labelledby="account-title"
-  class="border-4 border-black bg-beige-50 shadow-[8px_8px_0_black] p-0 w-[min(28rem,92vw)]">
+  class="neo-panel bg-beige-50 p-0 w-[min(28rem,92vw)]">
   {#if $currentUser}
     <div class="p-6 lg:p-8 flex flex-col gap-4">
       <h2 id="account-title" class="font-poppins font-black text-2xl">Hey {$currentUser.name}!</h2>
@@ -56,7 +56,7 @@
       </p>
       {#if isDeleting}
         <form
-          class="border-2 border-black bg-[#ffb8c4] p-4 flex flex-col gap-3 text-sm"
+          class="neo-note bg-error !p-4 flex flex-col gap-3 text-sm"
           onsubmit={e => {
             e.preventDefault()
             attempt(() => deleteAccount(password))
@@ -75,14 +75,14 @@
       {/if}
       {#if error}<p role="alert" class="text-sm font-semibold">{error}</p>{/if}
       <div class="flex justify-between items-center gap-4">
-        <button class="text-sm underline underline-offset-4" onclick={() => (isDeleting = !isDeleting)}>
+        <button class="neo-link text-sm" onclick={() => (isDeleting = !isDeleting)}>
           {isDeleting ? "Keep my account" : "Delete account"}
         </button>
-        <button class="neo-button bg-[#FFC524]" onclick={() => attempt(signOut)}>Sign out</button>
+        <button class="neo-button bg-primary" onclick={() => attempt(signOut)}>Sign out</button>
       </div>
     </div>
   {:else}
-    <div class="flex items-end justify-between gap-4 border-b-4 border-black bg-[#d9c7ff] pl-6 lg:pl-8 pr-4">
+    <div class="flex items-end justify-between gap-4 border-b-4 border-black bg-accent pl-6 lg:pl-8 pr-4">
       <h2 id="account-title" class="font-poppins font-black text-2xl leading-tight py-6">
         Boozle remembers you
       </h2>

@@ -3,11 +3,6 @@
 @tailwind utilities;
 @tailwind variants;
 
-:root {
-  --elevation: 0.5rem;
-  --text-outline-color: #131218;
-}
-
 html {
   background-image: url('/images/bg.png');
   background-color: #fcfbf7;
@@ -40,7 +35,7 @@ html {
 }
 
 :focus-visible {
-  outline: 3px solid #7a37ff;
+  outline: 3px solid theme("colors.accent.dark");
   outline-offset: 3px;
 }
 
@@ -73,7 +68,7 @@ html:has(dialog[open]) {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0 max(0.5rem, env(safe-area-inset-bottom));
+    padding: 1rem 0 max(0.75rem, env(safe-area-inset-bottom));
   }
 
   @media (max-width: 1023px) {
@@ -83,7 +78,7 @@ html:has(dialog[open]) {
       position: absolute;
       visibility: hidden;
       width: calc(100% - 1.5rem);
-      height: calc(100dvh - 8rem);
+      height: calc(100dvh - 8.25rem);
     }
   }
 
@@ -101,34 +96,68 @@ html:has(dialog[open]) {
       padding: 0;
     }
 
-    .lesson-editor {
-      box-shadow: 8px 8px 0 black;
-    }
   }
 
-  @media (max-height: 760px) {
-    .story-character {
-      width: 6.5rem;
-    }
-  }
 }
 
 /**
-* Dialog Code Block
+* Kotlin looks the same everywhere: next to the blocks, in the code editor and in stories
+*/
+
+.token {
+  &.keyword.keyword {
+    color: #ff8fa3;
+  }
+  &.string.string,
+  &.interpolation-punctuation {
+    color: theme("colors.success");
+  }
+  &.number.number,
+  &.boolean.boolean {
+    color: theme("colors.primary");
+  }
+  &.function.function {
+    color: #a5c8ff;
+  }
+  &.punctuation.punctuation,
+  &.operator.operator {
+    color: theme("colors.code.text");
+  }
+  &.comment.comment {
+    color: theme("colors.code.muted");
+  }
+}
+
+.prism-code-editor.prism-code-editor {
+  --editor__bg: theme("colors.code.DEFAULT");
+  --widget__bg-error: #5a1d2b;
+  --widget__error-ring: 1px solid #ff8fa3;
+  caret-color: theme("colors.primary");
+  font-family: theme("fontFamily.mono");
+}
+
+/**
+* Stories
 */
 
 .markdown pre:has(code) {
-  background-color: #0D1116;
-  border-radius: 0.25rem;
+  background-color: theme("colors.code.DEFAULT");
   padding: 0.75rem;
   overflow-x: auto;
-  color: #e6edf3;
+  color: theme("colors.code.text");
   font-size: 0.875rem;
 }
 
 .markdown {
   strong {
     font-weight: 700;
+  }
+
+  // calm enough to be used often, but still easy to spot
+  em {
+    font-style: normal;
+    font-weight: 600;
+    background: linear-gradient(transparent 62%, theme("colors.highlight") 62%);
   }
 
   :not(pre)>code {
@@ -149,22 +178,40 @@ html:has(dialog[open]) {
 
 
 @layer components {
+  // Three sizes of the same thing: panels hold content, cards and buttons can be chosen, controls are small helpers
+
+  .neo-panel {
+    border: 4px solid black;
+    box-shadow: theme("boxShadow.panel");
+  }
+
+  .neo-card,
   .neo-button {
-    display: inline-block;
-    padding: 0.75rem 1.5rem;
+    --depth: 5px;
     border: 3px solid black;
-    box-shadow: 5px 5px 0 black;
-    font-weight: 700;
+  }
+
+  .neo-control {
+    --depth: 3px;
+    border: 2px solid black;
+  }
+
+  .neo-card,
+  .neo-button,
+  .neo-control {
+    box-shadow: var(--depth) var(--depth) 0 black;
     transition: transform 80ms, box-shadow 80ms, background-color 150ms;
 
-    &:hover:not(:disabled) {
-      transform: translate(2px, 2px);
-      box-shadow: 3px 3px 0 black;
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        transform: translate(calc(var(--depth) * 0.4), calc(var(--depth) * 0.4));
+        box-shadow: calc(var(--depth) * 0.6) calc(var(--depth) * 0.6) 0 black;
+      }
     }
 
     &:active:not(:disabled) {
-      transform: translate(5px, 5px);
-      box-shadow: none;
+      transform: translate(var(--depth), var(--depth));
+      box-shadow: 0 0 0 black;
     }
 
     &:disabled {
@@ -175,16 +222,38 @@ html:has(dialog[open]) {
     }
   }
 
+  .neo-button {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    font-weight: 700;
+  }
+
   .neo-square {
+    &:hover {
+      background: theme("colors.highlight");
+    }
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 2.25rem;
     height: 2.25rem;
-    border: 2px solid black;
-    background: #fcfbf7;
-    box-shadow: 3px 3px 0 black;
+    background: theme("colors.beige.50");
     font-weight: 700;
+  }
+
+  .neo-note {
+    border: 2px solid black;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .neo-link {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
 
     &:hover {
-      background: #ffe9a8;
+      text-decoration-color: theme("colors.primary");
+      text-decoration-thickness: 3px;
     }
   }
 
@@ -195,133 +264,10 @@ html:has(dialog[open]) {
     top: -5rem;
     padding: 0.5rem 1rem;
     border: 2px solid black;
-    background: #ffc524;
+    background: theme("colors.primary");
 
     &:focus {
       top: 1rem;
-    }
-  }
-
-  .elevated-card {
-    position: relative;
-    margin-bottom: var(--elevation);
-    margin-right: var(--elevation);
-
-    --animation: 100ms ease-out;
-    transition: margin var(--animation);
-
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      transform-origin: 0 0;
-      // z-index: -1;
-    }
-
-    &::before {
-      width: 100%;
-      height: var(--elevation);
-      transform: skewx(45deg);
-      top: 100%;
-      left: 0;
-      background: #000000;
-      transition: height var(--animation);
-    }
-
-    &::after {
-      width: var(--elevation);
-      height: 100%;
-      transform: skewy(45deg);
-      top: 0;
-      left: 100%;
-      background: #000000;
-      // z-index: -2;
-      transition: width var(--animation);
-    }
-
-    &.hoverable {
-      &:hover {
-        margin-bottom: calc(var(--elevation) / 2);
-        margin-right: calc(var(--elevation) / 2);
-        margin-top: calc(var(--elevation) / 2);
-        margin-left: calc(var(--elevation) / 2);
-
-        &::before {
-          height: calc(var(--elevation) / 2);
-        }
-
-        &::after {
-          width: calc(var(--elevation) / 2);
-        }
-      }
-    }
-  }
-
-  .group:hover>.elevated-card.hoverable {
-    margin-bottom: calc(var(--elevation) / 2);
-    margin-right: calc(var(--elevation) / 2);
-    margin-top: calc(var(--elevation) / 2);
-    margin-left: calc(var(--elevation) / 2);
-
-    &::before {
-      height: calc(var(--elevation) / 2);
-    }
-
-    &::after {
-      width: calc(var(--elevation) / 2);
-    }
-  }
-}
-
-@layer utilities {
-  .elevated-0 {
-    --elevation: 0rem;
-  }
-
-  .elevated-1 {
-    --elevation: 0.25rem;
-  }
-
-  .elevated-2 {
-    --elevation: 0.5rem;
-  }
-
-  .elevated-3 {
-    --elevation: 0.75rem;
-  }
-
-  .elevated-4 {
-    --elevation: 1rem;
-  }
-
-  @supports (-webkit-text-stroke: 1px white) {
-    .text-outlined {
-      -webkit-text-stroke: 1.5px var(--text-outline-color);
-    }
-  }
-
-  .text-sideways {
-    writing-mode: vertical-lr;
-    text-orientation: mixed;
-    transform: rotate(180deg);
-  }
-
-  .animate-bg-up {
-    &::before {
-      position: absolute;
-      content: "";
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 0;
-      z-index: -1;
-      background: rgba(0, 0, 0, 0.12);
-      transition: all 150ms ease-out;
-    }
-
-    &:hover::before,
-    &:focus::before {
-      height: 100%;
     }
   }
 }

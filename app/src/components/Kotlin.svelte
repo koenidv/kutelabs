@@ -22,7 +22,7 @@
 </script>
 
 {#if lines.length === 0}
-  <p class="p-4 text-[#9aa4b2]">Your blocks will appear here as Kotlin.</p>
+  <p class="p-4 text-code-muted">Your blocks will appear here as Kotlin.</p>
 {:else}
   <pre class="py-3 min-w-fit"><code
       >{#each lines as line, index (`${index}-${line.text}`)}<span
@@ -41,9 +41,9 @@
   pre {
     font-size: 0.9rem;
     line-height: 1.6;
-    color: #e6edf3;
+    color: theme("colors.code.text");
     font-weight: 400;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: theme("fontFamily.mono");
   }
   .line {
     display: block;
@@ -59,7 +59,7 @@
     width: 2.75rem;
     padding-right: 1rem;
     text-align: right;
-    color: #6e7681;
+    color: theme("colors.code.line");
     user-select: none;
   }
   .keyword {

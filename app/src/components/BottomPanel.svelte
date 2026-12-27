@@ -31,8 +31,9 @@
   ]
 </script>
 
-<section aria-label="Kotlin and output" class="flex-none border-t-4 border-black bg-[#0D1116]">
-  <div class="flex bg-beige-300 border-b-2 border-black" role="tablist">
+<section aria-label="Kotlin and output" class="flex-none border-t-4 border-black bg-code">
+  <div class="flex bg-beige-200 border-b-2 border-black">
+    <div class="flex" role="tablist">
     {#each tabs as { id, label }}
       <button
         role="tab"
@@ -42,14 +43,15 @@
         onclick={() => select(id)}
         class="px-5 py-1.5 text-sm font-semibold border-r-2 border-black transition-colors {tab ===
           id && open
-          ? 'bg-[#0D1116] text-white'
+          ? 'bg-code text-white'
           : 'hover:bg-beige-100'}">
         {label}
         {#if id === "output" && $logState.length > 0 && !(tab === "output" && open)}
-          <span class="ml-1 px-1.5 bg-[#FFC524] text-black text-xs">{$logState.length}</span>
+          <span class="ml-1 px-1.5 bg-primary text-black text-xs">{$logState.length}</span>
         {/if}
       </button>
     {/each}
+    </div>
     <button
       class="ml-auto px-4 hover:bg-beige-100"
       aria-expanded={open}
@@ -78,7 +80,7 @@
       role="tabpanel"
       aria-labelledby="tab-{tab}"
       tabindex="0"
-      class="h-[clamp(7rem,24vh,13rem)] overflow-auto">
+      class="h-[clamp(6.5rem,19dvh,13rem)] lg:h-[clamp(7rem,24vh,13rem)] overflow-auto">
       {#if tab === "kotlin"}<Kotlin />{:else}<Logs />{/if}
     </div>
   {/if}

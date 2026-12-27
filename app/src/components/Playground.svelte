@@ -6,7 +6,9 @@
   import EditorMixedWrapper from "./EditorMixedWrapper.svelte"
   import Kotlin from "./Kotlin.svelte"
 
-  const { character }: { character: string } = $props()
+  const { character, happyCharacter }: { character: string; happyCharacter: string } = $props()
+
+  let isHappy = $state(false)
 
   const text = (value: string) => ({ type: "value", data: { type: "string", value } })
   const number = (value: number) => ({ type: "value", data: { type: "int", value } })
@@ -61,6 +63,7 @@
 
   onMount(() => {
     if (!execution.speed.get()) execution.speed.set("medium")
+    execution.onSuccess = () => (isHappy = true)
     return () => execution.stop()
   })
 
@@ -79,20 +82,27 @@
         <p class="bubble" role="status">{said}</p>
       {/key}
     </div>
-    <img src={character} alt="Boozle, a small green monster with a hoodie" class="w-32 lg:w-64 flex-none" />
+    <img
+      src={isHappy ? happyCharacter : character}
+      alt="Boozle, a small green monster with a hoodie"
+      class="w-32 lg:w-64 flex-none {isHappy ? 'hop' : ''}" />
   </div>
 
-  <div class="relative border-4 border-black bg-white shadow-[8px_8px_0_black] min-w-0">
+  <div class="relative neo-panel bg-white min-w-0">
     <div class="relative h-[24rem] lg:h-[25rem] overflow-hidden">
       <EditorMixedWrapper {data} minimal />
     </div>
-    <div class="grid lg:grid-cols-[minmax(0,1fr)_auto] border-t-4 border-black bg-[#0D1116]">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_auto] border-t-4 border-black bg-code">
       <div class="h-44 overflow-auto" role="region" aria-label="The same program in Kotlin"><Kotlin /></div>
       <button
         class="lg:w-32 p-4 text-xl font-poppins font-black border-black max-lg:border-t-4 lg:border-l-4 transition-colors {$running
-          ? 'bg-rose-300'
-          : 'bg-[#FFC524] hover:bg-[#ffd75e]'}"
-        onclick={() => ($running ? execution.stop() : execution.run())}>
+          ? 'bg-error'
+          : 'bg-primary hover:bg-highlight'}"
+        onclick={() => {
+          isHappy = false
+          if ($running) execution.stop()
+          else execution.run()
+        }}>
         {$running ? "Stop" : "Run"}
       </button>
     </div>
@@ -129,13 +139,27 @@
       transform: rotate(135deg);
     }
   }
+  /* the lower end of the drawing always stays behind the editor */
+  .hop {
+    transform-origin: bottom;
+    animation: hop 420ms ease-out;
+  }
+  @keyframes hop {
+    30% {
+      transform: scale(1.04, 0.92);
+    }
+    65% {
+      transform: scale(0.98, 1.06);
+    }
+  }
   @keyframes say {
     from {
       transform: scale(0.92);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bubble {
+    .bubble,
+    .hop {
       animation: none;
     }
   }

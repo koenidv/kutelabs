@@ -24,6 +24,6 @@ describe("incomplete programs", () => {
       await messages(
         fun("main", { type: "variable_init", data: { name: "snacks", type: "int" } } as any)
       )
-    ).toEqual(["Connect a value to save it in snacks."])
+    ).toEqual(["\"snacks\" is still empty. Connect a value to it."])
   })
 })

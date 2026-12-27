@@ -61,12 +61,9 @@
   }
 
   :global(.md a) {
-    color: blue;
-
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: 0.3em;
-    }
+    color: #5a1fd1;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .stampshadow {

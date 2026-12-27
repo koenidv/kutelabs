@@ -8,7 +8,7 @@
     "color": "#ffd9a0",
     "character": "tape",
     "dialog": {
-      "static": "Kit's party is today, and I want to write a card for every guest.\n\nThe **join** block sticks two pieces together into one text. A piece can be typed text or a variable. Each guest arrives as the input **friend**.\n\nPrint a greeting that joins the text **Happy birthday, ** (with a space after the comma), the pink **friend** block, and the text **!**. For Mo it should read: Happy birthday, Mo!"
+      "static": "Kit's party is today, and I want to write a card for every guest.\n\nThe **join** block sticks two pieces together into one text. A piece can be typed text or a variable. Each guest arrives as the input **friend**.\n\nPrint a greeting that joins the text **Happy birthday,** (with a space after the comma), the pink **friend** block, and the text **!**. For Mo it should read: Happy birthday, Mo!"
     },
     "confetti": true
   },
