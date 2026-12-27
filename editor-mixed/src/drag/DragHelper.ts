@@ -8,9 +8,7 @@ import type { BaseDragRenderer } from "../render/DragRenderers/BaseDragRenderer"
 import { Coordinates } from "../util/Coordinates"
 import { findShadowedActiveElement, focusBlockElement, srAnnounce } from "../util/DOMUtils"
 import { normalizePrimaryPointerPosition } from "../util/InputUtils"
-import connectedSound from "../assets/sounds/connected.mp3"
-import disconnectedSound from "../assets/sounds/disconnected.mp3"
-import { BlockType } from "../blocks/configuration/BlockType"
+import { playConnected, playDisconnected } from "../util/sound"
 import { RootBlock } from "../blocks/RootBlock"
 
 /**
@@ -50,6 +48,9 @@ export class DragHelper {
     this.collapseDrawer = collapseDrawer
   }
   private dragged: AnyRegisteredBlock | null = null
+  public get isDragging() {
+    return this.dragged != null
+  }
   private previousUpstream: AnyBlock | null = null
   private previousConnection: Connection | null = null
   private startPos = Coordinates.zero
@@ -87,7 +88,7 @@ export class DragHelper {
     this.removeWidgets()
 
     if (this.previousUpstream && !(this.previousUpstream instanceof RootBlock)) {
-      this.playDisconnectedSound()
+      playDisconnected()
     }
 
     this.startPos = this.determineBlockStartPosition(this.dragged, draggedParent)
@@ -96,7 +97,7 @@ export class DragHelper {
 
     this.afterDrag(this.dragged, this.dragX, this.dragY, true)
     this.workspaceRef.value.style.cursor = "grabbing"
-    if (this.workspaceRef.value.clientWidth < 400 && "drawerConnector" in this.previousUpstream!)
+    if (this.workspaceRef.value.clientWidth < 500 && this.previousUpstream && "drawerConnector" in this.previousUpstream)
       this.collapseDrawer()
   }
 
@@ -268,7 +269,7 @@ export class DragHelper {
         new Coordinates(this.dragX, this.dragY),
         25
       )
-      this.playConnectedSound(snap)
+      if (snap) playConnected()
       this.insertOnSnap(this.dragged, snap)
     }
 
@@ -294,19 +295,6 @@ export class DragHelper {
       snapOnConnection,
       Coordinates.add(this.startPos, new Coordinates(this.dragX, this.dragY))
     )
-  }
-
-  private playConnectedSound(connection: Connection | null) {
-    if (!connection) return
-    const sound = new Audio(connectedSound)
-    sound.volume = 0.7
-    sound.play()
-  }
-
-  private playDisconnectedSound() {
-    const sound = new Audio(disconnectedSound)
-    sound.volume = 0.7
-    sound.play()
   }
 
   /**
@@ -348,10 +336,9 @@ export class DragHelper {
   private testTouchInDrawer(x: number, y: number): boolean {
     if (!this.drawerEnabled) return false
     const root = this.workspaceRef.value?.getRootNode() as SVGElement | null
-    const bounds = root?.querySelector("#drawer")?.getBoundingClientRect()
+    const bounds = root?.querySelector("#drawer-container")?.getBoundingClientRect()
     if (!bounds) {
-      console.error("Drawer bounds not found")
-      return false
+      return false // the drawer is collapsed
     }
     return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom
   }
@@ -368,7 +355,6 @@ export class DragHelper {
     previousUpstream: AnyBlock | null = this.previousUpstream,
     previousConnection: Connection | null = this.previousConnection
   ) {
-    console.log(dragged, previousUpstream, previousConnection)
     if (!dragged || !previousUpstream) return
     if (previousConnection) {
       previousUpstream.connect(this.blockRegistry, dragged, previousConnection)
@@ -380,6 +366,7 @@ export class DragHelper {
       console.error("Previous block could not be reattached")
     }
     this.reset()
+    if (this.workspaceRef.value) this.workspaceRef.value.style.cursor = "unset"
   }
 
   /**
@@ -416,7 +403,7 @@ export class DragHelper {
    * @returns
    */
   onKeydown(evt: KeyboardEvent) {
-    if (evt.defaultPrevented) return
+    if (evt.defaultPrevented || evt.ctrlKey || evt.metaKey || evt.altKey) return
 
     if (evt.key != "j") this.resetIterableConnectors()
 
@@ -462,9 +449,8 @@ export class DragHelper {
         setTimeout(() => focusBlockElement(this.workspaceRef, block.id))
         srAnnounce(
           this.workspaceRef,
-          "Block added to workspace" + block.connectors.before
-            ? ", no available unoccupied connectors for this block."
-            : "."
+          "Block added to workspace" +
+            (block.connectors.before ? ", no available unoccupied connectors for this block." : ".")
         )
         return
       } else {

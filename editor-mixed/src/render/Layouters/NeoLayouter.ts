@@ -3,6 +3,7 @@ import type {
   BlockDataComment,
   BlockDataExpression,
   BlockDataFunction,
+  BlockDataFunctionReference,
   BlockDataValue,
   BlockDataVariable,
 } from "../../blocks/configuration/BlockData"
@@ -31,6 +32,7 @@ const MIN_WIDTH = 112
 const VALUE_WIDTH = 144
 const VARINIT_WIDTH = 208
 const LOOP_VARIABLE_WIDTH = 240
+const RETURNS_WIDTH = 128
 const VAR_DEFAULT_WIDTH = 80
 const PADDING_X = 16
 const PADDING_Y = 16
@@ -128,6 +130,13 @@ export class NeoLayouter extends BaseLayouter {
       size.addWidth(WidthProp.Middle, LOOP_VARIABLE_WIDTH - PADDING_LR)
     }
 
+    if (block.type == BlockType.Function && block.connectors.outputExtension) {
+      // leave space for the "returns" label next to the returned value
+      const output = block.output?.let(it => this.getMeasuredWidth(it)) ?? MIN_WIDTH
+      const missing = output + RETURNS_WIDTH + PADDING_LR - size.fullWidth - PADDING_LR
+      if (missing > 0) size.addWidth(WidthProp.Middle, Math.ceil(missing / 16) * 16)
+    }
+
     const insets = block.connectors.inners.filter(it => it.role != ConnectorRole.Input)
     if (insets.length > 0) {
       size.addWidth(WidthProp.Left, BLOCK_PADDING_LEFT)
@@ -210,6 +219,14 @@ export class NeoLayouter extends BaseLayouter {
         size.addWidth(WidthProp.Right, VARINIT_WIDTH)
         size.addHeight(HeightProp.Tail, DEFAULT_TAIL_HEIGHT)
         break
+      case BlockType.FunctionInvoke: {
+        const { name, functionHelper } = block.data as BlockDataFunctionReference
+        const params = functionHelper?.deref()?.getParams(name) ?? []
+        const longestParam = Math.max(0, ...params.map(it => it.name.length))
+        const width = name.length * 9 + (longestParam ? longestParam * 8 + 16 : 0) + 28
+        size.addWidth(WidthProp.Left, Math.max(96, Math.ceil(width / 16) * 16))
+        break
+      }
       case BlockType.Comment:
         size.addWidth(
           WidthProp.Left,

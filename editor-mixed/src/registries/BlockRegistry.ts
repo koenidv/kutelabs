@@ -29,6 +29,8 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
   notifyConnecting: (block: AnyBlock, to: AnyBlock) => void
   notifyDisconnecting: (block: AnyBlock, from: AnyBlock) => void
 
+  public onChanged?: () => void
+
   private readonly requestUpdate: () => void
 
   constructor(connectorRegistry: ConnectorRegistry, requestUpdate: () => void) {
@@ -177,7 +179,8 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
     registered.block.connectors.inners
       .filter(it => it.role == ConnectorRole.Input)
       .forEach(it => {
-        this.markBlock(registered.block.connectedBlocks.byConnector(it)!, marking, false)
+        const connected = registered.block.connectedBlocks.byConnector(it)
+        if (connected) this.markBlock(connected, marking, false)
       }, this)
 
     this.requestUpdate()

@@ -23,9 +23,9 @@ export abstract class BaseBlockRenderer extends PropertiesBlockRenderer {
   protected abstract readonly inputRenderer: BaseBlockInputRenderer
 
   /* relay scaling to input renderer */
-  public override setWorkspaceScaleFactor(value: number) {
-    super.setWorkspaceScaleFactor(value)
-    this.inputRenderer.setWorkspaceScaleFactor(value)
+  public override setWorkspaceScaleFactor(value: number, safariValue = value) {
+    super.setWorkspaceScaleFactor(value, safariValue)
+    this.inputRenderer.setWorkspaceScaleFactor(value, safariValue)
   }
 
   constructor(

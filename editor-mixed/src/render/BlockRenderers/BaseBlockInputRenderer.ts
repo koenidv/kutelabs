@@ -257,7 +257,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
           () => {},
           placeholder,
           ref,
-          widget != undefined ? (1 / this._workspaceScaleFactor) * 0.82 : 1
+          widget != undefined ? 1 / this._workspaceScaleFactor : 1
         ),
       undefined,
       this.setSelectionOnWidgetOpened.bind(this),
@@ -354,7 +354,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         isFloat,
         placeholder,
         ref,
-        update != undefined ? (1 / this._workspaceScaleFactor) * 0.82 : 1
+        update != undefined ? 1 / this._workspaceScaleFactor : 1
       )
 
     return this.inputInWidget<HTMLInputElement>(
@@ -394,6 +394,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
         type: "edit-list",
         values: values,
         onEdited: onChange,
+        newItem: { string: "", int: 0, float: 0, boolean: false }[type] as TsTypeByDataType<T>,
         renderItem: (value, _index, onItemChange) => {
           return inputElement(
             value,

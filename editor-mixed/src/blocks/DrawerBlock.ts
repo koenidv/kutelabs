@@ -77,7 +77,7 @@ export class DrawerBlock extends Block<BlockType.Root> {
       return
     }
 
-    this._blocks.set(block, this._blocks.get(block) ?? 0 + drawerItemCount)
+    this._blocks.set(block, (this._blocks.get(block) ?? 0) + drawerItemCount)
     block.isInDrawer = true
     // todo invalidate block
 

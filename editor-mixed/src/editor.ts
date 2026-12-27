@@ -1,4 +1,4 @@
-import { css, html, LitElement, type PropertyValues } from "lit"
+import { css, html, LitElement, nothing, type PropertyValues } from "lit"
 import { customElement } from "lit/decorators.js"
 import { createRef, ref } from "lit/directives/ref.js"
 import type { BaseCompiler, CompilationResult } from "./compile/BaseCompiler"
@@ -10,11 +10,16 @@ import { ConnectorRegistry } from "./registries/ConnectorRegistry"
 import type { BaseBlockRenderer } from "./render/BlockRenderers/BaseBlockRenderer"
 import type { BaseDragRenderer } from "./render/DragRenderers/BaseDragRenderer"
 import type { BaseDrawerRenderer } from "./render/DrawerRenderers/BaseDrawerRenderer"
-import { ExtrasRenderer } from "./render/ExtrasRenderers.ts/DefaultExtrasRenderer"
+import type { ExtrasRendererInterface } from "./render/ExtrasRenderers.ts/ExtrasRendererInterface"
 import type { BaseLayouter } from "./render/Layouters/BaseLayouter"
 import type { BaseWidgetRenderer } from "./render/WidgetRenderers/BaseWidgetRenderer"
 import type { MixedContentEditorConfiguration } from "./schema/editor"
 import { applyData } from "./schema/schemaParser"
+import { serialize, type EditorState } from "./schema/serializer"
+import { History } from "./history/History"
+import { KotlinWriter, type KotlinLine } from "./compile/KotlinWriter"
+import { findShadowedActiveElement } from "./util/DOMUtils"
+import { isMuted, setMuted } from "./util/sound"
 import { isSafari } from "./util/browserCheck"
 import { DefaultMixedEditorConfig, type MixedEditorConfig } from "./util/MixedEditorConfig"
 import { VariableHelper } from "./sideeffects/VariableHelper"
@@ -31,6 +36,12 @@ import { DefinedExpression } from "./blocks/configuration/DefinedExpression"
 import type { FunctionHInterface } from "./sideeffects/FunctionHInterface"
 import { FunctionHelper } from "./sideeffects/FunctionHelper"
 
+export type ProgramChange = {
+  state: EditorState
+  /** The blocks were just loaded and not changed by the user */
+  initial: boolean
+}
+
 @customElement("editor-mixed")
 export class EditorMixed extends LitElement {
   //#region Properties
@@ -46,14 +57,14 @@ export class EditorMixed extends LitElement {
   declare blockRenderer: BaseBlockRenderer
   declare drawerRenderer: BaseDrawerRenderer
   declare widgetRenderer: BaseWidgetRenderer
-  declare extrasRenderer: ExtrasRenderer
+  declare extrasRenderer: ExtrasRendererInterface
   declare dragRenderer: BaseDragRenderer
   dragHelper: DragHelper | undefined
   panzoomHelper = new PanZoomHelper(
     this.workspaceRef,
     [this.dragWorkspaceRef],
-    scale => {
-      this.blockRenderer?.setWorkspaceScaleFactor?.(scale)
+    (scale, safariScale) => {
+      this.blockRenderer?.setWorkspaceScaleFactor?.(scale, safariScale)
       if (isSafari) this.requestUpdate() // rerender to apply foreign object scaling to work around [safari bug 23113](https://bugs.webkit.org/show_bug.cgi?id=23113)
     },
     undefined,
@@ -63,7 +74,11 @@ export class EditorMixed extends LitElement {
   declare useDefaultConfig: boolean
   declare config: MixedEditorConfig
   declare data: MixedContentEditorConfiguration
+  /** Hides all controls, for small embedded programs */
+  declare minimal: boolean
+  private readonly history = new History()
   static properties = {
+    minimal: { type: Boolean },
     useDefaultConfig: { type: Boolean },
     config: { type: Object },
     data: { type: Object },
@@ -81,6 +96,7 @@ export class EditorMixed extends LitElement {
     this.connectorRegistry = new ConnectorRegistry()
     this.blockRegistry = new BlockRegistry(this.connectorRegistry, this.requestUpdate.bind(this))
 
+    this.blockRegistry.onChanged = this.scheduleSnapshot.bind(this)
     this.variableHelper = new VariableHelper(
       this.blockRegistry,
       this.connectorRegistry,
@@ -175,9 +191,25 @@ export class EditorMixed extends LitElement {
 
         ${this.drawerRenderer!.renderElement()}
 
-        <div id="editor-controls" style="position: absolute; bottom: 0; right: 0;">
-          ${this.extrasRenderer.renderZoomButtons(this.panzoomHelper)}
-        </div>
+        ${
+          this.minimal
+            ? nothing
+            : this.extrasRenderer.renderControls({
+                zoomIn: () => this.panzoomHelper.zoomStep(-10),
+                zoomOut: () => this.panzoomHelper.zoomStep(10),
+                fit: () => this.fitToView(),
+                undo: () => this.undo(),
+                redo: () => this.redo(),
+                reset: () => this.reset(),
+                toggleSound: () => {
+                  setMuted(!isMuted())
+                  this.requestUpdate()
+                },
+                canUndo: this.history.canUndo,
+                canRedo: this.history.canRedo,
+                muted: isMuted(),
+              })
+        }
 
         <div id="editor-widgets" style="position: absolute; top: 0; left: 0;">
           ${this.widgetRenderer.render()}
@@ -250,6 +282,7 @@ export class EditorMixed extends LitElement {
     if (changedProperties.has("data") || changedProperties.has("config")) {
       this.requestUpdate()
     }
+    this.scheduleSnapshot()
   }
 
   private setConfig(config: MixedEditorConfig) {
@@ -281,22 +314,79 @@ export class EditorMixed extends LitElement {
       () => this.dragLayerRef.value?.requestUpdate(),
       this.requestUpdate.bind(this),
       () => this.widgetRenderer?.removeWidget?.(),
-      this.data.hideDrawer != true,
+      this.data?.hideDrawer != true,
       () => this.drawerRenderer?.setExpanded?.(false)
     )
   }
 
   private handleDataChanged(newData: MixedContentEditorConfiguration) {
-    this.blockRegistry.clear()
-    this.connectorRegistry.clear()
     this.functionHelper.entrypoint = newData.mainFunction ?? "main"
     if (this.drawerRenderer) this.drawerRenderer.enabled = newData.hideDrawer != true
-    applyData(newData, this.blockRegistry, this.connectorRegistry)
+    this.panzoomHelper.movedByUser = false
+    this.applyState(newData, "initial")
   }
 
-  protected firstUpdated(_changedProperties: PropertyValues): void {
-    super.firstUpdated(_changedProperties)
+  //#region History
+
+  private snapshotTimer: ReturnType<typeof setTimeout> | null = null
+  /** The state that is currently being loaded, it's not a change made by the user */
+  private loading: "initial" | "history" | "change" | null = null
+
+  /**
+   * Replaces all blocks in the workspace and drawer
+   * @param reason what the new state means for the history: a new program, an earlier state, or a change that can be undone
+   */
+  private applyState(state: EditorState, reason: "initial" | "history" | "change") {
+    this.loading = reason
+    this.dragHelper?.cancelDrag()
+    this.widgetRenderer?.removeWidget?.()
+    this.blockRegistry.clear()
+    this.connectorRegistry.clear()
+    this.variableHelper.clear()
+    this.functionHelper.clear()
+    applyData(
+      { ...this.data, ...state } as MixedContentEditorConfiguration,
+      this.blockRegistry,
+      this.connectorRegistry
+    )
+    this.requestUpdate()
+    this.scheduleSnapshot()
   }
+
+  /** Checks for changes after all side effects are done. Unchanged states are ignored. */
+  private scheduleSnapshot() {
+    if (this.snapshotTimer) clearTimeout(this.snapshotTimer)
+    this.snapshotTimer = setTimeout(() => this.takeSnapshot(), 60)
+  }
+
+  private takeSnapshot() {
+    if (this.dragHelper?.isDragging) return // will be called again after the block was dropped
+    const state = this.serialize()
+    const { loading } = this
+    this.loading = null
+
+    let changed = true
+    if (loading == "initial") this.history.replace(state, true)
+    else if (loading == "history") this.history.replace(state)
+    else changed = this.history.push(state)
+    if (!changed) return
+
+    if (loading == "initial" && !this.panzoomHelper.movedByUser) this.fitToView()
+    this.requestUpdate()
+    this.dispatchEvent(
+      new CustomEvent<ProgramChange>("program-change", { detail: { state, initial: loading == "initial" } })
+    )
+  }
+
+  protected firstUpdated(changedProperties: PropertyValues): void {
+    super.firstUpdated(changedProperties)
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.panzoomHelper.movedByUser) this.panzoomHelper.notifyScale()
+      else this.fitToView()
+    })
+    this.resizeObserver.observe(this)
+  }
+  private resizeObserver?: ResizeObserver
 
   //#region Lifecycle
 
@@ -306,6 +396,15 @@ export class EditorMixed extends LitElement {
    */
   private documentKeydownListener = ((e: KeyboardEvent) => {
     if (e.key == "Escape") this.dragHelper?.onKeydown(e)
+
+    const isUndo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "z"
+    const isRedo = (isUndo && e.shiftKey) || (e.ctrlKey && e.key.toLowerCase() == "y")
+    if ((!isUndo && !isRedo) || this.minimal || e.defaultPrevented) return
+    const focused = findShadowedActiveElement(document)
+    if (focused?.matches("input, textarea, [contenteditable]")) return // undo typing instead
+    e.preventDefault()
+    if (isRedo) this.redo()
+    else this.undo()
   }).bind(this)
 
   connectedCallback(): void {
@@ -316,9 +415,88 @@ export class EditorMixed extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback()
     document.removeEventListener("keydown", this.documentKeydownListener)
+    this.resizeObserver?.disconnect()
+    if (this.snapshotTimer) clearTimeout(this.snapshotTimer)
   }
 
   //#region Public API
+
+  /** Current state of all blocks. Can be saved and restored using {@link load}. */
+  public serialize(): EditorState {
+    const variables = this.variableHelper.getVariables().map(it => it.name)
+    return serialize(this.blockRegistry, ({ type, data }) => {
+      const name = data && "name" in data ? data.name : ""
+      if (type == BlockType.Variable) return variables.includes(name)
+      if (type == BlockType.FunctionInvoke) return this.functionHelper.getParams(name) !== undefined
+      return false
+    })
+  }
+
+  /** Restores a saved state. Resetting the editor will still go back to the initial blocks. */
+  public load(state: EditorState) {
+    this.applyState(state, "initial")
+  }
+
+  /** Go back to the initial blocks. This can be undone. */
+  public reset() {
+    this.panzoomHelper.movedByUser = false
+    this.applyState(this.data, "change")
+    setTimeout(() => this.fitToView(), 100)
+  }
+
+  public undo() {
+    const state = this.history.undo()
+    if (state) this.applyState(state, "history")
+  }
+
+  public redo() {
+    const state = this.history.redo()
+    if (state) this.applyState(state, "history")
+  }
+
+  /** The current program as readable Kotlin */
+  public getKotlin(): KotlinLine[] {
+    return this.blockRegistry.root ? new KotlinWriter().write(this.blockRegistry.root) : []
+  }
+
+  /** Moves and scales the workspace, so all blocks are visible next to the drawer */
+  public fitToView() {
+    const bounds = this.workspaceRef.value?.getBoundingClientRect()
+    const blocks = this.blockRegistry.root?.blocks.flatMap(it => it.block.allConnectedRecursive)
+    if (!bounds?.width || !bounds.height || !blocks?.length) return
+
+    const areas = blocks.map(it => {
+      const { globalPosition, size } = this.blockRegistry.getRegistered(it)
+      return { ...globalPosition, right: globalPosition.x + size.fullWidth, bottom: globalPosition.y + size.fullHeight }
+    })
+    const left = Math.min(...areas.map(it => it.x))
+    const top = Math.min(...areas.map(it => it.y))
+    const width = Math.max(...areas.map(it => it.right)) - left
+    const height = Math.max(...areas.map(it => it.bottom)) - top
+
+    const drawerWidth = this.drawerRenderer?.width ?? 0
+    const isSmall = bounds.width < 500
+    const margin = { x: isSmall ? 16 : 32, y: this.minimal ? 16 : 64 }
+    const space = {
+      x: bounds.width - drawerWidth - margin.x * 2,
+      y: bounds.height - margin.y * 2,
+    }
+    // blocks should stay readable, even if that means some of them are not visible
+    const scale = Math.min(space.x / width, space.y / height).coerceIn(isSmall ? 0.5 : 0.6, 1.1)
+    const start = {
+      x: drawerWidth + margin.x + Math.max(0, (space.x - width * scale) / 2),
+      y: margin.y + Math.max(0, (space.y - height * scale) / (this.minimal ? 2 : 4)),
+    }
+
+    // the view is a square in the center of the workspace
+    const square = Math.min(bounds.width, bounds.height)
+    this.panzoomHelper.setView(
+      left - (start.x - (bounds.width - square) / 2) / scale,
+      top - (start.y - (bounds.height - square) / 2) / scale,
+      square / scale
+    )
+    this.panzoomHelper.movedByUser = false
+  }
 
   public compile<T>(
     compilerClass: {

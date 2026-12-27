@@ -1,4 +1,6 @@
-export { EditorMixed } from "./editor"
+export { EditorMixed, type ProgramChange } from "./editor"
+export { KOTLIN_HOLE, type KotlinLine } from "./compile/KotlinWriter"
+export type { EditorState } from "./schema/serializer"
 export { JsCompiler } from "./compile/JsCompiler"
 export { KtCompiler } from "./compile/KtCompiler"
 export { BlockMarking } from "./render/BlockRenderers/BlockRendererTypes"

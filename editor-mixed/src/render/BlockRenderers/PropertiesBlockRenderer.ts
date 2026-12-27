@@ -13,12 +13,13 @@ export abstract class PropertiesBlockRenderer {
   protected _safariFixOnly = isSafari ? `position: fixed;` : ""
   /**
    * Set the current workspace scaling factor
-   * @param value scaling factor, higher values mean zoomed in, lower values mean zoomed out
+   * @param value svg units per pixel, higher values mean zoomed out
+   * @param safariValue scale relative to the initial view
    */
-  public setWorkspaceScaleFactor(value: number) {
+  public setWorkspaceScaleFactor(value: number, safariValue = value) {
     this._workspaceScaleFactor = value
     this._safariTransform = isSafari
-      ? `position: fixed; transform: scale(${(1 / this._workspaceScaleFactor)}); transform-origin: 0 0;`
+      ? `position: fixed; transform: scale(${1 / safariValue}); transform-origin: 0 0;`
       : ""
   }
 

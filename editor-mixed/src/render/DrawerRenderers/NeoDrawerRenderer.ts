@@ -10,8 +10,14 @@ import type { AnyBlock } from "../../blocks/Block"
 import { BlockType } from "../../blocks/configuration/BlockType"
 
 export class NeoDrawerRenderer extends BaseDrawerRenderer {
-  override maxWidth: number = 128
-  itemGap = 48
+  override maxWidth: number = Infinity // blocks keep their size, the drawer is scaled instead
+  itemGap = 32
+
+  /** Leaves enough space for the program on small screens */
+  protected override scaleFor(contentWidth: number): number {
+    const isSmall = typeof window !== "undefined" && window.innerWidth < 640
+    return Math.min(0.85, (isSmall ? 150 : 230) / contentWidth)
+  }
 
   protected override orderBlocks(
     blocks: { block: AnyBlock; count: number }[]
@@ -37,8 +43,7 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
 
     return {
       positions,
-      // fullWidth: blockSizes.reduce((acc, curr) => Math.max(acc, curr.size.fullWidth), 0) + 36,
-      fullWidth: 164,
+      fullWidth: blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth), 144) + 40,
       fullHeight: nextY,
     }
   }
@@ -47,7 +52,10 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     blocks.map(it => {
       const size = this.layouter.measureBlock(it.block)
       const fullHeight = size.fullHeight
-      if (fullHeight % 16 == 0) return
+      if (fullHeight % 16 == 0) {
+        this.blockRegistry.setSize(it.block, size)
+        return
+      }
       const targetHeight = Math.ceil(fullHeight / 16) * 16
       size.heights = size.heights.map(it => ({
         prop: it.prop,
@@ -60,15 +68,12 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
 
   renderDrawer(
     blocks: BlockCoordinateCount[],
-    contentWidth: number,
+    _contentWidth: number,
     _contentHeight: number,
     renderBlock: typeof BaseBlockRenderer.prototype.renderBlock
   ): TemplateResult<2> {
     return svg`
-      <rect width="${Math.max(contentWidth, this.minWidth)}" height="100%" fill="#fff" stroke="black" stroke-width="2" />
-      <rect width="${Math.max(contentWidth, this.minWidth)}" height="100%" fill="url(#studs)" opacity="0.5" transform="translate(4, 4)"/>
-      <rect width="4px" height="100%" x="0" fill="#505050" />
-      <rect height="4px" width="100%" y="0" fill="#505050" />
+      <rect x="-50%" y="-50%" width="200%" height="1000%" fill="url(#studs)" opacity="0.5" />
 
       ${blocks.map(
         (it, index) => svg`
@@ -111,7 +116,7 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
         }}
         role="button"
         tabindex="0"
-        aria-label=${expanded ? "Collapse Drawer" : "Expand Drawer"}>
+        aria-label=${expanded ? "Hide blocks" : "Show blocks"}>
         ${icon}
       </div>
 
@@ -124,13 +129,13 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1.5px solid #808080;
-          border-radius: 100%;
-          background-color: #ffffffa0;
-        }
-        .control-zoom:hover {
-          background-color: #dfdfdf;
+          border: 2px solid black;
+          background-color: #fdfcf8;
+          box-shadow: 3px 3px 0 black;
           cursor: pointer;
+        }
+        .expand-collapse:hover {
+          background-color: #ffe9a8;
         }
       </style>
     `

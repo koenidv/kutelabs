@@ -23,6 +23,9 @@ export interface BlockRInterface extends Emitter<BlockREvents> {
   getRegistered(block: AnyBlock): AnyRegisteredBlock
   getRegisteredById(id: string): AnyRegisteredBlock | undefined
 
+  /** Called when the data of any block changed */
+  onChanged?: () => void
+
   notifyDisconnecting(block: AnyBlock, from: AnyBlock): void
   notifyConnecting(block: AnyBlock, to: AnyBlock): void
 

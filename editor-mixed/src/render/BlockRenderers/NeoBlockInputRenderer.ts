@@ -94,7 +94,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
     onChange?: (value: boolean) => void,
     editable?: boolean
   ): TemplateResult<1> {
-    return this.renderInputButton(value ? "✅ Yes" : "❌ No", editable, () => onChange?.(!value))
+    return this.renderInputButton(value ? "✓ true" : "✗ false", editable, () => onChange?.(!value))
   }
 
   protected override renderInputNumber(
@@ -199,7 +199,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
   }
 
   protected override renderInputSelector(
-    _values: { id: string; display: string }[],
+    values: { id: string; display: string }[],
     selected: string
   ): TemplateResult<1> {
     return html`
@@ -215,7 +215,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
               d="m5 10l7 7l7-7" />
           </svg>
         </div>
-        <p style="font-family: monospace; font-size: 14px; font-weight: normal;">${selected}</p>
+        <p style="font-family: monospace; font-size: 14px; font-weight: normal;">${values.find(it => it.id === selected)?.display ?? selected}</p>
       </div>
     `
   }
@@ -227,7 +227,7 @@ export class NeoBlockInputRenderer extends BaseBlockInputRenderer {
     let itemText
     switch (type) {
       case "string":
-        itemText = "string"
+        itemText = "text"
         break
       case "int":
         itemText = "number"

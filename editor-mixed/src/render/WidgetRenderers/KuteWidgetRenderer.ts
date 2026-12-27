@@ -30,7 +30,7 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
         )}
       </div>
       <style>
-        button {
+        #editor-widgets [role="list"] button {
           background-color: transparent;
           font-family: monospace;
           line-height: 1.5;
@@ -39,11 +39,11 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
           padding: 0.5rem;
           border-radius: 0.3rem;
         }
-        button.selected {
+        #editor-widgets [role="list"] button.selected {
           background-color: #be93fe;
         }
-        button:hover {
-          background-color: lightblue;
+        #editor-widgets [role="list"] button:hover {
+          background-color: #ffe9a8;
         }
       </style>
     `
@@ -53,6 +53,7 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
     values,
     onEdited,
     renderItem,
+    newItem,
   }: EditListWidget<T>): TemplateResult<1> {
     const setValues = (newValues: T[]) => {
       onEdited(newValues)
@@ -94,7 +95,7 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
         )}
         <button
           class="edit-list-add"
-          @pointerup=${() => setValues([...values, undefined as any])}
+          @pointerup=${() => setValues([...values, newItem as T])}
           aria-label="Add element">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
             <g fill="none" stroke="currentColor" stroke-width="2">

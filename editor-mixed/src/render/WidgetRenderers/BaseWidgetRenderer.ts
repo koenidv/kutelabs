@@ -15,6 +15,7 @@ export type EditListWidget<T> = {
   values: T[]
   renderItem: (value: T, index: number, onChange: (value: T) => void) => TemplateResult<1>
   onEdited: (values: T[]) => void
+  newItem?: T
 }
 
 export type OverlayWidget = {
@@ -65,7 +66,15 @@ export abstract class BaseWidgetRenderer {
     this.dirty = false
 
     if (this.displayedWidget) {
-      const screenPos = this.position.toScreenCoordinates(this.workspaceRef.value!)
+      let screenPos = this.position.toScreenCoordinates(this.workspaceRef.value!)
+      if (this.displayedWidget.type != "overlay") {
+        // keep the whole widget visible
+        const { width, height } = this.workspaceRef.value!.getBoundingClientRect()
+        screenPos = new Coordinates(
+          Math.max(8, Math.min(screenPos.x, width - this.size.x - 12)),
+          Math.max(8, Math.min(screenPos.y, height - this.size.y - 12))
+        )
+      }
       return html`
         <div
           ${ref(this.widgetRef)}
@@ -83,12 +92,12 @@ export abstract class BaseWidgetRenderer {
   ): TemplateResult<1> {
     return html`
       <svg
-        style="position: absolute; top: 0; left: 0;"
+        style="position: absolute; top: 0; left: 0; overflow: visible;"
         width=${this.size.x}
         height=${this.size.y}
         color="${fill ?? "white"}"
         viewBox="0 0 ${this.size.x} ${this.size.y}">
-        ${this.renderWidgetBackground(this.size.x, this.size.y)}Ì
+        ${this.renderWidgetBackground(this.size.x, this.size.y)}
       </svg>
       <div
         style="position: relative; padding: ${this.containerPadding.top}% ${this.containerPadding
