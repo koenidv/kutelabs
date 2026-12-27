@@ -2,6 +2,7 @@
  * Pausable execution timeout
  */
 export class Timeout {
+  private total = 0
   private remaining = 0
   private lastStart = 0
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -16,6 +17,7 @@ export class Timeout {
     this.reset()
     return new Promise(resolve => {
       this.onElapsed = resolve
+      this.total = ms
       this.remaining = ms
       this.run()
     })
@@ -49,6 +51,14 @@ export class Timeout {
   public resume(): number {
     if (this.onElapsed !== null && this.timer === null) this.run()
     return this.remaining
+  }
+
+  /** Begin again with the full time, also if the timeout is paused. Does nothing if it's not running. */
+  public restart() {
+    if (this.onElapsed === null) return
+    if (this.timer) clearTimeout(this.timer)
+    this.remaining = this.total
+    this.run()
   }
 
   private run() {

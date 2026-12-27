@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fly } from "svelte/transition"
+  import { learner } from "../state/learner"
   import { celebrating } from "../state/state"
 
   const {
@@ -8,8 +9,8 @@
     nextTitle,
   }: { image: string; nextUrl?: string; nextTitle?: string } = $props()
 
-  const praises = ["You did it!", "That works!", "Boozle is impressed!", "Nailed it!", "So good!"]
-  let praise = $state(praises[0])
+  const praises = ["You did it", "That works", "I'm impressed", "Nailed it", "So good"]
+  let praise = $state("")
   let nextLink = $state<HTMLAnchorElement>()
 
   const reducedMotion =
@@ -17,7 +18,8 @@
 
   $effect(() => {
     if (!$celebrating) return
-    praise = praises[Math.floor(Math.random() * praises.length)]
+    const name = learner.getName()
+    praise = praises[Math.floor(Math.random() * praises.length)] + (name ? `, ${name}!` : "!")
     nextLink?.focus({ preventScroll: true })
   })
 </script>
@@ -34,7 +36,7 @@
       <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 grow self-center p-4 lg:pr-6">
         <div>
-          <p class="font-poppins font-black text-xl lg:text-2xl">{praise}</p>
+          <p class="font-poppins font-black text-xl lg:text-2xl [overflow-wrap:anywhere]">{praise}</p>
           <button
             class="neo-link text-sm"
             onclick={() => celebrating.set(false)}>Keep playing here</button>

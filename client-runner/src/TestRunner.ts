@@ -29,6 +29,10 @@ export enum TestResult {
 export type ExecutionConfig = {
   argNames: string[]
   entrypoint: string
+  /**
+   * Milliseconds the code can take for a single step. The whole program can take longer,
+   * otherwise long programs would fail on slow devices. Endless loops reach the maximum number of steps.
+   */
   timeout: number
   callbacks: CallbackCollection
   executionDelay?: number
@@ -197,14 +201,17 @@ export class TestRunner {
       this.executor.cancel?.()
       return
     }
-    if (!this.isWatchable) return resolve()
+    if (!this.isWatchable) {
+      this.executor.restartTimeout()
+      return resolve()
+    }
 
     const run = this.currentRun
     this.executor.pauseTimeout()
     setTimeout(
       () => {
         if (run !== this.currentRun) return
-        this.executor.resumeTimeout()
+        this.executor.restartTimeout()
         resolve()
       },
       Math.max(0, this.executionDelay) * this.speedup
@@ -220,6 +227,7 @@ export class TestRunner {
   private onResult(args: Args, result: any): void {
     this.firstCallFinished = true
     this.steps = 0
+    this.executor.restartTimeout()
     if (!this.currentCallbacks) throw new Error("No callbacks set")
 
     let anyFailed = false

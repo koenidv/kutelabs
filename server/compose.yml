@@ -20,6 +20,8 @@ services:
       - API_ORIGIN=https://test.api.kutelabs.koeni.dev
       # openssl rand -base64 32
       - AUTH_SECRET=${AUTH_SECRET:?}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kutelabs.rule=Host(`test.api.kutelabs.koeni.dev`)"

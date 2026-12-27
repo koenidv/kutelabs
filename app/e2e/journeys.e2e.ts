@@ -102,6 +102,17 @@ test("a field grows with its block while typing", async ({ page }) => {
     .toBe(true)
 })
 
+test("long programs aren't stopped on slow computers", async ({ page }) => {
+  test.setTimeout(90_000)
+  await openLesson(page, "loops/frog-choir")
+  await loadSolution(page, "loops/frog-choir")
+  await page.getByRole("button", { name: /^Fast speed/ }).click()
+  const devtools = await page.context().newCDPSession(page)
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: 8 })
+  await run(page).click()
+  await expect(celebration(page)).toBeVisible({ timeout: 60_000 })
+})
+
 test("only the section with the next lesson is open", async ({ page }) => {
   await openLesson(page, hello)
   await loadSolution(page, hello)

@@ -44,7 +44,7 @@ jobs:
           load: true
           tags: kutelabs-server:test
       -
-        # only images that start, reach a database and can create accounts are published
+        # only images that start, reach a database and can begin signing in are published
         name: Try the image
         run: |
           docker pull -q koenidv/kutelabs-transpiler:latest
@@ -52,11 +52,12 @@ jobs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             -e TRANSPILER_GVISOR=false -e TRANSPILER_NAME=koenidv/kutelabs-transpiler \
             -e AUTH_SECRET=only-for-this-test-only-for-this-test \
+            -e GOOGLE_CLIENT_ID=test -e GOOGLE_CLIENT_SECRET=test \
             kutelabs-server:test
           curl -sf --retry 15 --retry-delay 2 --retry-all-errors localhost:3000/auth/options || { docker logs server; exit 1; }
-          curl -sf localhost:3000/auth/sign-up/email \
+          curl -sf localhost:3000/auth/sign-in/social \
             -H 'Origin: https://kutelabs.koeni.dev' -H 'Content-Type: application/json' \
-            -d '{"name":"Boozle","email":"boozle@example.com","password":"snails are slow"}' > /dev/null || { docker logs server; exit 1; }
+            -d '{"provider":"google","callbackURL":"https://kutelabs.koeni.dev/learn"}' | grep accounts.google.com || { docker logs server; exit 1; }
           docker logs server
           docker rm -f server
       -

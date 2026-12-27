@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test"
 import { readdirSync, readFileSync } from "node:fs"
+import { codeFor } from "../../server/test/fakeGoogle"
 
 const root = new URL("../src/content/challenges/", import.meta.url).pathname
 
@@ -124,14 +125,19 @@ export const stacks = (page: Page) =>
 export const run = (page: Page) => page.getByRole("button", { name: "Run your code" })
 export const celebration = (page: Page) => page.locator(".celebration")
 
-/** Fills in the form for a new account, it has to be open */
-export async function signUp(page: Page, name: string) {
-  const email = `${crypto.randomUUID()}@example.com`
-  const password = "snails are slow"
-  await page.getByRole("button", { name: "I'm new" }).click()
-  await page.getByLabel("What should Boozle call you?").fill(name)
-  await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password").fill(password)
-  await page.getByRole("button", { name: "Create account" }).click()
-  return { email, password }
+/** Signs in with a made-up Google account, the dialog has to be open. The same email is the same person. */
+export async function signIn(page: Page, name: string, email = `${crypto.randomUUID()}@example.com`) {
+  const google = "https://accounts.google.com/**"
+  await page.route(google, route => {
+    const asked = new URL(route.request().url()).searchParams
+    const back = new URL(asked.get("redirect_uri")!)
+    back.searchParams.set("state", asked.get("state")!)
+    back.searchParams.set("code", codeFor({ sub: email, email, name: `${name} Example`, given_name: name }))
+    return route.fulfill({ status: 302, headers: { Location: back.href } })
+  })
+  const returned = page.waitForEvent("load")
+  await page.getByRole("button", { name: "Continue with Google" }).click()
+  await returned
+  await page.unroute(google)
+  return email
 }

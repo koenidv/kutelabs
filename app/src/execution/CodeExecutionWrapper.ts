@@ -17,7 +17,7 @@ import {
   editorRef,
   logState,
 } from "../state/state"
-import { BaseExecutionWrapper, type Run } from "./BaseExecutionWrapper"
+import { STEP_TIMEOUT, BaseExecutionWrapper, type Run } from "./BaseExecutionWrapper"
 import { appFeatures, filterCallbacks, getKotlinSignatures } from "./EnvironmentContext"
 import { transpileKtJs } from "./transpile"
 import { KotlinPreprocessor } from "./KotlinPreprocessor"
@@ -91,7 +91,7 @@ export class CodeExecutionWrapper extends BaseExecutionWrapper {
           argNames: editor.argnames(),
           entrypoint: transpiled.entrypoint ?? `transpiled.${editor.entrypoint()}`,
           callbacks: callbacks, // todo add external fun declarations in preprocessing
-          timeout: 1000,
+          timeout: STEP_TIMEOUT,
         })
       })
       .catch(err => {
