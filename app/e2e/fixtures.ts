@@ -40,7 +40,7 @@ export const test = base.extend<{ guard: void }>({
 export { expect }
 
 export async function openLesson(page: Page, id: string) {
-  await page.goto(`/learn/${id}`)
+  await page.goto(`/learn/${id}`, { waitUntil: "domcontentloaded" })
   await page.waitForFunction(
     () => (document.querySelector("editor-mixed") as any)?.getKotlin?.().length > 0
   )

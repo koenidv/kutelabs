@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Page, Route } from "@playwright/test"
 import {
   celebration,
   dragBlock,
@@ -129,3 +129,15 @@ test("unknown pages are friendly", async ({ page }) => {
   await page.getByRole("link", { name: "Go to the lessons" }).click()
   await expect(page).toHaveURL(/\/learn/)
 })
+
+for (const [name, block] of [
+  ["blocked", (route: Route) => route.abort()],
+  ["never answering", () => {}],
+] as const)
+  test(`lessons work with the login ${name}`, async ({ page }) => {
+    await page.route(url => url.hostname.includes("clerk"), block)
+    for (let i = 0; i < 4; i++) await openLesson(page, hello) // depended on which script was first
+    await loadSolution(page, hello)
+    await run(page).click()
+    await expect(celebration(page)).toBeVisible()
+  })

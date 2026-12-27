@@ -2,7 +2,7 @@
 import netlify from "@astrojs/netlify";
 import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
-import clerk from '@clerk/astro';
+import clerk from './integrations/optionalClerk.mjs';
 import { neobrutalism } from '@clerk/themes';
 import sentry from "@sentry/astro";
 import compress from "astro-compress";
