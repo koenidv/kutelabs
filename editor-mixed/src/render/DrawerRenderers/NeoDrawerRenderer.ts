@@ -12,6 +12,7 @@ import { BlockType } from "../../blocks/configuration/BlockType"
 export class NeoDrawerRenderer extends BaseDrawerRenderer {
   override maxWidth: number = Infinity // blocks keep their size, the drawer is scaled instead
   itemGap = 32
+  private contentWidth = 192
 
   /** Leaves enough space for the program on small screens */
   protected override scaleFor(contentWidth: number): number {
@@ -43,7 +44,8 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
 
     return {
       positions,
-      fullWidth: blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth), 144) + 40,
+      // doesn't get smaller when blocks are used, so nothing moves while working
+      fullWidth: this.contentWidth = blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth + 48), this.contentWidth),
       fullHeight: nextY,
     }
   }

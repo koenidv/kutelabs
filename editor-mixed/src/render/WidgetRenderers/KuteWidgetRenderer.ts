@@ -25,6 +25,9 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
               }}
               role="listitem">
               ${option.display}
+              ${option.description
+                ? html`<span style="opacity: 0.6; padding-left: 0.5rem;">${option.description}</span>`
+                : ""}
             </button>
           `
         )}

@@ -442,7 +442,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
     size: Coordinates,
     widgetSize: Coordinates,
     editable: boolean,
-    values: { id: string; display: string }[],
+    values: { id: string; display: string; description?: string }[],
     selected: string,
     onSelected: (id: string) => void,
     props: InternalBlockRenderProps
@@ -559,7 +559,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
    * @param props context properties to be passed down the block tree
    */
   protected abstract renderInputSelector(
-    values: { id: string; display: string }[],
+    values: { id: string; display: string; description?: string }[],
     selected: string
   ): TemplateResult<1>
 

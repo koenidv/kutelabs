@@ -47,8 +47,8 @@ export class NeoDragRenderer extends BaseDragRenderer {
 
   private renderRing({ globalPosition: { x, y } }: Connector): TemplateResult<2> {
     return svg`
-      <circle cx=${x} cy=${y} r="17" fill=${COLOR} stroke="black" stroke-width="2.5"/>
-      <circle cx=${x} cy=${y} r="6" fill="black"/>
+      <circle cx=${x} cy=${y} r="13" fill=${COLOR} stroke="black" stroke-width="2.5"/>
+      <circle cx=${x} cy=${y} r="4.5" fill="black"/>
     `
   }
 }

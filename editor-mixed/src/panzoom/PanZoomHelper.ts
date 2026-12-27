@@ -60,14 +60,40 @@ export class PanZoomHelper {
    * @param x left edge of the visible square
    * @param y top edge of the visible square
    * @param size width and height of the visible square
+   * @param animate move there smoothly, unless the user prefers less motion
    */
-  public setView(x: number, y: number, size: number) {
+  public setView(x: number, y: number, size: number, animate = false) {
     this.setInitialWorkspaceSize()
+    if (this.animation) cancelAnimationFrame(this.animation)
+    this.animation = null
+    const from = this.workspaceRef.value?.viewBox.baseVal
+    if (animate && from && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const { x: fromX, y: fromY, width: fromSize } = from
+      const start = performance.now()
+      const step = (now: number) => {
+        const progress = Math.min(1, Math.max(0, (now - start) / 220))
+        const eased = 1 - (1 - progress) ** 3
+        this.applyView(
+          fromX + (x - fromX) * eased,
+          fromY + (y - fromY) * eased,
+          fromSize + (size - fromSize) * eased
+        )
+        if (progress < 1) this.animation = requestAnimationFrame(step)
+        else this.notifyScale(size)
+      }
+      this.animation = requestAnimationFrame(step)
+      return
+    }
+    this.applyView(x, y, size)
+    this.notifyScale(size)
+  }
+
+  private animation: number | null = null
+
+  private applyView(x: number, y: number, size: number) {
     ;[this.workspaceRef, ...this.syncRefs].forEach(({ value }) =>
       value?.setAttribute("viewBox", `${x} ${y} ${size} ${size}`)
     )
-    this.removeWidgets()
-    this.notifyScale(size)
   }
 
   /** Update the scale, for example because the editor was resized */
@@ -84,6 +110,8 @@ export class PanZoomHelper {
 
   private pan(deltaX: number, deltaY: number, panFactor = this.panSpeed) {
     this.movedByUser = true
+    if (this.animation) cancelAnimationFrame(this.animation)
+    this.animation = null
     const viewBox = this.workspaceRef?.value?.viewBox.baseVal
     if (!viewBox) {
       console.error("Could not pan; Workspace not initialized")

@@ -56,8 +56,8 @@ export class DragHelper {
   private startPos = Coordinates.zero
   private dragX = 0
   private dragY = 0
-  private currentTouchX = 0
-  private currentTouchY = 0
+  private pointerX = 0
+  private pointerY = 0
 
   //#region Start Drag
 
@@ -91,9 +91,16 @@ export class DragHelper {
       playDisconnected()
     }
 
-    this.startPos = this.determineBlockStartPosition(this.dragged, draggedParent)
+    const isTouch = typeof TouchEvent != "undefined" && evt instanceof TouchEvent
+    const { clientX, clientY } = isTouch ? evt.touches[0] : (evt as MouseEvent)
+    this.pointerX = clientX
+    this.pointerY = clientY
+    this.startPos = this.determineBlockStartPosition(this.dragged, draggedParent, {
+      x: clientX,
+      y: clientY,
+    })
 
-    if (typeof TouchEvent != "undefined" && evt instanceof TouchEvent) this.handleTouchStart(evt)
+    if (isTouch) this.handleTouchStart(evt)
 
     this.afterDrag(this.dragged, this.dragX, this.dragY, true)
     this.workspaceRef.value.style.cursor = "grabbing"
@@ -107,8 +114,6 @@ export class DragHelper {
    * @param evt Touch start event
    */
   private handleTouchStart(evt: TouchEvent) {
-    this.currentTouchX = evt.touches[0].clientX
-    this.currentTouchY = evt.touches[0].clientY
     // attaching touch events to the target as they would break on rerender
     // see https://stackoverflow.com/questions/33298828/touch-move-event-dont-fire-after-touch-start-target-is-removed
     const onTouchMove = this.touchDrag.bind(this) as EventListener
@@ -162,18 +167,28 @@ export class DragHelper {
    * Adjusts the current drag delta for blocks moved from the drawer
    * @param block currently dragged block
    * @param target target element in drag start event
+   * @param pointer screen position of the mouse or finger
    * @returns global position of the block, with a side effect on dragX and dragY
    */
-  private determineBlockStartPosition(block: AnyRegisteredBlock, target: HTMLElement): Coordinates {
-    if (!block.block.isInDrawer) return block.globalPosition
+  private determineBlockStartPosition(
+    block: AnyRegisteredBlock,
+    target: Element,
+    pointer: { x: number; y: number }
+  ): Coordinates {
+    const position = block.globalPosition
+    const drawerCtm = (target as SVGGraphicsElement).ownerSVGElement?.getScreenCTM()
+    if (!block.block.isInDrawer || !drawerCtm) return position
 
     // let drag vector point from actual workspace position drawer-space position
     // connector selection relies on this offset because connector positions are not recalculated during drag
     const ctm = this.workspaceRef.value!.getScreenCTM()!
 
-    this.dragX = (target.getBoundingClientRect().x - ctm.e) / ctm.a - block.globalPosition.x
-    this.dragY = (target.getBoundingClientRect().y - ctm.f) / ctm.d - block.globalPosition.y
-    return block.globalPosition
+    // the drawer might have another scale, so keep the same point of the block below the pointer
+    const grabbedX = (pointer.x - drawerCtm.e) / drawerCtm.a - position.x
+    const grabbedY = (pointer.y - drawerCtm.f) / drawerCtm.d - position.y
+    this.dragX = (pointer.x - ctm.e) / ctm.a - grabbedX - position.x
+    this.dragY = (pointer.y - ctm.f) / ctm.d - grabbedY - position.y
+    return position
   }
 
   //#region Update Drag
@@ -187,10 +202,7 @@ export class DragHelper {
     if (!this.dragged) return
     evt.preventDefault()
 
-    const ctm = this.workspaceRef.value!.getScreenCTM()!
-    this.dragX += evt.movementX / ctm.a
-    this.dragY += evt.movementY / ctm.d
-
+    this.movePointer(evt)
     this.afterDrag(this.dragged, this.dragX, this.dragY)
   }
 
@@ -204,14 +216,16 @@ export class DragHelper {
     if (!this.dragged || evt.touches.length != 1) return
     evt.preventDefault()
 
-    const ctm = this.workspaceRef.value!.getScreenCTM()!
-    this.dragX += (evt.touches[0].clientX - this.currentTouchX) / ctm.a
-    this.dragY += (evt.touches[0].clientY - this.currentTouchY) / ctm.d
-
-    this.currentTouchX = evt.touches[0].clientX
-    this.currentTouchY = evt.touches[0].clientY
-
+    this.movePointer(evt.touches[0])
     this.afterDrag(this.dragged, this.dragX, this.dragY, false)
+  }
+
+  private movePointer({ clientX, clientY }: { clientX: number; clientY: number }) {
+    const ctm = this.workspaceRef.value!.getScreenCTM()!
+    this.dragX += (clientX - this.pointerX) / ctm.a
+    this.dragY += (clientY - this.pointerY) / ctm.d
+    this.pointerX = clientX
+    this.pointerY = clientY
   }
 
   /**
@@ -306,7 +320,7 @@ export class DragHelper {
     this.renderer.remove()
     this.startPos = Coordinates.zero
     this.dragX = this.dragY = 0
-    this.currentTouchX = this.currentTouchY = 0
+    this.pointerX = this.pointerY = 0
   }
 
   //#region Utils

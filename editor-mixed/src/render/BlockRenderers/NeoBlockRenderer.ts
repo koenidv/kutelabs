@@ -35,6 +35,26 @@ import { BlockMarking, type InternalBlockRenderProps, type SvgResult } from "./B
 import { BlockInputIcon } from "./InputIcon"
 import { NeoBlockInputRenderer } from "./NeoBlockInputRenderer"
 
+const OPERATOR_DESCRIPTIONS: Record<string, string> = {
+  "==": "the same",
+  "!=": "different",
+  ">": "bigger",
+  ">=": "bigger or the same",
+  "<": "smaller",
+  "<=": "smaller or the same",
+  "+": "add",
+  "-": "subtract",
+  "*": "multiply",
+  "/": "divide",
+  "%": "remainder",
+}
+const operatorOptions = (operators: Record<string, string>) =>
+  Object.values(operators).map(id => ({
+    id,
+    display: id,
+    description: OPERATOR_DESCRIPTIONS[id],
+  }))
+
 export class NeoBlockRenderer extends BaseBlockRenderer {
   protected readonly inputRenderer: BaseBlockInputRenderer
 
@@ -700,11 +720,14 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     return svg`
       ${this.inputRenderer.inputSelector(
         registered,
-        new Coordinates(6, 6),
-        new Coordinates(size.fullWidth - 12, size.fullHeight - 12),
+        new Coordinates(8, size.fullHeight / 2 - 18),
+        new Coordinates(size.fullWidth - 16, 36),
         new Coordinates(200, 110),
         block.data.editable ?? true,
-        Object.entries(LogicJunctionMode).map(([display, id]) => ({ id, display })),
+        [
+          { id: LogicJunctionMode.And, display: "and", description: "both" },
+          { id: LogicJunctionMode.Or, display: "or", description: "at least one" },
+        ],
         block.data.mode,
         (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicJunctionMode })),
         props
@@ -720,11 +743,11 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     return svg`
       ${this.inputRenderer.inputSelector(
         registered,
-        new Coordinates(6, 6),
-        new Coordinates(size.fullWidth - 12, size.fullHeight - 12),
+        new Coordinates(8, size.fullHeight / 2 - 18),
+        new Coordinates(size.fullWidth - 16, 36),
         new Coordinates(200, 200),
         block.data.editable ?? true,
-        Object.entries(LogicComparisonOperator).map(([display, id]) => ({ id, display })),
+        operatorOptions(LogicComparisonOperator),
         block.data.mode,
         (id: string) => block.updateData(cur => ({ ...cur, mode: id as LogicComparisonOperator })),
         props
@@ -740,11 +763,11 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     return svg`
       ${this.inputRenderer.inputSelector(
         registered,
-        new Coordinates(6, 6),
-        new Coordinates(size.fullWidth - 14, size.fullHeight - 12),
+        new Coordinates(8, size.fullHeight / 2 - 18),
+        new Coordinates(size.fullWidth - 16, 36),
         new Coordinates(200, 200),
         block.data.editable ?? true,
-        Object.entries(MathOperation).map(([display, id]) => ({ id, display })),
+        operatorOptions(MathOperation),
         block.data.mode,
         (id: string) => block.updateData(cur => ({ ...cur, mode: id as MathOperation })),
         props

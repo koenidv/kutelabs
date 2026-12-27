@@ -6,6 +6,7 @@ import type {
   BlockDataFunctionReference,
   BlockDataValue,
   BlockDataVariable,
+  BlockDataVariableInit,
 } from "../../blocks/configuration/BlockData"
 import { BlockType } from "../../blocks/configuration/BlockType"
 import { DataType } from "../../blocks/configuration/DataType"
@@ -212,11 +213,11 @@ export class NeoLayouter extends BaseLayouter {
       case BlockType.Variable:
         size.addWidth(
           WidthProp.Left,
-          Math.round(((block.data as BlockDataVariable).name.length * 7.9 + 12) / 16) * 16
+          Math.max(48, Math.ceil(((block.data as BlockDataVariable).name.length * 9.7 + 14) / 16) * 16)
         )
         break
       case BlockType.VarInit:
-        size.addWidth(WidthProp.Right, VARINIT_WIDTH)
+        size.addWidth(WidthProp.Right, this.variableInitWidth(block))
         size.addHeight(HeightProp.Tail, DEFAULT_TAIL_HEIGHT)
         break
       case BlockType.FunctionInvoke: {
@@ -278,6 +279,15 @@ export class NeoLayouter extends BaseLayouter {
     }
 
     return size
+  }
+
+  /** Leaves enough space to show the whole name */
+  private variableInitWidth(block: AnyBlock): number {
+    const { name, type } = block.data as BlockDataVariableInit<DataType>
+    if (block.isInDrawer) return VARINIT_WIDTH
+    const nameWidth = name.slice(0, 24).length * 9.3 + 18
+    const fields = type == DataType.Dynamic ? nameWidth + 56 : nameWidth * 2 + 52
+    return Math.max(VARINIT_WIDTH, Math.ceil(fields / 16) * 16)
   }
 
   protected calculateBlockPosition(

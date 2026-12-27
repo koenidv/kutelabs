@@ -5,7 +5,7 @@ import { FocusTrap } from "../../util/FocusTrap"
 
 export type SelectorWidget = {
   type: "selector"
-  options: { id: string; display: string }[]
+  options: { id: string; display: string; description?: string }[]
   selected: string
   onSelected: (id: string) => boolean
 }

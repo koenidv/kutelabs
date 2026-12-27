@@ -18,6 +18,7 @@ import { applyData } from "./schema/schemaParser"
 import { serialize, type EditorState } from "./schema/serializer"
 import { History } from "./history/History"
 import { KotlinWriter, type KotlinLine } from "./compile/KotlinWriter"
+import { findIncomplete, type IncompleteBlock } from "./compile/findIncomplete"
 import { findShadowedActiveElement } from "./util/DOMUtils"
 import { isMuted, setMuted } from "./util/sound"
 import { isSafari } from "./util/browserCheck"
@@ -371,7 +372,8 @@ export class EditorMixed extends LitElement {
     else changed = this.history.push(state)
     if (!changed) return
 
-    if (loading == "initial" && !this.panzoomHelper.movedByUser) this.fitToView()
+    if (!this.panzoomHelper.movedByUser && (loading == "initial" || this.isOutOfView()))
+      this.fitToView(loading != "initial")
     this.requestUpdate()
     this.dispatchEvent(
       new CustomEvent<ProgramChange>("program-change", { detail: { state, initial: loading == "initial" } })
@@ -454,13 +456,35 @@ export class EditorMixed extends LitElement {
     if (state) this.applyState(state, "history")
   }
 
+  /** Finds blocks that can't be executed yet, because something is missing. Blocks are listed in reading order. */
+  public findIncomplete(): IncompleteBlock[] {
+    return this.blockRegistry.root ? findIncomplete(this.blockRegistry.root) : []
+  }
+
   /** The current program as readable Kotlin */
   public getKotlin(): KotlinLine[] {
     return this.blockRegistry.root ? new KotlinWriter().write(this.blockRegistry.root) : []
   }
 
+  /** Checks if any block can't be seen completely */
+  private isOutOfView(): boolean {
+    const svg = this.workspaceRef.value
+    const ctm = svg?.getScreenCTM()
+    if (!svg || !ctm) return false
+    const bounds = svg.getBoundingClientRect()
+    return (this.blockRegistry.root?.blocks ?? [])
+      .flatMap(it => it.block.allConnectedRecursive)
+      .some(it => {
+        const { globalPosition, size } = this.blockRegistry.getRegistered(it)
+        return (
+          (globalPosition.x + size.fullWidth) * ctm.a + ctm.e > bounds.right ||
+          (globalPosition.y + size.fullHeight) * ctm.d + ctm.f > bounds.bottom
+        )
+      })
+  }
+
   /** Moves and scales the workspace, so all blocks are visible next to the drawer */
-  public fitToView() {
+  public fitToView(animate = false) {
     const bounds = this.workspaceRef.value?.getBoundingClientRect()
     const blocks = this.blockRegistry.root?.blocks.flatMap(it => it.block.allConnectedRecursive)
     if (!bounds?.width || !bounds.height || !blocks?.length) return
@@ -484,8 +508,9 @@ export class EditorMixed extends LitElement {
     // blocks should stay readable, even if that means some of them are not visible
     const scale = Math.min(space.x / width, space.y / height).coerceIn(isSmall ? 0.5 : 0.6, 1.1)
     const start = {
-      x: drawerWidth + margin.x + Math.max(0, (space.x - width * scale) / 2),
-      y: margin.y + Math.max(0, (space.y - height * scale) / (this.minimal ? 2 : 4)),
+      // programs grow to the right and to the bottom while they are edited
+      x: drawerWidth + margin.x + (this.minimal ? Math.max(0, (space.x - width * scale) / 2) : 0),
+      y: margin.y + (this.minimal ? Math.max(0, (space.y - height * scale) / 2) : 0),
     }
 
     // the view is a square in the center of the workspace
@@ -493,7 +518,8 @@ export class EditorMixed extends LitElement {
     this.panzoomHelper.setView(
       left - (start.x - (bounds.width - square) / 2) / scale,
       top - (start.y - (bounds.height - square) / 2) / scale,
-      square / scale
+      square / scale,
+      animate
     )
     this.panzoomHelper.movedByUser = false
   }
