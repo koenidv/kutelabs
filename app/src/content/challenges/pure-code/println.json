@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 10,
+    "title": "Say it in Kotlin",
+    "description": "Your first line of real Kotlin",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#be93fe",
+    "character": "laptop",
+    "dialog": {
+      "static": "No blocks this time, just text. This is how Kotlin programmers work every day.\n\nYou already know all the pieces. `fun main() { ... }` is the orange **main** block, and everything between the curly brackets runs from top to bottom. The **print** block is written `println(...)`, with the message in double quotes.\n\nAdd a line that prints **Hello Kotlin**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Hello Kotlin with println.",
+  "hints": [
+    "Click between the curly brackets and type a new line.",
+    "A print block becomes println followed by round brackets.",
+    "Type println(\"Hello Kotlin\") inside main."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "hello": {
+          "description": "Boozle reads Hello Kotlin",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Hello Kotlin\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Add println(\\\"Hello Kotlin\\\") between the curly brackets.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun main() {\n    println(\"Hello Kotlin\")\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun main() {\n    // type your line here\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "main"
+  }
+}

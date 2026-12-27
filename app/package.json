@@ -8,6 +8,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "test": "bun test",
+    "test:e2e": "playwright test",
     "astro": "astro"
   },
   "dependencies": {
@@ -43,8 +44,10 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@iconify/svelte": "^4.1.0",
     "@iconify-json/humbleicons": "^1.2.6",
-    "@iconify-json/svg-spinners": "^1.2.2"
+    "@iconify-json/svg-spinners": "^1.2.2",
+    "@iconify/svelte": "^4.1.0",
+    "@playwright/test": "^1.66.1",
+    "ajv": "^8.21.0"
   }
 }

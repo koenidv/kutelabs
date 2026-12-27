@@ -2,19 +2,22 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 30,
-    "title": "Something to work with",
-    "description": "Most challenges will give you some values to work with, this is how it works.",
+    "title": "A message from outside",
+    "description": "Programs can receive a value when they start",
     "published": "2024-01-01T00:00:00Z",
-    "color": "#FFADC4",
-    "imageStart": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "color": "#ffadc4",
+    "character": "mailbox",
     "dialog": {
-      "static": "Going forward, most challenges will you give you some inputs you'll work on.\n\n You can use these just like any other variable, but you can't change their value.\n\n Your task here is simple:<br/>**Print the input value you're given, increased by 1.**"
+      "static": "Kit is planning the party and sends me a note with the number of guests.\n\nPrograms can get notes like that too. The value arrives when the program starts and is called an **input**. Here the input is called **guests**. You find it as a pink block, and you can read it like any variable, but you cannot change it.\n\nPrint the number of **guests** from the note."
     },
     "confetti": true
   },
+  "goal": "Print the input guests.",
+  "hints": [
+    "Look at the orange main block. It tells you that guests comes in.",
+    "Add a print block to main. The pink guests block is ready to use.",
+    "Put the pink guests block into the print block, then press run."
+  ],
   "environment": {
     "language": "js",
     "appFeatures": []
@@ -23,47 +26,40 @@
     {
       "args": [
         [
-          2
+          3
         ],
         [
           0
         ],
         [
-          20
+          12
         ],
         [
-          542
-        ],
-        [
-          -10
+          7
         ]
       ],
       "run": {
-        "printUpdated": {
-          "function": "({args,result,callbacks})=>{const cc = callbacks['console.log']; if(!cc.wasCalled()) return false; return cc.wasCalledWith(([arg0]) => arg0 == args[0] + 1 && typeof arg0 === 'number')};",
-          "description": "Print your result"
+        "printInput": {
+          "description": "Boozle repeats the number of guests",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0]]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print the pink guests block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `With ${args[0]} guests the Output say \"${got}\". Print the guests block, not a number you typed.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
         }
       }
     }
   ],
-  "editor": {
-    "type": "mixed",
+  "solution": {
     "initialBlocks": [
       {
-        "coordinates": {
-          "x": 300,
-          "y": 250
-        },
         "block": {
           "type": "function",
           "data": {
             "name": "main",
             "params": [
               {
-                "type": "int",
-                "name": "input"
+                "name": "guests",
+                "type": "int"
               }
-            ]
+            ],
+            "paramsEditable": false
           },
           "connectedBlocks": [
             {
@@ -71,28 +67,58 @@
               "type": "expression",
               "data": {
                 "expression": "Println"
-              }
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "guests"
+                  }
+                }
+              ]
             }
           ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "guests",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
         }
       }
     ],
     "initialDrawerBlocks": [
       {
-        "type": "value",
+        "type": "expression",
         "data": {
-          "type": "int",
-          "value": 0,
-          "editable": true
+          "expression": "Println"
         },
+        "connectedBlocks": [],
         "count": 1
-      },
-      {
-        "type": "math_operation",
-        "data": {
-          "operator": "+",
-          "editable": true
-        }
       }
     ],
     "mainFunction": "main"

@@ -1,0 +1,240 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 70,
+    "title": "Found it!",
+    "description": "Stop a loop when you have what you need",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#9bf6ff",
+    "character": "stop",
+    "dialog": {
+      "static": "My left sock, the blue one with stars, is lost somewhere. I check the socks one by one. When I find the **blue** one, there is no reason to check the rest.\n\nThe **stop loop** block ends a loop right away. On its own it would stop in round one, so put it inside an **if** block that asks if the sock is **blue**.\n\nPrint every sock first, then stop when it is **blue**."
+    },
+    "confetti": true
+  },
+  "goal": "Print the socks one by one, and stop after the blue one.",
+  "hints": [
+    "Use for each over socks. Print the sock, then add an if block below the print.",
+    "The if block asks: sock == blue. Type blue into the text block.",
+    "Put the stop loop block inside the if block. The blue sock is still printed, the socks after it are not."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "red",
+            "blue",
+            "green"
+          ]
+        ],
+        [
+          [
+            "blue",
+            "red"
+          ]
+        ],
+        [
+          [
+            "red",
+            "green",
+            "dots"
+          ]
+        ],
+        [
+          [
+            "dots",
+            "blue",
+            "plain",
+            "blue"
+          ]
+        ]
+      ],
+      "run": {
+        "search": {
+          "description": "Boozle stops looking after the blue sock",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=((() => { const i = args[0].indexOf('blue'); return i < 0 ? args[0] : args[0].slice(0, i + 1) })()).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"No sock was printed yet. Print the sock inside the for each block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Boozle stopped after ${out.length} of ${want.length} socks. The loop should only stop at the blue sock.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Print each sock, one after the other.`}}if(out.length>want.length)return `Boozle kept looking after the blue sock. Is the stop loop block inside the if block, and does the if ask for blue?`;return true;}"
+        },
+        "stop": {
+          "description": "Boozle uses the stop loop block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/break/.test(code))return \"Use the stop loop block inside the if block, so the loop ends early.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "socks",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "for_each",
+              "data": {
+                "name": "sock"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "socks"
+                  }
+                },
+                {
+                  "on": "inner",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "sock"
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "conditional",
+                      "elsebranch": false,
+                      "connectedBlocks": [
+                        {
+                          "on": "conditional",
+                          "type": "logic_comparison",
+                          "data": {
+                            "mode": "=="
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "comparisonInput",
+                              "type": "variable",
+                              "data": {
+                                "name": "sock"
+                              }
+                            },
+                            {
+                              "on": "comparisonInput",
+                              "type": "value",
+                              "data": {
+                                "type": "string",
+                                "value": "blue"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "on": "ifTrue",
+                          "type": "expression",
+                          "data": {
+                            "expression": "Break"
+                          },
+                          "connectedBlocks": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "socks",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "for_each",
+        "data": {
+          "name": "sock"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "conditional",
+        "elsebranch": false,
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": "=="
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Break"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

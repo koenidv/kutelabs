@@ -1,0 +1,201 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "One step after another",
+    "description": "Boozle makes toast, but the steps got mixed up",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffd166",
+    "character": "order",
+    "dialog": {
+      "static": "I want toast with jam, but my steps got mixed up.\n\nA computer does exactly what the blocks say, **one after the other, from top to bottom**. If the order is wrong, the result is wrong too. Nobody wants jam on a plate and toast in the toaster.\n\nDrag the three loose blocks into **main**, so I make my toast in a sensible order."
+    },
+    "confetti": true
+  },
+  "goal": "Put the three steps in the right order.",
+  "hints": [
+    "Think about what you do first when you make toast.",
+    "The bread has to be toasted before it gets jam.",
+    "Toast the bread, spread the jam, eat the toast."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "order": {
+          "description": "Boozle makes toast in the right order",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Toast bread\",\"Add jam\",\"Eat toast\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing happened yet. Drag the loose blocks into main, then press run.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of the 3 steps are in main. Drag the other ones in too.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Step ${i+1} is \"${got}\". Does that really come ${i==0?'first':i==1?'second':'last'}?`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Toast bread",
+                    "editable": false
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Add jam",
+                        "editable": false
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Eat toast",
+                            "editable": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "expression",
+          "data": {
+            "expression": "Println"
+          },
+          "connectedBlocks": [
+            {
+              "on": "input",
+              "type": "value",
+              "data": {
+                "type": "string",
+                "value": "Eat toast",
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 110
+        }
+      },
+      {
+        "block": {
+          "type": "expression",
+          "data": {
+            "expression": "Println"
+          },
+          "connectedBlocks": [
+            {
+              "on": "input",
+              "type": "value",
+              "data": {
+                "type": "string",
+                "value": "Add jam",
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "expression",
+          "data": {
+            "expression": "Println"
+          },
+          "connectedBlocks": [
+            {
+              "on": "input",
+              "type": "value",
+              "data": {
+                "type": "string",
+                "value": "Toast bread",
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 180
+        }
+      }
+    ],
+    "hideDrawer": true,
+    "mainFunction": "main"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 70,
+    "title": "Kit's party shop",
+    "description": "Put it all together in one program",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffdac1",
+    "character": "celebrate",
+    "dialog": {
+      "static": "Kit's party is coming and I need a plan for the snacks. This program uses everything you know: a function, a list, a loop and an if.\n\nFinish the **price** function (toast 2, apple 1, anything else 3). Then, in **party**, add up the price of every snack for each guest and print **Total** and the number, like `Total: 12`. Last: above 30 print **Big party**, otherwise **Cozy party**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Total: and the price, then Big party above 30, else Cozy party.",
+  "hints": [
+    "Start with price: if (snack == \"toast\") { return 2 }, then an else if for apple, then return 3.",
+    "In party, go through every snack with for and add price(snack) to cost. Multiply by guests, then print.",
+    "println(\"Total: \" + total) prints the total, then an if with total > 30 decides the last line."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          2
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          0
+        ]
+      ],
+      "run": {
+        "shop": {
+          "description": "Boozle prints the total and the party size",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const total=args[0]*6;const want=['Total: '+total,total>30?'Big party':'Cozy party'];if(out.length===0)return 'Nothing was printed. Finish the party function.';const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ');if(norm(out[0])!==norm(want[0]))return `With ${args[0]} guests the first line says \"${out[0]}\", but it should say \"${want[0]}\". A guest eats toast (2), an apple (1) and a banana (3).`;if(out.length<2)return 'The last line is missing. Print Big party or Cozy party.';if(norm(out[1])!==norm(want[1]))return `With ${args[0]} guests the second line says \"${out[1]}\", but it should say \"${want[1]}\". Is the limit 30, and is it above 30 for Big party?`;if(out.length>2)return 'Too many lines were printed. Only the total and one party size are needed.';return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun price(snack: String): Int {\n    if (snack == \"toast\") {\n        return 2\n    } else if (snack == \"apple\") {\n        return 1\n    }\n    return 3\n}\n\nfun party(guests: Int) {\n    val snacks = listOf(\"toast\", \"apple\", \"banana\")\n    var cost = 0\n    for (snack in snacks) {\n        cost = cost + price(snack)\n    }\n    val total = cost * guests\n    println(\"Total: \" + total)\n    if (total > 30) {\n        println(\"Big party\")\n    } else {\n        println(\"Cozy party\")\n    }\n}\n\nfun main() {\n    party(4)\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun price(snack: String): Int {\n    // toast costs 2, apple costs 1, anything else costs 3\n    return 0\n}\n\nfun party(guests: Int) {\n    val snacks = listOf(\"toast\", \"apple\", \"banana\")\n    var cost = 0\n    // add the price of every snack to cost\n\n    val total = cost * guests\n    // print the total, then Big party or Cozy party\n}\n\nfun main() {\n    party(4)\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "party",
+    "argnames": [
+      "guests"
+    ]
+  }
+}

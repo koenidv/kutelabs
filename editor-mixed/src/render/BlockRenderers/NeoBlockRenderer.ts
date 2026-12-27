@@ -17,6 +17,7 @@ import {
   DataType,
   DataTypeNames,
   isArrayType,
+  kotlinType,
   SelectableDataTypes,
   simpleTypeFromArrayType,
 } from "../../blocks/configuration/DataType"
@@ -329,8 +330,24 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
 
     let params: TemplateResult<2>[] = []
     let accY = size.heads[0]
+    const areParamsEditable = block.data.paramsEditable ?? !block.data.isMain
 
     block.data.params.map((param, index) => {
+      if (!areParamsEditable) {
+        const height = size.heads[index + 1] ?? 6
+        params.push(svg`
+          <text
+            x="24"
+            y=${accY + (height - 6) / 2}
+            fill="white"
+            font-family="monospace"
+            font-size="14"
+            alignment-baseline="middle"
+          >${param.name}<tspan opacity="0.75" alignment-baseline="middle">: ${kotlinType(param.type)}</tspan></text>
+        `)
+        accY += height
+        return
+      }
       params.push(
         this.inputRenderer.inputString(
           registered,
@@ -339,7 +356,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             (size.fullWidth - 8 - size.heads[index + 1]) / 2 - 3,
             (size.heads[index + 1] ?? 6) - 6
           ),
-          !block.isInDrawer && (block.data.paramsEditable ?? !block.data.isMain),
+          !block.isInDrawer,
           param.name,
           (name: string) => {
             block.updateData(cur => ({
@@ -360,7 +377,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             (size.heads[index + 1] ?? 6) - 6
           ),
           new Coordinates(200, 264),
-          !block.isInDrawer && (block.data.paramsEditable ?? !block.data.isMain),
+          !block.isInDrawer,
           SelectableDataTypes.map(id => ({ id, display: DataTypeNames[id] })),
           param.type,
           (id: string) =>
@@ -376,7 +393,7 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
           registered,
           new Coordinates(12 + (size.fullWidth - 15 - size.heads[index + 1]) + 3, accY),
           new Coordinates((size.heads[index + 1] ?? 6) - 6, (size.heads[index + 1] ?? 6) - 6),
-          !block.isInDrawer && (block.data.paramsEditable ?? !block.data.isMain),
+          !block.isInDrawer,
           { label: `Remove parameter ${param.name}` },
           () => {
             block.updateData(cur => ({
@@ -392,13 +409,13 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
       accY += size.heads[index + 1]
     })
 
-    if (block.data.paramsEditable ?? !block.data.isMain) {
+    if (areParamsEditable) {
       params.push(
         this.inputRenderer.inputButton(
           registered,
           new Coordinates(6, accY),
           new Coordinates(size.fullWidth - 12, (size.heads[block.data.params.length + 1] ?? 5) - 6),
-          !block.isInDrawer && (block.data.paramsEditable ?? !block.data.isMain),
+          !block.isInDrawer,
           "Param",
           () => {
             block.updateData(cur => ({

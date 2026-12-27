@@ -1,0 +1,308 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "More than two choices",
+    "description": "Gold, silver or bronze? Chain your questions",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffdac1",
+    "character": "crossroads",
+    "dialog": {
+      "static": "Kit and I race snails. Pip is slow, but still gets a medal: gold, silver or bronze, depending on the **score**.\n\nThree results need two questions. Ask the first one. If the answer is _no_, the **else** part asks the second question, using another **if/else** block put right inside it. Like a path that splits again.\n\nBuild it: score above 80 prints **Gold**, score above 40 prints **Silver**, anything else prints **Bronze**. Both questions are ready on the right."
+    },
+    "confetti": true
+  },
+  "goal": "Print Gold above 80, Silver above 40, otherwise Bronze.",
+  "hints": [
+    "Put the first if/else (score > 80) into main. Its else part is where the second if/else goes.",
+    "The second if/else asks score > 40. Its top part prints Silver, its else part prints Bronze.",
+    "Top: Gold. Inside else: if score > 40 then Silver, else Bronze."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          95
+        ],
+        [
+          81
+        ],
+        [
+          80
+        ],
+        [
+          60
+        ],
+        [
+          41
+        ],
+        [
+          40
+        ],
+        [
+          5
+        ]
+      ],
+      "run": {
+        "medal": {
+          "description": "Pip gets the right medal for every score",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0] > 80 ? 'Gold' : args[0] > 40 ? 'Silver' : 'Bronze']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Put an if/else block into main and print a medal in each part.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `With a score of ${args[0]} the medal should be ${want[0]}, but it says ${got}. Check the questions: above 80 is Gold, above 40 is Silver.`}}if(out.length>want.length)return `With a score of ${args[0]} only one medal should be printed, but there are ${out.length} lines. Is a print block outside the else part?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "score",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": true,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": ">"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "score"
+                      }
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 80,
+                        "editable": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Gold"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifFalse",
+                  "type": "conditional",
+                  "elsebranch": true,
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "logic_comparison",
+                      "data": {
+                        "mode": ">"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "comparisonInput",
+                          "type": "variable",
+                          "data": {
+                            "name": "score"
+                          }
+                        },
+                        {
+                          "on": "comparisonInput",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 40,
+                            "editable": false
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifTrue",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Silver"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifFalse",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Bronze"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "score",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "logic_comparison",
+          "data": {
+            "mode": ">"
+          },
+          "connectedBlocks": [
+            {
+              "on": "comparisonInput",
+              "type": "variable",
+              "data": {
+                "name": "score"
+              }
+            },
+            {
+              "on": "comparisonInput",
+              "type": "value",
+              "data": {
+                "type": "int",
+                "value": 80,
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 60
+        }
+      },
+      {
+        "block": {
+          "type": "logic_comparison",
+          "data": {
+            "mode": ">"
+          },
+          "connectedBlocks": [
+            {
+              "on": "comparisonInput",
+              "type": "variable",
+              "data": {
+                "name": "score"
+              }
+            },
+            {
+              "on": "comparisonInput",
+              "type": "value",
+              "data": {
+                "type": "int",
+                "value": 40,
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 160
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": 2
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 3
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 3
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

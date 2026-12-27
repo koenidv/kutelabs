@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/section.schema.json",
+  "order": 600,
+  "title": "Blocks melt into code",
+  "description": "Real Kotlin appears inside your blocks"
+}

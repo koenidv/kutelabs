@@ -3,18 +3,21 @@
   "story": {
     "order": 10,
     "title": "What just happened?",
-    "description": "Moving blocks, inputs, confetti?? Let's understand what's going on.",
+    "description": "A tiny program, block by block",
     "published": "2024-01-01T00:00:00Z",
-    "color": "#6cf09f",
-    "imageStart": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "color": "#b5ead7",
+    "character": "blocks",
     "dialog": {
-      "static": "Okay, a lot just went on. Let's get an overview.\n\n _Stick with me, we'll get more hands-on very soon!_ \n\n - The **orange block** labeled _fun main_ contains what is going to be executed when we run the code.\n - The **first turquoise block** lets us remember things. I'll explain this in a few lessons! Here, we are remembering the text in the **purple block** – my name, Boozle. \n - The **second turquoise block** saying _Print_ doesn't pring on paper, but to the _Logs_ section on the top. The **red block** recalls what we remembered earlier. Notice how _name_ shows up on both blocks? So, this will print my name. \n - At the end, the red recall block shows up once again. This is our program's result — we'll look at this later.\n\n **For now, just run this code!**"
+      "static": "This is a tiny program, and I want you to meet its blocks.\n\nThe orange **main** block is where the program starts. Inside it, a turquoise block **remembers** my name, Boozle. The **print** block below writes that name to the **Output**. The pink block with the word _name_ points back to what was remembered.\n\nYou do not need to change anything. Just press **run** and watch the Output."
     },
     "confetti": true
   },
+  "goal": "Press run and look at the Output.",
+  "hints": [
+    "Everything is ready. You do not have to move any block.",
+    "Find the run button, the play symbol, and press it.",
+    "After running, open the Output and look for the name Boozle."
+  ],
   "environment": {
     "language": "js",
     "appFeatures": []
@@ -25,42 +28,21 @@
         []
       ],
       "run": {
-        "entername": {
-          "function": "() => true",
-          "description": "Run this code"
+        "run": {
+          "description": "Boozle runs the tiny program",
+          "function": "()=>true"
         }
       }
     }
   ],
-  "editor": {
-    "type": "mixed",
+  "solution": {
     "initialBlocks": [
       {
-        "block": {
-          "type": "comment",
-          "data": {
-            "value": "  Just run it!",
-            "rotation": 5,
-            "backgroundColor": "transparent",
-            "borderColor": "transparent",
-            "fontSize": 16
-          },
-          "draggable": false
-        },
-        "coordinates": {
-          "x": 330,
-          "y": 250
-        }
-      },
-      {
-        "coordinates": {
-          "x": 190,
-          "y": 250
-        },
         "block": {
           "type": "function",
           "data": {
             "name": "main",
+            "params": [],
             "nameEditable": false,
             "paramsEditable": false
           },
@@ -68,18 +50,14 @@
             {
               "on": "inner",
               "type": "variable_init",
-              "draggable": false,
               "data": {
                 "name": "name",
-                "type": "string",
-                "nameEditable": false,
-                "typeEditable": false
+                "type": "string"
               },
               "connectedBlocks": [
                 {
                   "on": "input",
                   "type": "value",
-                  "draggable": false,
                   "data": {
                     "type": "string",
                     "value": "Boozle"
@@ -88,7 +66,6 @@
                 {
                   "on": "after",
                   "type": "expression",
-                  "draggable": false,
                   "data": {
                     "expression": "Println"
                   },
@@ -96,7 +73,6 @@
                     {
                       "on": "input",
                       "type": "variable",
-                      "draggable": false,
                       "data": {
                         "name": "name"
                       }
@@ -108,12 +84,85 @@
             {
               "on": "output",
               "type": "variable",
-              "draggable": false,
               "data": {
                 "name": "name"
               }
             }
           ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "name",
+                "type": "string",
+                "nameEditable": false,
+                "typeEditable": false
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Boozle"
+                  },
+                  "draggable": false
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "name"
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            },
+            {
+              "on": "output",
+              "type": "variable",
+              "data": {
+                "name": "name"
+              },
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
         }
       }
     ],

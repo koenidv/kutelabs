@@ -71,6 +71,11 @@
         "confetti": {
           "type": "boolean",
           "description": "Show confetti when the story is completed"
+        },
+        "character": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Name of the drawing shown with it: the file name (without .svg) in src/assets/characters, e.g. \"loop\""
         }
       },
       "required": [
@@ -80,6 +85,17 @@
         "published"
       ],
       "additionalProperties": false
+    },
+    "goal": {
+      "type": "string",
+      "description": "What to achieve, in one short sentence"
+    },
+    "hints": {
+      "type": "array",
+      "description": "Hints for learners who are stuck, from a small nudge to nearly the answer",
+      "items": {
+        "type": "string"
+      }
     },
     "environment": {
       "type": "object",
@@ -122,9 +138,7 @@
             "description": "Sets of arguments to pass to the tested function",
             "items": {
               "type": "array",
-              "items": {
-                
-              }
+              "items": {}
             }
           },
           "run": {
@@ -161,6 +175,38 @@
         "additionalProperties": false
       }
     },
+    "solution": {
+      "description": "Reference solution, used to check that the lesson can be solved",
+      "anyOf": [
+        {
+          "type": "object",
+          "description": "Solution of a lesson with the mixed content editor",
+          "properties": {
+            "initialBlocks": {
+              "$ref": "../../../editor-mixed/src/schema/editor.schema.json#/properties/initialBlocks"
+            }
+          },
+          "required": [
+            "initialBlocks"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Solution of a lesson with the code editor",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Code that solves the challenge"
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "editor": {
       "anyOf": [
         {
@@ -174,6 +220,10 @@
         {
           "description": "Use and configure a postcard",
           "$ref": "./postcard.schema.json"
+        },
+        {
+          "description": "Use a multiple choice quiz",
+          "$ref": "./editor-quiz.schema.json"
         }
       ]
     }

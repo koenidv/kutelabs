@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 50,
+    "title": "Hello, everyone",
+    "description": "Visit every item of a list",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffc6ff",
+    "character": "mailbox",
+    "dialog": {
+      "static": "The guests arrive at Kit's party, and I want to greet every one of them. A list holds their names, but I don't know how many come.\n\nThe **for each** block goes through a list from the first item to the last, and gives you the current item as a variable. Here that variable is called **friend**.\n\nGo through **friends**, and print **Hi** followed by the name. Use the **join** block, the text **Hi** is ready in the drawer."
+    },
+    "confetti": true
+  },
+  "goal": "Greet every friend with Hi and their name.",
+  "hints": [
+    "Put the for each block into main, and the friends block into its list slot.",
+    "Inside the loop, print a join block: first the text Hi, then the friend block.",
+    "For the friends Mo and Ada, the Output shows Hi Mo and Hi Ada."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          [
+            "Mo",
+            "Ada",
+            "Sam"
+          ]
+        ],
+        [
+          [
+            "Lena"
+          ]
+        ],
+        [
+          [
+            "Kit",
+            "Mo",
+            "Ada",
+            "Sam",
+            "Lena"
+          ]
+        ]
+      ],
+      "run": {
+        "greet": {
+          "description": "Boozle greets every friend",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0].map(it => 'Hi ' + it)).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nobody was greeted yet. Print a join block inside the for each block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Boozle only greeted ${out.length} of ${want.length} friends. Does the loop visit every item?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Join the text Hi with the friend block.`}}if(out.length>want.length)return `Boozle greeted ${out.length} times, but only ${want.length} friends came.`;return true;}"
+        },
+        "loop": {
+          "description": "Boozle uses a for each block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/kute\\.each\\(/.test(code))return \"Use the for each block to go through the list.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "friends",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "for_each",
+              "data": {
+                "name": "friend"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "friends"
+                  }
+                },
+                {
+                  "on": "inner",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Join"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Hi ",
+                            "editable": false
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "friend"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "friends",
+                "type": "array<string>"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "for_each",
+        "data": {
+          "name": "friend"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Join"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "Hi ",
+          "editable": false
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "A whole line",
+    "description": "A code block holds a full Kotlin step",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#f8c8dc",
+    "character": "print",
+    "dialog": {
+      "static": "Some code fields are not a value but a whole **step**. Take the **code** block from the drawer on the left and drop it between the two print blocks.\n\nIts field is a full line of Kotlin. You already know the Kotlin version of print: `println(\"Pip is slow\")`. Type it in, quotes and brackets included.\n\nBoozle says Ready, then Pip, then Go."
+    },
+    "confetti": true
+  },
+  "goal": "Put a code block between the prints and type println(\"Pip is slow\") into it.",
+  "hints": [
+    "The code block is in the drawer on the left. Drop it below the first print block.",
+    "The last print block must come after the code block.",
+    "Type println(\"Pip is slow\") into the code block."
+  ],
+  "environment": {
+    "language": "unset",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "order": {
+          "description": "Boozle says Ready, Pip is slow, Go",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Ready\",\"Pip is slow\",\"Go\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Run the program.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} lines were printed. Did you type println(\"Pip is slow\") into the code block?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Is the code block between the two print blocks?`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Ready"
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Custom",
+                    "customExpression": {
+                      "kt": "println(\"Pip is slow\")"
+                    },
+                    "editable": {
+                      "lang": "kt"
+                    }
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Go"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Ready"
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Go"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Custom",
+          "customExpression": {
+            "kt": ""
+          },
+          "editable": {
+            "lang": "kt"
+          }
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

@@ -34,6 +34,16 @@ jobs:
       - name: Run tests
         run: bun run test
 
+      - name: Build app
+        run: cd app && bunx astro build
+
+      - name: Install browser
+        run: cd app && bunx playwright install --with-deps chromium
+
+      # finishes every lesson in a browser, except for those that need the API
+      - name: Run browser tests
+        run: bun run test:e2e
+
   kotlin:
     # compiles blocks and lessons with the public Kotlin Playground, which might not be available
     runs-on: ubuntu-latest

@@ -22,8 +22,12 @@ export interface Section {
    */
   description?: string
   /**
-   * Hide the section head
+   * Only show this section during development
    */
-  hideSectionHead?: boolean
+  devOnly?: boolean
+  /**
+   * Name of the drawing shown with it: the file name (without .svg) in src/assets/characters, e.g. "loop"
+   */
+  character?: string
   [k: string]: unknown
 }

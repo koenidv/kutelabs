@@ -1,0 +1,200 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 50,
+    "title": "The magic word",
+    "description": "Is it the same? Check numbers and words",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#e2c2ff",
+    "character": "mailbox",
+    "dialog": {
+      "static": "My door opens only for friends who know the magic word, which is **kiwi**.\n\nTo check for a word, use the comparison block with **==**. It means _is exactly the same as_, and it works for numbers and for text. Its opposite is **!=**, _is not the same as_. Two more are **<=** (_smaller or equal_) and **>=** (_bigger or equal_).\n\nTake an **if/else** block and a comparison block. Switch it to **==**, compare **word** with the text **kiwi**. If it matches, print **Come in**, otherwise print **Go away**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Come in if word is kiwi, otherwise print Go away.",
+  "hints": [
+    "Put the if/else block into main. Click the symbol on the comparison block to change it to ==.",
+    "Put the word variable on the left of the comparison and a text block with kiwi on the right.",
+    "If word == kiwi: print Come in. Else: print Go away. Remember: = is not the same as ==."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          "kiwi"
+        ],
+        [
+          "apple"
+        ],
+        [
+          "Kiwi!"
+        ],
+        [
+          ""
+        ],
+        [
+          "kiwis"
+        ]
+      ],
+      "run": {
+        "door": {
+          "description": "The door opens only for the magic word",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] == 'kiwi' ? ['Come in'] : ['Go away']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print Come in or Go away, depending on the word.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `When the word is \"${args[0]}\" the door should say ${args[0] == 'kiwi' ? 'Come in' : 'Go away'}, but it says ${got}. Does the comparison check word == kiwi?`}}if(out.length>want.length)return `Only one message should be printed, but there are ${out.length} lines. Is a print block outside the if/else?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "word",
+                "type": "string"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": true,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": "=="
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "word"
+                      }
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "kiwi"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Come in"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifFalse",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Go away"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "word",
+                "type": "string"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": 1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": "=="
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 2
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 3
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

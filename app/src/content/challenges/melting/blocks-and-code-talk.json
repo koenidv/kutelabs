@@ -1,0 +1,167 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "Blocks and code share names",
+    "description": "Use a block's variable inside Kotlin",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c8e6ff",
+    "character": "box",
+    "dialog": {
+      "static": "Blocks and code live in the same program, so they share names. The input **snacks** of the main block can be used inside any code field.\n\nBoozle only throws the party when there are more than 3 snacks. Take the **if** block from the drawer, and let a code field answer the question: type `snacks > 3`. Inside, print **Party time**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Party time only when snacks is more than 3, using a code field as the question.",
+  "hints": [
+    "Put the if block into main. Its question slot takes the code field block.",
+    "Type snacks > 3 into the code field, and put the print block inside the if.",
+    "Print Party time inside the if block. With 2 snacks nothing should be printed."
+  ],
+  "environment": {
+    "language": "unset",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          3
+        ]
+      ],
+      "run": {
+        "party": {
+          "description": "Boozle throws the party only with more than 3 snacks",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] > 3 ? ['Party time'] : []).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"No party. Type snacks > 3 into the code field and print Party time inside the if block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return `With ${args[0]} snacks there should be no party. Check the question: snacks > 3.`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "snacks",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": false,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "value",
+                  "data": {
+                    "type": "dynamic",
+                    "value": "snacks > 3",
+                    "editable": true
+                  }
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Party time"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "snacks",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": false,
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "dynamic",
+          "value": "",
+          "editable": true
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

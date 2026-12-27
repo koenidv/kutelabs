@@ -2,19 +2,22 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 20,
-    "title": "Your first own program",
-    "description": "Every path to programming starts at <i>Hello World</i>. This will be yours!",
+    "title": "Your first program",
+    "description": "Every programmer starts by saying hello",
     "published": "2024-01-01T00:00:00Z",
     "color": "#a59cf3",
-    "imageEnd": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "character": "print",
     "dialog": {
-      "static": "Okay, I think you're ready to create your first own program!\n\n Every programmer's journey starts with a simple program that prints _Hello World!_.\n\n **Show me what you've got, and build this program!**"
+      "static": "Every programmer starts with the same tiny program: one that says hello.\n\nThe computer reads the blocks inside **main** from top to bottom. To show a message, use the **print** block. It writes the message in the Output.\n\nTake a **print** block and a **text** block from the drawer on the left. Put the print block into **main**, the text block into the print block, and type **Hello World**."
     },
     "confetti": true
   },
+  "goal": "Print the text Hello World.",
+  "hints": [
+    "Start with the print block. It goes inside the orange main block.",
+    "The text block fits into the hole of the print block. Type your message into it.",
+    "Type Hello World into the text block, then press run."
+  ],
   "environment": {
     "language": "js",
     "appFeatures": []
@@ -25,26 +28,64 @@
         []
       ],
       "run": {
-        "printhelloworld": {
-          "function": "({args,result,callbacks})=>{const cc = callbacks['console.log']; if(!cc.wasCalled()) return 'Print something to the log'; return cc.wasCalledWith(([arg0]) => arg0 ? /hello\\s*world/.test(arg0.toString().toLowerCase()) : false) ? true : 'You printed something else'};",
-          "description": "Print \"Hello World!\""
+        "printHello": {
+          "description": "Boozle says Hello World",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(out.length===0)return \"Nothing was printed yet. Add a print block to main, then press run.\";if(!out.some(l=>/hello\\s*,?\\s*world/i.test(l)))return `You printed \"${out[0]}\". Boozle is waiting for Hello World.`;return true;}"
         }
       }
     }
   ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Hello World"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
   "editor": {
     "type": "mixed",
     "initialBlocks": [
       {
-        "coordinates": {
-          "x": 300,
-          "y": 250
-        },
         "block": {
           "type": "function",
           "data": {
-            "name": "main"
-          }
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
         }
       }
     ],
@@ -54,12 +95,15 @@
         "data": {
           "expression": "Println"
         },
+        "connectedBlocks": [],
         "count": -1
       },
       {
         "type": "value",
         "data": {
-          "type": "string"
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
         },
         "count": -1
       }

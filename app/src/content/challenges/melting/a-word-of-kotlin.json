@@ -1,0 +1,115 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 10,
+    "title": "A word of Kotlin",
+    "description": "A block that understands real code",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c7f0d8",
+    "character": "melting",
+    "dialog": {
+      "static": "Look at the print block: its hole is now a block with a little **code field**. Whatever you type there is real Kotlin, the language that programmers use.\n\nIn Kotlin, text is always wrapped in **double quotes**. Without the quotes, Kotlin thinks you mean the name of something.\n\nType `\"Hi Kotlin\"` into the code field, quotes included, and run it."
+    },
+    "confetti": true
+  },
+  "goal": "Print Hi Kotlin by typing it, with quotes, into the code block.",
+  "hints": [
+    "Click into the code field of the block and type.",
+    "Text needs a double quote at the start and at the end.",
+    "Type \"Hi Kotlin\" with both quotes."
+  ],
+  "environment": {
+    "language": "unset",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "hi": {
+          "description": "Boozle says Hi Kotlin",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Hi Kotlin\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Type \\\"Hi Kotlin\\\" into the code field.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "dynamic",
+                    "value": "\"Hi Kotlin\"",
+                    "editable": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "dynamic",
+                    "value": "",
+                    "editable": true
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [],
+    "mainFunction": "main"
+  }
+}

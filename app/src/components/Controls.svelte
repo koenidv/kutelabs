@@ -4,7 +4,7 @@
   import { CodeExecutionWrapper } from "../execution/CodeExecutionWrapper"
   import CaretUp from "../icons/caret-up.svelte"
   import PlayIcon from "../icons/play.svelte"
-  import DeleteIcon from "../icons/delete.svelte"
+  import ResetIcon from "../icons/reset.svelte"
   import FastIcon from "../icons/speed-fast.svelte"
   import MediumIcon from "../icons/speed-medium.svelte"
   import SlowIcon from "../icons/speed-slow.svelte"
@@ -192,7 +192,7 @@
             class="flex items-center justify-center w-full h-full bg-beige-300 {!$executionRunning
               ? 'hover:bg-rose-300'
               : ''} transition-colors">
-            <DeleteIcon />
+            <ResetIcon />
           </div>
         </ElevatedBox>
       </div>

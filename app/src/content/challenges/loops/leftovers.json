@@ -1,0 +1,237 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 75,
+    "title": "What is left over",
+    "description": "Find out which numbers are even",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#fdffb6",
+    "character": "scale",
+    "dialog": {
+      "static": "Mo and I share cookies, one for you, one for me. With 7 cookies, one is left over.\n\nThe math block has one more operator: **%**. It gives the **remainder**, what is left after dividing. So **7 % 2** is **1**, and **8 % 2** is **0**. A number is **even** when nothing is left over.\n\nUse an **if/else** block with **number % 2 == 0**. Print **even** if it is true, and **odd** if not."
+    },
+    "confetti": true
+  },
+  "goal": "Print even when number % 2 is 0, otherwise print odd.",
+  "hints": [
+    "Take the if/else block. Its question is a comparison with a math block on the left.",
+    "The math block is number % 2, and it is compared with 0. Switch the math block to % if it shows another sign.",
+    "Print even in the first part and odd in the else part."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          4
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ],
+        [
+          10
+        ],
+        [
+          13
+        ]
+      ],
+      "run": {
+        "evenOdd": {
+          "description": "Boozle tells even numbers from odd numbers",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0] % 2 === 0 ? 'even' : 'odd']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print even or odd, depending on the number.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `${args[0]} is ${args[0] % 2 === 0 ? 'even' : 'odd'}, but Boozle said ${got}. Is the question number % 2 == 0?`}}if(out.length>want.length)return `Boozle said even and odd together. Only one of them should be printed.`;return true;}"
+        },
+        "remainder": {
+          "description": "Boozle uses the % block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/kute\\.remainder\\(|%/.test(code))return \"Try the % block: number % 2 is what is left over after dividing by 2.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "number",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": true,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": "=="
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "math_operation",
+                      "data": {
+                        "operator": "%"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "number"
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 2
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "even"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifFalse",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "odd"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "number",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": true,
+        "count": -1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": "=="
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "%"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

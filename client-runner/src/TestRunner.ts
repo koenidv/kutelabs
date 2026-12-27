@@ -54,9 +54,9 @@ const DEFAULT_ALLOWED_APIS = ["Math"]
 
 /** Long-running code speeds up, so loops can be watched without getting boring. Maps steps -> delay factor */
 const SPEEDUP: [number, number][] = [
-  [100, 0],
-  [40, 0.2],
-  [20, 0.5],
+  [60, 0],
+  [30, 0.1],
+  [15, 0.35],
 ]
 /** Code that requests more steps than this is assumed to never finish */
 const MAX_STEPS = 3000
@@ -175,6 +175,18 @@ export class TestRunner {
     return factory.build()
   }
 
+  private get speedup(): number {
+    return SPEEDUP.find(([steps]) => this.steps > steps)?.[1] ?? 1
+  }
+
+  /**
+   * Whether the code currently runs slow enough to be followed.
+   * It's not worth showing each step of very long programs, or when they are tested with more inputs.
+   */
+  public get isWatchable(): boolean {
+    return !this.firstCallFinished && this.speedup > 0
+  }
+
   /**
    * Resolves wait requests from the executed code with a delay if this is the first call
    * @param resolve resolving function for the wait request
@@ -185,8 +197,9 @@ export class TestRunner {
       this.executor.cancel?.()
       return
     }
+    if (!this.isWatchable) return resolve()
+
     const run = this.currentRun
-    const speedup = SPEEDUP.find(([steps]) => this.steps > steps)?.[1] ?? 1
     this.executor.pauseTimeout()
     setTimeout(
       () => {
@@ -194,7 +207,7 @@ export class TestRunner {
         this.executor.resumeTimeout()
         resolve()
       },
-      this.firstCallFinished ? 0 : Math.max(0, this.executionDelay) * speedup
+      Math.max(0, this.executionDelay) * this.speedup
     )
   }
 

@@ -1,0 +1,435 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 40,
+    "title": "Functions helping functions",
+    "description": "A function can call another function",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c9b8f5",
+    "character": "toolbox",
+    "dialog": {
+      "static": "Functions can call other functions, just like **main** does. Then a big job is made of small helpers.\n\nI plant two square flower beds. My function **area** already works out the area of one square bed: its **side** times itself. The function **totalArea** should add up both beds, but its bottom slot is empty.\n\nFill its slot with a math block that adds **area** of **small** and **area** of **big**."
+    },
+    "confetti": true
+  },
+  "goal": "Let totalArea give back the area of both beds, using area twice.",
+  "hints": [
+    "The call blocks for area are in the drawer. Put a math block into the bottom slot of totalArea.",
+    "Set the math block to plus. Put one area call into each hole.",
+    "Hand small to the first area call and big to the second one."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "printed": {
+          "description": "Boozle prints the area of both beds",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"13\",\"41\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return `Nothing came back from totalArea yet. Fill its bottom slot.`;for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} should be ${want[i]} (beds of ${i==0?'2 and 3':'5 and 4'}), but it says \"${got}\".`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        },
+        "helper": {
+          "description": "totalArea asks area for help",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/await area\\(.*await area\\(/s.test(code))return \"totalArea should call the area function once for each bed.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "totalArea"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 2
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 3
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "function_invoke",
+                      "data": {
+                        "name": "totalArea"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 5
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 4
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "area",
+            "params": [
+              {
+                "name": "side",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "*"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "side"
+                  },
+                  "draggable": false
+                },
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "side"
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 620,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "totalArea",
+            "params": [
+              {
+                "name": "small",
+                "type": "int"
+              },
+              {
+                "name": "big",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "+"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "area"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "small"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "area"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "big"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 400
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "totalArea"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 2
+                      },
+                      "draggable": false
+                    },
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 3
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "function_invoke",
+                      "data": {
+                        "name": "totalArea"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 5
+                          },
+                          "draggable": false
+                        },
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 4
+                          },
+                          "draggable": false
+                        }
+                      ],
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "area",
+            "params": [
+              {
+                "name": "side",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "*"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "side"
+                  },
+                  "draggable": false
+                },
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "side"
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 620,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "totalArea",
+            "params": [
+              {
+                "name": "small",
+                "type": "int"
+              },
+              {
+                "name": "big",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 400
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "+"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "*"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

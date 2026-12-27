@@ -34,6 +34,18 @@ const returns = (expected: any) => ({
 })
 
 describe("TestRunner", () => {
+  test("long programs and further inputs don't have to be watched step by step", async () => {
+    const start = performance.now()
+    const out = await run(
+      "async function main(n) { for (let i = 0; i < n; i++) await requestWait(); return n }",
+      [{ args: [[200], [201]], run: { a: { description: "", function: ({ args, result }: any) => args[0] === result } } }],
+      ["n"],
+      20
+    )
+    expect(out.results["a"]!.result).toBe(TestResult.Passed)
+    expect(performance.now() - start).toBeLessThan(1500) // 20ms * 401 steps would take 8s
+  })
+
   test("passes when the result is correct", async () => {
     const out = await run("function main() { return 1 }", [{ args: [[]], run: { a: returns(1) } }])
     expect(out.results["a"].result).toBe(TestResult.Passed)

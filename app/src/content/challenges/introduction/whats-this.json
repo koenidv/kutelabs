@@ -3,17 +3,14 @@
   "story": {
     "order": 1,
     "title": "Huh, what's this?",
-    "description": "Let's get you started! This will be fun, trust me. <i>Just click me.</i>",
+    "description": "Meet Boozle and make your first block program run",
     "published": "2024-01-01T00:00:00Z",
     "color": "#FFD203",
-    "imageEnd": {
-      "src": "/images/character_boozle_rainbow.webp",
-      "alt": "A cute human-like monster character looking astonished and throwing up a rainbow"
-    },
     "dialog": {
-      "static": "Hey, good to see you! I'm Boozle :)  \n  Really cool that you want to learn programming.\n\n Don't worry if all these blocks look more scary than I do - I'll explain it all in a bit.\n\n_For now, just follow my steps:_\n\n1. Drag the text input block to that really wide turquoise block\n2. Enter your name in the input\n3. Click the run button\n\n**Let's see what happens!**"
+      "static": "Hi, I'm Boozle, and I'm glad you're here.\n\nThese blocks may look scarier than I am. I'll explain every one of them soon.\n\nFor now, just follow my three steps:\n\n1. Drag the **purple text block** onto the wide **turquoise block**\n2. Click into the text block and type **your name**\n3. Press the **run button**, the big triangle\n\nLet's see what happens."
     },
-    "confetti": true
+    "confetti": true,
+    "character": "wave"
   },
   "environment": {
     "language": "js",
@@ -28,8 +25,8 @@
       ],
       "run": {
         "entername": {
-          "function": "({args,result})=>{if (!result) return false; const name = result.trim().toLowerCase(); if (name == 'boozle') return \"That's my name!\"; return (name && name != 'Your name here') ? true : 'Set your name in the input';}",
-          "description": "Enter your name"
+          "description": "Your name is in the text block",
+          "function": "({args,result})=>{ if (typeof result !== 'string' || result.trim() === '') return 'The text block is still empty. Drag it onto the turquoise block and type your name.'; const name = result.trim().toLowerCase(); if (name == 'boozle') return \"That's my name! Type yours instead.\"; if (name == 'your name here') return 'Replace the grey hint with your own name.'; return true; }"
         }
       }
     }
@@ -130,5 +127,97 @@
       "kt": "@JsExport  @kotlin.js.ExperimentalJsExport fun processUsername(): Promise<String> = Promise { resolve, reject -> main().then { name: dynamic -> setUsername(name); resolve(name); }}"
     },
     "mainFunction": "processUsername"
+  },
+  "goal": "Type your name (for example Mo) into the text block and run the program.",
+  "hints": [
+    "The text block is the purple one on the right. Drag it onto the turquoise block with the arrow pointing at it.",
+    "Click into the text block to type. The text block has to stay connected to the turquoise block.",
+    "Press the triangle button on the left of the editor to run."
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "comment",
+          "data": {
+            "value": " → ",
+            "rotation": 195,
+            "backgroundColor": "transparent",
+            "borderColor": "transparent",
+            "fontSize": 48
+          },
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 474,
+          "y": 334
+        }
+      },
+      {
+        "coordinates": {
+          "x": 90,
+          "y": 250
+        },
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "draggable": false,
+              "data": {
+                "name": "name",
+                "type": "string",
+                "nameEditable": false,
+                "typeEditable": false
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "draggable": false,
+                  "data": {
+                    "type": "string",
+                    "value": "Mo",
+                    "placeholder": "Your name here"
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "draggable": false,
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "draggable": false,
+                      "data": {
+                        "name": "name"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "on": "output",
+              "type": "variable",
+              "draggable": false,
+              "data": {
+                "name": "name"
+              }
+            }
+          ]
+        }
+      }
+    ]
   }
 }

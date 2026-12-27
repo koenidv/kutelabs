@@ -1,0 +1,189 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 25,
+    "title": "Add a few more",
+    "description": "Change a number by adding to it",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#e2f0cb",
+    "character": "counter",
+    "dialog": {
+      "static": "I collect pebbles by the pond. I have 4, and I just found 3 more.\n\nSetting the number to 7 works, but it is easier to say how much to **add**. The set block can do that: its **+=** mode means _change by_ and adds to what the box already holds.\n\nTake the set block from the drawer, make sure it says **+=**, and add **3** to the pebbles. Then print the pebbles."
+    },
+    "confetti": true
+  },
+  "goal": "Add 3 to pebbles with the += block and print it.",
+  "hints": [
+    "Put the set block below the pebbles variable. It needs to say += in the middle.",
+    "Put the pink pebbles block into the middle of the set block and the 3 block next to it.",
+    "Add a print block below the set block with the pink pebbles block. It should print 7."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "morePebbles": {
+          "description": "Boozle counts 7 pebbles",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"7\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Add a print block below the set block, then run.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `The Output say \"${out[0]}\", but Boozle should have 7 pebbles. Does the set block say += and add 3?`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "pebbles",
+                "type": "int"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 4,
+                    "editable": false
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "variable_set",
+                  "data": {
+                    "mode": "+="
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "inner",
+                      "type": "variable",
+                      "data": {
+                        "name": "pebbles"
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 3,
+                        "editable": false
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "pebbles"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "pebbles",
+                "type": "int",
+                "nameEditable": false,
+                "typeEditable": false
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 4,
+                    "editable": false
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "variable_set",
+        "data": {
+          "mode": "+="
+        },
+        "count": 1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 3,
+          "editable": false
+        },
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

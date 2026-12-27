@@ -11,7 +11,8 @@ export function blocksAreSimiliar(a: AnyBlock, b: AnyBlock): boolean {
   if (aData["customExpression"] != bData["customExpression"]) return false
   if (aData["editable"] != bData["editable"]) return false
   if (aData["editable"] === false && aData["value"] != bData["value"]) return false
-  if (aData["editable"] === false && aData["mode"] != bData["mode"]) return false
+  // the mode can be changed after a block was added, but e.g. = and += are offered separately if both are given
+  if (aData["mode"] != bData["mode"]) return false
   // e.g. conditionals with and without else branch
   if (a.type == BlockType.Conditional && a.connectors.inners.length != b.connectors.inners.length)
     return false

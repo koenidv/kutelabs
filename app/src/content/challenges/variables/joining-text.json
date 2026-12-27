@@ -1,0 +1,177 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 60,
+    "title": "A card for Kit",
+    "description": "Join pieces of text into one message",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffd9a0",
+    "character": "tape",
+    "dialog": {
+      "static": "Kit's party is today, and I want to write a card for every guest.\n\nThe **join** block sticks two pieces together into one text. A piece can be typed text or a variable. Each guest arrives as the input **friend**.\n\nPrint a greeting that joins the text **Happy birthday, ** (with a space after the comma), the pink **friend** block, and the text **!**. For Mo it should read: Happy birthday, Mo!"
+    },
+    "confetti": true
+  },
+  "goal": "Print Happy birthday, followed by the name of the friend and a !.",
+  "hints": [
+    "Put a join block into the print block. It has two holes.",
+    "A join block can go into the hole of another join block, so you can glue three pieces together.",
+    "Join the text Happy birthday, with a space, then friend, then !. Press run to check each guest."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          "Mo"
+        ],
+        [
+          "Kit"
+        ],
+        [
+          "Ada"
+        ],
+        [
+          "Sam"
+        ]
+      ],
+      "run": {
+        "card": {
+          "description": "Boozle writes a birthday card for every guest",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(['Happy birthday, '+args[0]+'!']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Print a join block with your greeting.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `For ${args[0]} the card says \"${got}\", but it should say \"Happy birthday, ${args[0]}!\". Check the space after the comma and the ! at the end.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "friend",
+                "type": "string"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Join"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Happy birthday, "
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Join"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "friend"
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "!"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "friend",
+                "type": "string"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Join"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

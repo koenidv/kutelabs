@@ -69,15 +69,7 @@ export class VariableHelper
       drawerBlock,
     })
 
-    const matchingPendingUsages = this.pendingUsages.filter(
-      usage => usage.data.name === block.data.name
-    )
-    if (matchingPendingUsages.length > 0) {
-      this.pendingUsages = this.pendingUsages.filter(usage => usage.data.name !== block.data.name)
-      if (this.pendingUsages.length == 0)
-        console.info("✓ All pending variable usages were resolved")
-    }
-    matchingPendingUsages.forEach(usage => this.handleVarBlockAdded(usage), this)
+    this.resolvePendingUsages(block.data.name)
 
     block.on("dataChanged", this.handleBlockDataChanged)
 
@@ -136,6 +128,14 @@ export class VariableHelper
     }
     data.usages.push(block)
     block.updateData(data => ({ ...data, variableHelper: new WeakRef(this) }))
+  }
+
+  /** Links variable blocks that were loaded before the variable was known */
+  private resolvePendingUsages(name: string) {
+    const matching = this.pendingUsages.filter(usage => usage.data.name === name)
+    if (matching.length === 0) return
+    this.pendingUsages = this.pendingUsages.filter(usage => usage.data.name !== name)
+    matching.forEach(usage => this.handleVarBlockAdded(usage), this)
   }
 
   protected onBlockRemovedFromWorkspace = (block: AnyBlock) => {
@@ -344,6 +344,7 @@ export class VariableHelper
         type,
         mutable,
       })
+      this.resolvePendingUsages(name)
     } else {
       console.error("Parameter already registered", name)
     }

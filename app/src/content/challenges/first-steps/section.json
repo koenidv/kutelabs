@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schema/section.schema.json",
   "order": 100,
-  "title": "Taking the First Steps",
-  "description": "Let's embark on a journey to learn how to code"
+  "title": "First steps",
+  "description": "Make the computer do things, one step at a time"
 }

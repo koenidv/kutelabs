@@ -1,0 +1,244 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 65,
+    "title": "This or that",
+    "description": "Only one of two things needs to be true",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c7ceea",
+    "character": "toolbox",
+    "dialog": {
+      "static": "I take a blanket along when it is cold. I also take it when it is windy, even on a warm day.\n\nThe **or** block is different from **and**: it says _yes_ when **at least one** of its two questions is _yes_. Both can be _yes_ too.\n\nThe cold question is ready on the right. **windy** is a true or false input. Build an **if** with an **or** block, and print **Blanket** when it is colder than 10 or windy."
+    },
+    "confetti": true
+  },
+  "goal": "Print Blanket when temperature is below 10 or it is windy.",
+  "hints": [
+    "Put an if block into main and an or block into its top slot.",
+    "The or block takes the cold question and the windy variable.",
+    "if (temperature < 10 or windy) then print Blanket."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          5,
+          false
+        ],
+        [
+          20,
+          true
+        ],
+        [
+          5,
+          true
+        ],
+        [
+          20,
+          false
+        ],
+        [
+          10,
+          false
+        ]
+      ],
+      "run": {
+        "blanket": {
+          "description": "Boozle takes a blanket when it is cold or windy",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] < 10 || args[1] ? ['Blanket'] : []).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return `At ${args[0]} degrees with windy being ${args[1]}, Boozle needs the blanket. Is the or block in the if block?`;for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return `At ${args[0]} degrees with windy being ${args[1]}, no blanket is needed. Did you use and instead of or?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "temperature",
+                "type": "int"
+              },
+              {
+                "name": "windy",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": false,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_junction",
+                  "data": {
+                    "mode": "or"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "conditionalInput",
+                      "type": "logic_comparison",
+                      "data": {
+                        "mode": "<"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "comparisonInput",
+                          "type": "variable",
+                          "data": {
+                            "name": "temperature"
+                          }
+                        },
+                        {
+                          "on": "comparisonInput",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 10,
+                            "editable": false
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "conditionalInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "windy"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Blanket"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "temperature",
+                "type": "int"
+              },
+              {
+                "name": "windy",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "logic_comparison",
+          "data": {
+            "mode": "<"
+          },
+          "connectedBlocks": [
+            {
+              "on": "comparisonInput",
+              "type": "variable",
+              "data": {
+                "name": "temperature"
+              }
+            },
+            {
+              "on": "comparisonInput",
+              "type": "value",
+              "data": {
+                "type": "int",
+                "value": 10,
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 60
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": false,
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "logic_junction",
+        "data": {
+          "mode": "or"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

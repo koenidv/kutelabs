@@ -113,17 +113,17 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
 <script>
   import { getCompletedChallenges, getLocalCompletedChallenges } from "../../state/completedChallenges"
 
-  const lessons = [...document.querySelectorAll<HTMLAnchorElement>("[data-lesson]")]
+  const lessons = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-lesson]"))
 
   function showProgress(ids: string[]) {
-    const isDone = (it: HTMLAnchorElement) => ids.includes(it.dataset.lesson!)
+    const isDone = (it: HTMLAnchorElement) => ids.includes(it.dataset["lesson"]!)
     lessons.filter(isDone).forEach(it =>
       it.querySelectorAll<HTMLElement>(".check, .done-label").forEach(el => (el.hidden = false))
     )
     document.querySelectorAll("section").forEach(section => {
       const count = section.querySelector<HTMLElement>("[data-section-count]")
-      const done = [...section.querySelectorAll<HTMLAnchorElement>("[data-lesson]")].filter(isDone)
-      if (count && done.length) count.textContent = `${done.length} of ${count.dataset.total} done`
+      const done = Array.from(section.querySelectorAll<HTMLAnchorElement>("[data-lesson]")).filter(isDone)
+      if (count && done.length) count.textContent = `${done.length} of ${count.dataset["total"]} done`
     })
 
     const done = lessons.filter(isDone).length
@@ -138,7 +138,7 @@ const colors = ["#d9c7ff", "#ffe08a", "#b4f8a0", "#ffc9b8", "#a8e6ef"]
       ? "Continue where you left off"
       : "You finished everything!"
     card.querySelector("[data-title]")!.textContent = next
-      ? next.dataset.lessonTitle!
+      ? next.dataset["lessonTitle"]!
       : "Play it all again?"
     card.querySelector<HTMLElement>("[data-progress]")!.hidden = false
     card.querySelector<HTMLElement>("[data-bar]")!.style.width = `${(done / lessons.length) * 100}%`

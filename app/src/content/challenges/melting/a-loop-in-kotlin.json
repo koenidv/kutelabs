@@ -1,0 +1,183 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 50,
+    "title": "A loop made of code",
+    "description": "Several lines of Kotlin in one block",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#d9c8ff",
+    "character": "loop",
+    "dialog": {
+      "static": "This code block is tall: it holds **several lines** of Kotlin. That is enough for a whole loop.\n\nKotlin writes \"count from 1 to 3\" as `for (i in 1..3)`, and the lines to repeat go between curly brackets. Type these three lines into the block:\n\n```\nfor (i in 1..3) {\n    println(\"Hooray \" + i)\n}\n```\n\nPress Enter for each new line."
+    },
+    "confetti": true
+  },
+  "goal": "Print Hooray 1, Hooray 2 and Hooray 3 with a for loop typed into the big code block.",
+  "hints": [
+    "Click into the tall code block, between Party and Done.",
+    "The first line is for (i in 1..3) {, the last line is just }.",
+    "The middle line is println(\"Hooray \" + i). Press Enter between the lines."
+  ],
+  "environment": {
+    "language": "unset",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "hooray": {
+          "description": "Boozle cheers three times",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"Party\",\"Hooray 1\",\"Hooray 2\",\"Hooray 3\",\"Done\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Run the program.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} lines were printed. Type the for loop into the big code block.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\". Check the three lines in the big code block.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Party"
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Custom",
+                    "customExpression": {
+                      "kt": "for (i in 1..3) {\n    println(\"Hooray \" + i)\n}"
+                    },
+                    "editable": {
+                      "lang": "kt",
+                      "linesHeight": 4,
+                      "maxLines": 4
+                    }
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Done"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "string",
+                    "value": "Party",
+                    "editable": false
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Custom",
+                    "customExpression": {
+                      "kt": ""
+                    },
+                    "editable": {
+                      "lang": "kt",
+                      "linesHeight": 4,
+                      "maxLines": 4
+                    }
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "after",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Done",
+                            "editable": false
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [],
+    "mainFunction": "main"
+  }
+}

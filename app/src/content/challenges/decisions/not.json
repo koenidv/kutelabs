@@ -1,0 +1,160 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 70,
+    "title": "Not so fast",
+    "description": "Turn a yes into a no",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#f6d6ad",
+    "character": "stop",
+    "dialog": {
+      "static": "I love playing outside, but not in the rain. The input **raining** is true on rainy days.\n\nThe **not** block turns an answer around: _yes_ becomes _no_, and _no_ becomes _yes_. So **not raining** is true on a dry day.\n\nPut an **if** block into **main** and use a **not** block with **raining** inside it. When it is _not_ raining, print **Play outside**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Play outside only when it is not raining.",
+  "hints": [
+    "Put an if block into main. The not block goes into its top slot.",
+    "Put the raining variable into the not block.",
+    "if (not raining) then print Play outside. On rainy days nothing is printed."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          false
+        ],
+        [
+          true
+        ]
+      ],
+      "run": {
+        "dry": {
+          "description": "Boozle plays outside when it is not raining",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] ? [] : ['Play outside']).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"It is dry, so Boozle wants to play. Put raining into a not block, and that into the if block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return \"It is raining, so nothing should be printed. Is raining inside the not block?\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "raining",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": false,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_not",
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "variable",
+                      "data": {
+                        "name": "raining"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Play outside"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "raining",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": false,
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "logic_not",
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

@@ -36,9 +36,14 @@ export class MixedExecutionWrapper extends BaseExecutionWrapper {
 
   private getCallbacks(editor: EditorMixed) {
     const enabledCallbacks = ["markBlock", ...(this.environment.appFeatures ?? [])]
+    const editorCallbacks = editor.getExecutionCallbacks()
     return filterCallbacks(enabledCallbacks, {
       ...appFeatures,
-      ...editor.getExecutionCallbacks(),
+      ...editorCallbacks,
+      // rendering takes far longer than the step itself, skip it if nobody could follow anyway
+      markBlock: (...args: unknown[]) => {
+        if (this.testRunner.isWatchable) editorCallbacks["markBlock"]!(...args)
+      },
     })
   }
 

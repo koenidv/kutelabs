@@ -56,3 +56,13 @@ test("types are worked out from values and lists", async () => {
   expect(variables.getVariableType("half")).toBe("float" as any)
   expect(variables.getVariableType("self")).toBeUndefined()
 })
+
+test("functions show the type they return, also if it depends on parameters", async () => {
+  const code = await kotlin(
+    fun("double", null, {
+      params: [{ name: "amount", type: "int" }],
+      output: math(variable("amount"), "*", value(2)),
+    })
+  )
+  expect(code).toStartWith("fun double(amount: Int): Int {")
+})

@@ -1,0 +1,258 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 60,
+    "title": "Counting in twos",
+    "description": "Build a list one item at a time",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#caffbf",
+    "character": "box",
+    "dialog": {
+      "static": "The frogs count in twos: 2, 4, 6. I want to collect those numbers in a list called **evens**. It starts out empty.\n\nThe **add** block puts one more item at the end of a list. Together with a loop, the list fills itself up.\n\nUse a **for** block that counts from **1** to **count**. Each round, **add** the counter times **2** to **evens**. The finished list is handed back at the bottom of main."
+    },
+    "confetti": true
+  },
+  "goal": "Fill evens with the first count even numbers.",
+  "hints": [
+    "Put the for block below the create block. It counts from 1 to count.",
+    "Inside the loop, an add block takes the list evens and one item.",
+    "The item is a math block: the counter times 2. For a count of 3, evens becomes 2, 4, 6."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          5
+        ],
+        [
+          1
+        ]
+      ],
+      "run": {
+        "evens": {
+          "description": "Boozle collects the first even numbers in a list",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=Array.from({length: args[0]}, (_, i) => (i + 1) * 2);if(result===undefined||result===null)return \"Nothing came back yet. Connect a block to the return slot at the bottom of main.\";if(String(result)!==String(want)){const got=result;return `The list is [${got}], but it should be [${want}]. Each round adds the counter times 2, and the loop runs count times.`}return true;}"
+        },
+        "loop": {
+          "description": "Boozle adds to the list inside a loop",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/for \\(let \\w+ = [\\s\\S]*\\.push\\(/.test(code))return \"Use a for block, and put the add block inside it.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "count",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "evens",
+                "type": "array<int>"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "array<int>",
+                    "value": [],
+                    "editable": false
+                  },
+                  "draggable": false
+                },
+                {
+                  "on": "after",
+                  "type": "for_range",
+                  "data": {
+                    "name": "number"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "count"
+                      }
+                    },
+                    {
+                      "on": "inner",
+                      "type": "expression",
+                      "data": {
+                        "expression": "ListAdd"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "evens"
+                          }
+                        },
+                        {
+                          "on": "input",
+                          "type": "math_operation",
+                          "data": {
+                            "operator": "*"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "variable",
+                              "data": {
+                                "name": "number"
+                              }
+                            },
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 2
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "draggable": false
+            },
+            {
+              "on": "output",
+              "type": "variable",
+              "data": {
+                "name": "evens"
+              },
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "count",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "evens",
+                "type": "array<int>"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "array<int>",
+                    "value": [],
+                    "editable": false
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            },
+            {
+              "on": "output",
+              "type": "variable",
+              "data": {
+                "name": "evens"
+              },
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "for_range",
+        "data": {
+          "name": "number"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListAdd"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "*"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}
