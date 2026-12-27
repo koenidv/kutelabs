@@ -1,26 +1,30 @@
 /**
- * Replaces all UUID blocks ids in block marking calls (usually markBlock(blockId)) with a block-# format.
+ * Block ids are random, which would make every transpilation request unique and uncacheable.
+ * Marking calls look like markBlock("<id>"), only the ids inside those calls are replaced.
+ */
+const markBlockCall = /(markBlock\(")([^"\\\n]+)("\))/g
+
+/**
+ * Replaces all block ids in block marking calls (markBlock("id")) with a numbered placeholder.
  * This enables caching despite randomly generated block ids.
  * @param code The code to standardize block ids in.
- * @param idMatcher The regex to match block ids with. Defaults to /markBlock\("([0-9a-f-]+)"\)/g.
  * @returns The standardized code and a map of the original block ids to their standardized block ids.
  */
-export function standardizeBlockIds(
-  code: string,
-  idMatcher: RegExp = /(?:markBlock\("|_)([0-9a-f-]+)(?:"\))?/g
-): { code: string; ids: Map<string, string> } {
+export function standardizeBlockIds(code: string): { code: string; ids: Map<string, string> } {
+  // user code could already contain the placeholder, which would then be restored incorrectly
+  let prefix = "__block"
+  while (code.includes(prefix)) prefix += "_"
+
   const ids = new Map<string, string>()
-  for (const match of code.matchAll(idMatcher)) {
-    console.log("replace", match[1])
-    if (ids.has(match[1])) {
-      code = code.replace(match[1], ids.get(match[1])!)
-    } else {
-      const newId = `__block${ids.size + 1}`
-      ids.set(match[1], newId)
-      code = code.replace(match[1], newId)
+  const standardized = code.replace(markBlockCall, (_, open: string, id: string, close: string) => {
+    let newId = ids.get(id)
+    if (newId === undefined) {
+      newId = `${prefix}${ids.size + 1}`
+      ids.set(id, newId)
     }
-  }
-  return { code, ids }
+    return open + newId + close
+  })
+  return { code: standardized, ids }
 }
 
 /**
@@ -30,9 +34,14 @@ export function standardizeBlockIds(
  * @returns The code with the original block ids restored.
  */
 export function restoreBlockIds(code: string, ids: Map<string, string>): string {
-  console.log(ids)
-  for (const [original, standardized] of ids) {
-    code = code.replaceAll(standardized, original)
-  }
-  return code
+  if (ids.size === 0) return code
+  const originals = new Map<string, string>()
+  for (const [original, standardized] of ids) originals.set(standardized, original)
+
+  // single pass, so that __block1 never matches inside __block10 and restored ids are not rescanned
+  const placeholders = [...originals.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(it => it.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  const matcher = new RegExp(placeholders.join("|"), "g")
+  return code.replace(matcher, match => originals.get(match) ?? match)
 }

@@ -65,10 +65,12 @@ or use the provided compose file.
 | `TRANSPILER_TIMEOUT`      | Timeout for transpilation in milliseconds.                                           | `60000`                      |
 | `TRANSPILER_GVISOR`       | Enable gVisor sandbox for transpiler.                                                | `true`                       |
 | `CACHE_ENABLED`           | Enable caching of transpiled code.                                                   | `true`                       |
-| `POSTHOG_API_KEY`         | PostHog API key for analytics.                                                       | _undefined_                  |
+| `CACHE_TTL_HOURS`         | Hours until a cached transpilation expires.                                          | `168`                        |
+| `CACHE_MAX_ENTRIES`       | Maximum number of cached transpilations, the oldest are removed first.               | `5000`                       |
+| `POSTHOG_API_KEY`         | PostHog API key for analytics. Analytics are disabled if unset.                      | _undefined_                  |
 | `POSTHOG_HOST`            | PostHog host URL.                                                                    | `https://eu.i.posthog.com`   |
 | `POSTHOG_IDENTIFIER`      | Server identifier for PostHog.                                                       | `local`                      |
-| `SENTRY_DSN`              | Sentry DSN for error tracking.                                                       | _undefined_                  |
+| `SENTRY_DSN`              | Sentry DSN for error tracking. Sentry is disabled if unset.                          | _undefined_                  |
 | `DB_HOST`                 | Postgres host.                                                                       | `localhost`                  |
 | `DB_PORT`                 | Postgres port.                                                                       | `5432`                       |
 | `DB_USER`                 | Postgres user.                                                                       | `kutelabs`                   |
@@ -77,6 +79,18 @@ or use the provided compose file.
 | `DB_SSL`                  | Wether to use SSL for db connection                                                  | `false`                      |
 | `CLERK_PUBLISHABLE_KEY`   | Clerk publishable key for authentication.                                            | _undefined_                  |
 | `CLERK_SECRET_KEY`        | Clerk secret key for authentication.                                                 | _undefined_                  |
+| `CLERK_WEBHOOK_SECRET`    | Signing secret (`whsec_...`) of the Clerk webhook. Webhook requests are rejected without it. | _undefined_          |
+
+## Database
+
+The schema lives in `src/db/schema.ts`, migrations in `drizzle/`. Apply them with `bunx drizzle-kit migrate` (uses the `DB_*` variables).
+After changing the schema, run `bunx drizzle-kit generate --name <name>` and commit the result.
+
+`0000_initial` creates the tables as they existed before migrations were introduced. If your database was created with `drizzle-kit push`, don't run it, apply only `0001_cascade_user_deletes.sql` (or mark 0000 as applied).
+
+## Webhook
+
+Clerk should send `user.created` and `user.deleted` events to `POST /webhook/clerk`. Requests are verified with the svix signature headers and `CLERK_WEBHOOK_SECRET`; requests are rejected if the secret is not set.
 
 ## Tests
 

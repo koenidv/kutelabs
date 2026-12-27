@@ -1,10 +1,20 @@
 import { getAuth } from "@hono/clerk-auth"
 import { Hono } from "hono"
-import { db } from "../../db/drizzle"
-import { completedChallenges, users } from "../../db/schema"
-import { eq, and } from "drizzle-orm"
+import {
+  getNickname,
+  isCompleted,
+  listCompleted,
+  markCompleted,
+  setNickname,
+} from "../../db/userRepo"
+import { parseChallengeId, parseChallengeIds, parseNickname } from "../../validation/userInput"
 
 const app = new Hono()
+
+/** Body parse errors are the client's fault, so they should not end up as a 500 */
+async function readJson(c: { req: { json: () => Promise<unknown> } }): Promise<any> {
+  return c.req.json().catch(() => null)
+}
 
 /**
  * called to mark a challenge as completed for progress tracking
@@ -12,32 +22,21 @@ const app = new Hono()
  * this also does not check if a challenge actually exists
  */
 app.post("/challenge/completed", async c => {
-  const body = await c.req.raw.clone().json()
   const auth = getAuth(c)
-
   if (!auth?.userId) {
     c.status(401)
     return c.json({ error: "Unauthorized" })
   }
-  if (!body || !body.challengeId) {
+
+  const body = await readJson(c)
+  const challengeId = parseChallengeId(body?.challengeId)
+  if (challengeId === null) {
     c.status(400)
-    return c.json({ error: "No challenge id provided" })
+    return c.json({ error: "No valid challenge id provided" })
   }
 
-  await db
-    .insert(completedChallenges)
-    .values({
-      userId: auth.userId,
-      challengeId: body.challengeId,
-    })
-    .onConflictDoNothing()
-
-  const newCompleted = await db
-    .select({ challengeId: completedChallenges.challengeId })
-    .from(completedChallenges)
-    .where(eq(completedChallenges.userId, auth.userId))
-
-  return c.json({ completedIds: newCompleted.map(c => c.challengeId) })
+  await markCompleted(auth.userId, [challengeId])
+  return c.json({ completedIds: await listCompleted(auth.userId) })
 })
 
 /**
@@ -45,29 +44,21 @@ app.post("/challenge/completed", async c => {
  * Returns the full list of completed challenges
  */
 app.post("/challenge/completed/bulk", async c => {
-  const body = await c.req.raw.clone().json()
   const auth = getAuth(c)
-
   if (!auth?.userId) {
     c.status(401)
     return c.json({ error: "Unauthorized" })
   }
-  if (!body || typeof body.challengeIds === undefined) {
+
+  const body = await readJson(c)
+  const challengeIds = parseChallengeIds(body?.challengeIds)
+  if (challengeIds === null) {
     c.status(400)
-    return c.json({ error: "No challenge ids provided" })
+    return c.json({ error: "No valid challenge ids provided" })
   }
 
-  await db
-    .insert(completedChallenges)
-    .values(body.challengeIds.map((challengeId: string) => ({ userId: auth.userId, challengeId })))
-    .onConflictDoNothing()
-
-  const newCompleted = await db
-    .select({ challengeId: completedChallenges.challengeId })
-    .from(completedChallenges)
-    .where(eq(completedChallenges.userId, auth.userId))
-
-  return c.json({ completedIds: newCompleted.map(c => c.challengeId) })
+  await markCompleted(auth.userId, challengeIds)
+  return c.json({ completedIds: await listCompleted(auth.userId) })
 })
 
 /**
@@ -75,18 +66,12 @@ app.post("/challenge/completed/bulk", async c => {
  */
 app.get("/challenge/completed", async c => {
   const auth = getAuth(c)
-
   if (!auth?.userId) {
     c.status(401)
     return c.json({ error: "Unauthorized" })
   }
 
-  const completed = await db
-    .select({ challengeId: completedChallenges.challengeId })
-    .from(completedChallenges)
-    .where(eq(completedChallenges.userId, auth.userId))
-
-  return c.json({ completedIds: completed.map(c => c.challengeId) })
+  return c.json({ completedIds: await listCompleted(auth.userId) })
 })
 
 /**
@@ -94,29 +79,18 @@ app.get("/challenge/completed", async c => {
  */
 app.get("/challenge/completed/:challengeId{.+}", async c => {
   const auth = getAuth(c)
-
   if (!auth?.userId) {
     c.status(401)
     return c.json({ error: "Unauthorized" })
   }
 
-  const challengeId = c.req.param("challengeId")
-  if (!challengeId) {
+  const challengeId = parseChallengeId(c.req.param("challengeId"))
+  if (challengeId === null) {
     c.status(400)
-    return c.json({ error: "No challenge id provided" })
+    return c.json({ error: "No valid challenge id provided" })
   }
 
-  const completed = await db
-    .select({ challengeId: completedChallenges.challengeId })
-    .from(completedChallenges)
-    .where(
-      and(
-        eq(completedChallenges.userId, auth.userId),
-        eq(completedChallenges.challengeId, challengeId)
-      )
-    )
-
-  return c.json({ completed: completed.length > 0 })
+  return c.json({ completed: await isCompleted(auth.userId, challengeId) })
 })
 
 /**
@@ -124,18 +98,21 @@ app.get("/challenge/completed/:challengeId{.+}", async c => {
  * Nicknames are independent of the Clerk/SSO name
  */
 app.post("/name", async c => {
-  const body = await c.req.raw.clone().json()
   const auth = getAuth(c)
   if (!auth?.userId) {
     c.status(401)
     return c.json({ error: "Unauthorized" })
   }
-  if (!body || !body.name) {
+
+  const body = await readJson(c)
+  const name = parseNickname(body?.name)
+  if (name === null) {
     c.status(400)
-    return c.json({ error: "No challenge id provided" })
+    return c.json({ error: "No valid name provided" })
   }
 
-  await db.update(users).set({ nickname: body.name }).where(eq(users.clerkId, auth.userId))
+  await setNickname(auth.userId, name)
+  return c.json({ nickname: name })
 })
 
 /**
@@ -148,12 +125,7 @@ app.get("/name", async c => {
     return c.json({ error: "Unauthorized" })
   }
 
-  const user = await db
-    .select({ nickname: users.nickname })
-    .from(users)
-    .where(eq(users.clerkId, auth.userId))
-
-  return c.json({ nickname: user[0]?.nickname })
+  return c.json({ nickname: await getNickname(auth.userId) })
 })
 
 export default app

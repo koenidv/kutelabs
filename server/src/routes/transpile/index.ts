@@ -19,7 +19,7 @@ const app = new Hono()
 
 app.post("/kt/js", async c => {
   const startTime = Date.now()
-  const body = await c.req.raw.clone().json()
+  const body = await c.req.json().catch(() => null)
   const auth = getAuth(c)
 
   if (env.TRANSPILE_REQUIRE_AUTH && !auth?.userId) {
@@ -27,21 +27,24 @@ app.post("/kt/js", async c => {
     return c.json(ResultDTO.error(RequestError.Unauthorized))
   }
 
-  if (!body || !body.kotlinCode) {
+  if (!body || typeof body.kotlinCode !== "string" || !body.kotlinCode) {
     c.status(400)
     return c.json(ResultDTO.error(TranspilationStatus.EmptyInput))
   }
   const { code, ids: standardizedBlockIds } = standardizeBlockIds(body.kotlinCode)
-  const includeCoroutineLib = body.includeCoroutineLib ?? true
-  const generateSourceMap = body.generateSourceMap ?? false
-  const entrypoint = body.entrypoint ?? "main"
+  const includeCoroutineLib = body.includeCoroutineLib !== false
+  const generateSourceMap = body.generateSourceMap === true
+  const entrypoint =
+    typeof body.entrypoint === "string" && body.entrypoint ? body.entrypoint : "main"
 
   const ipHash = Bun.hash(getConnInfo(c).remote.address ?? "").toString() ?? "anynomous"
   // todo use same session id / user id in frontend and here https://posthog.com/questions/getting-current-session-id-or-recording-link
   const inputID = [code, generateSourceMap ? "sourcemap" : "", entrypoint, includeCoroutineLib]
 
-  
-  if (env.CACHE_ENABLED && (await existsInCache(inputID))) {
+  const cached =
+    env.CACHE_ENABLED && (await existsInCache(inputID)) ? await readTranspiledCache(inputID) : null
+  // a cache entry can vanish between the check and the read (pruning), then transpile normally
+  if (cached && cached.status !== TranspilationStatus.CacheError) {
     posthog.capture({
       distinctId: ipHash,
       event: "transpile_request",
@@ -53,11 +56,7 @@ app.post("/kt/js", async c => {
       },
     })
 
-    return c.json(
-      (await readTranspiledCache(inputID)).postProcess(code =>
-        restoreBlockIds(code, standardizedBlockIds)
-      )
-    )
+    return c.json(cached.postProcess(code => restoreBlockIds(code, standardizedBlockIds)))
   }
 
   const dto = ResultDTO.fromTranspilationResult(
