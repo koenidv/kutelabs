@@ -75,7 +75,7 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     renderBlock: typeof BaseBlockRenderer.prototype.renderBlock
   ): TemplateResult<2> {
     return svg`
-      <rect x="-50%" y="-50%" width="200%" height="1000%" fill="url(#studs)" opacity="0.5" />
+      <rect x="0" y="0" width="1000" height="6000" fill="url(#studs)" opacity="0.5" />
 
       ${blocks.map(
         (it, index) => svg`

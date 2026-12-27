@@ -28,6 +28,8 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
         ${this.button("Undo", "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", controls.undo, !controls.canUndo)}
         ${this.button("Redo", "m15 14l5-5l-5-5m5 5H10a6 6 0 0 0 0 12h3", controls.redo, !controls.canRedo)}
         ${this.button("Start over", "M4 4v6h6M4.5 15a8 8 0 1 0 1-8.5L4 10", controls.reset, !controls.canReset)}
+      </div>
+      <div class="controls" style="bottom: 0;" role="toolbar" aria-label="View">
         ${this.button(
           controls.muted ? "Turn sounds on" : "Turn sounds off",
           controls.muted
@@ -35,8 +37,6 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
             : "M11 5L6 9H3v6h3l5 4zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12",
           controls.toggleSound
         )}
-      </div>
-      <div class="controls" style="bottom: 0;" role="toolbar" aria-label="View">
         ${this.button("Show everything", "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5", controls.fit)}
         ${this.button("Zoom in", "M12 19V5m7 7H5", controls.zoomIn)}
         ${this.button("Zoom out", "M19 12H5", controls.zoomOut)}
@@ -47,7 +47,7 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
           right: 0;
           display: flex;
           gap: 0.4rem;
-          padding: 0.75rem;
+          padding: 0.75rem 0.75rem 0.75rem 0;
           pointer-events: none;
         }
         .control {

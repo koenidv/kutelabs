@@ -77,7 +77,7 @@ export abstract class BaseDrawerRenderer {
                     height="${Math.ceil(layout.fullHeight * scale)}"
                     viewBox="0 0 ${contentWidth} ${layout.fullHeight}"
                     preserveAspectRatio="xMinYMin meet"
-                    style="min-height: 100%; display: block; overflow: visible;"
+                    style="min-height: 100%; display: block; overflow: hidden;"
                     role="list">
                     ${this.renderDrawer(
                       layout.positions,

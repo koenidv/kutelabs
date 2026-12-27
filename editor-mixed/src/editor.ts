@@ -308,6 +308,8 @@ export class EditorMixed extends LitElement {
       this.requestUpdate.bind(this),
       this.data?.hideDrawer != true
     )
+    // leave the space to the program if it's just shown as an example
+    if (this.minimal && window.innerWidth < 640) this.drawerRenderer.setExpanded(false)
     this.dragRenderer = new config.dragRenderer(this.blockRegistry, this.blockRenderer)
     this.extrasRenderer = new config.extrasRenderer()
     this.dragHelper = new DragHelper(
@@ -326,7 +328,6 @@ export class EditorMixed extends LitElement {
   private handleDataChanged(newData: MixedContentEditorConfiguration) {
     this.functionHelper.entrypoint = newData.mainFunction ?? "main"
     if (this.drawerRenderer) this.drawerRenderer.enabled = newData.hideDrawer != true
-    if (this.minimal && window.innerWidth < 640) this.drawerRenderer?.setExpanded(false)
     this.panzoomHelper.movedByUser = false
     this.awaitsInitialState = true
     this.applyState(newData, "initial")
