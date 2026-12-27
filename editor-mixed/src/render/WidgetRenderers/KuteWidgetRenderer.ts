@@ -152,7 +152,6 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
         width: 10,
         length: 5,
         mode: "outward",
-        pointing: "vertical",
         pointRadius: 3,
         baseRadius: 2,
       },

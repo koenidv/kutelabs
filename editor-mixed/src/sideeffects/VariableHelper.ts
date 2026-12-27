@@ -167,7 +167,7 @@ export class VariableHelper
    * @param data tracked data of the variable
    */
   private remoteUsages(data: {
-    drawerBlock?: Block<BlockType.Variable>
+    drawerBlock?: AnyBlock
     usages: Block<BlockType.Variable>[]
   }) {
     if (data.drawerBlock) {

@@ -1,4 +1,4 @@
-import { noChange, nothing, svg, type TemplateResult } from "lit"
+import { nothing, svg, type TemplateResult } from "lit"
 import type { AnyRegisteredBlock } from "../../registries/RegisteredBlock"
 import type { AnyBlock } from "../../blocks/Block"
 import { Coordinates } from "../../util/Coordinates"

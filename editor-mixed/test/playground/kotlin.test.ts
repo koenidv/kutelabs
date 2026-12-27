@@ -9,7 +9,7 @@ import { programs } from "../unit/compile/programs"
  * Compiles all test programs with the real Kotlin compiler and compares what they print.
  * This needs the public Kotlin Playground, so it only runs with KOTLIN_PLAYGROUND=1
  */
-describe.skipIf(!process.env.KOTLIN_PLAYGROUND)("Kotlin compiler", () => {
+describe.skipIf(!process.env["KOTLIN_PLAYGROUND"])("Kotlin compiler", () => {
   async function runKotlin(code: string) {
     const result: any = await transpileOnPlayground(code, "main")
     if (!result.transpiled) throw new Error(`${JSON.stringify(result)}\n${code}`)

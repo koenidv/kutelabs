@@ -87,7 +87,7 @@ describe("standardizeBlockIds", () => {
     })
 
     test("restores ids in transpiled output that is not an exact copy of the input", () => {
-      const { code, ids } = standardizeBlockIds(call("real-id"))
+      const { ids } = standardizeBlockIds(call("real-id"))
       const output = `function main() { markBlock("${[...ids.values()][0]}"); }`
       expect(restoreBlockIds(output, ids)).toBe(`function main() { markBlock("real-id"); }`)
     })

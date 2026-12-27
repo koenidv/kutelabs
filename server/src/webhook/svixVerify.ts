@@ -27,16 +27,20 @@ export function verifySvixSignature(
   const ageSeconds = Math.abs(now / 1000 - Number(timestamp))
   if (!(ageSeconds <= TIMESTAMP_TOLERANCE_SECONDS)) return false
 
-  const key = Buffer.from(secret.startsWith("whsec_") ? secret.slice(6) : secret, "base64")
+  const key = new Uint8Array(
+    Buffer.from(secret.startsWith("whsec_") ? secret.slice(6) : secret, "base64")
+  )
   if (key.length === 0) return false
-  const expected = createHmac("sha256", key).update(`${id}.${timestamp}.${rawBody}`).digest()
+  const expected = new Uint8Array(
+    createHmac("sha256", key).update(`${id}.${timestamp}.${rawBody}`).digest()
+  )
 
   // the header holds several space separated signatures during secret rotation
   let valid = false
   for (const candidate of signature.split(" ")) {
     const [version, value] = candidate.split(",")
     if (version !== "v1" || !value) continue
-    const actual = Buffer.from(value, "base64")
+    const actual = new Uint8Array(Buffer.from(value, "base64"))
     // compare all candidates, no early exit; length check first as timingSafeEqual throws otherwise
     if (actual.length === expected.length && timingSafeEqual(actual, expected)) valid = true
   }

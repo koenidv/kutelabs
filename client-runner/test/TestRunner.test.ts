@@ -36,7 +36,7 @@ const returns = (expected: any) => ({
 describe("TestRunner", () => {
   test("passes when the result is correct", async () => {
     const out = await run("function main() { return 1 }", [{ args: [[]], run: { a: returns(1) } }])
-    expect(out.results.a.result).toBe(TestResult.Passed)
+    expect(out.results["a"].result).toBe(TestResult.Passed)
     expect(out.finished).toBe(1)
   })
 
@@ -44,8 +44,8 @@ describe("TestRunner", () => {
     const out = await run("function main() { return 1 }", [
       { args: [[]], run: { a: returns(2), b: returns(1) } },
     ])
-    expect(out.results.a).toEqual({ result: TestResult.Failed, message: "got 1" })
-    expect(out.results.b.result).toBe(TestResult.Passed)
+    expect(out.results["a"]).toEqual({ result: TestResult.Failed, message: "got 1" })
+    expect(out.results["b"].result).toBe(TestResult.Passed)
   })
 
   test("mentions the failing input and stops there", async () => {
@@ -58,7 +58,7 @@ describe("TestRunner", () => {
       [{ args: [[1], [3], [4]], run: { a: double } }],
       ["x"]
     )
-    expect(out.results.a).toEqual({ result: TestResult.Failed, message: "With 3: not doubled" })
+    expect(out.results["a"]).toEqual({ result: TestResult.Failed, message: "With 3: not doubled" })
   })
 
   test("supports arrays as arguments", async () => {
@@ -67,20 +67,20 @@ describe("TestRunner", () => {
       [{ args: [[[1, 2]]], run: { a: returns(2) } }],
       ["x"]
     )
-    expect(out.results.a.result).toBe(TestResult.Passed)
+    expect(out.results["a"].result).toBe(TestResult.Passed)
   })
 
   test("does not evaluate templates, quotes or backslashes in user code", async () => {
     const code = "function main() { return 'a${1 + 1}`\\\\n\"' }"
     const out = await run(code, [{ args: [[]], run: { a: returns('a${1 + 1}`\\n"') } }])
-    expect(out.results.a.result).toBe(TestResult.Passed)
+    expect(out.results["a"].result).toBe(TestResult.Passed)
   })
 
   test("reports the line of an error in user code", async () => {
     const code = "function main() {\n  const a = 1\n  throw new Error('oh no')\n}"
     const out = await run(code, [{ args: [[]], run: { a: returns(1) } }])
     expect(out.codeError?.message).toBe("oh no")
-    expect(out.results.a.result).toBe(TestResult.Failed)
+    expect(out.results["a"].result).toBe(TestResult.Failed)
     expect(out.finished).toBe(1)
   })
 

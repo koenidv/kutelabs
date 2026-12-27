@@ -3,7 +3,7 @@ import type { BlockDataByType } from "../blocks/configuration/BlockData"
 import type { BlockType } from "../blocks/configuration/BlockType"
 import type { BlockRInterface } from "../registries/BlockRInterface"
 import type { ConnectorRInterface } from "../registries/ConnectorRInterface"
-import type { DataType } from "../schema/blocks"
+import type { DataType } from "../blocks/configuration/DataType"
 
 export type TrackedData<
   Tracked extends Block<BlockType, DataType>,
@@ -11,7 +11,7 @@ export type TrackedData<
   Additional = {}
 > = BlockDataByType<
   Tracked extends Block<infer T, any> ? T : never,
-  Tracked extends Block<BlockType.VarInit, infer D> ? D : never
+  Tracked extends Block<BlockType.VarInit, infer D extends DataType> ? D : never
 > & {
   drawerBlock?: AnyBlock
   usages: Usage[]

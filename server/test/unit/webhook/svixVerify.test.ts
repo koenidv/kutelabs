@@ -9,7 +9,7 @@ const ts = String(now / 1000)
 const body = JSON.stringify({ object: "event", type: "user.deleted", data: { id: "user_1" } })
 
 function sign(id: string, timestamp: string, payload: string, k = key) {
-  return createHmac("sha256", k).update(`${id}.${timestamp}.${payload}`).digest("base64")
+  return createHmac("sha256", new Uint8Array(k)).update(`${id}.${timestamp}.${payload}`).digest("base64")
 }
 
 const valid = { id: "msg_1", timestamp: ts, signature: `v1,${sign("msg_1", ts, body)}` }

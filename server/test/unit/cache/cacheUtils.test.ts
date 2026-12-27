@@ -25,7 +25,7 @@ async function touch(name: string, ageMs: number) {
 
 beforeEach(async () => {
   dir = await fs.mkdtemp(join(tmpdir(), "kute-cache-test-"))
-  mockEnv.DATA_DIR = dir
+  mockEnv["DATA_DIR"] = dir
 })
 afterEach(() => fs.rm(dir, { recursive: true, force: true }))
 

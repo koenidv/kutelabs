@@ -19,7 +19,7 @@ export const steps = (...blocks: B[]): B => {
   if (rest.length === 0) return first
   return {
     ...first,
-    connectedBlocks: [...(first.connectedBlocks ?? []), connect("after", steps(...rest))],
+    connectedBlocks: [...(first["connectedBlocks"] ?? []), connect("after", steps(...rest))],
   }
 }
 

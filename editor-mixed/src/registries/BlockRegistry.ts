@@ -1,3 +1,4 @@
+import type { DataType } from "../blocks/configuration/DataType"
 import type { AnyBlock, Block } from "../blocks/Block"
 import { BlockType } from "../blocks/configuration/BlockType"
 import { DrawerBlock } from "../blocks/DrawerBlock"
@@ -48,7 +49,7 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
 
   _blocks: Map<AnyBlock, AnyRegisteredBlock> = new Map()
 
-  public register<T extends BlockType, S>(
+  public register<T extends BlockType, S extends DataType | never>(
     block: Block<T, S>,
     position?: Coordinates,
     size?: SizeProps,

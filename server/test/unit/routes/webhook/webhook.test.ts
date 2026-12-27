@@ -14,7 +14,7 @@ const secret = `whsec_${key.toString("base64")}`
 
 function signedRequest(body: string, opts: { ts?: number; secretKey?: Buffer } = {}) {
   const ts = String(opts.ts ?? Math.floor(Date.now() / 1000))
-  const sig = createHmac("sha256", opts.secretKey ?? key)
+  const sig = createHmac("sha256", new Uint8Array(opts.secretKey ?? key))
     .update(`msg_1.${ts}.${body}`)
     .digest("base64")
   return new Request("http://localhost/clerk", {
@@ -37,13 +37,13 @@ const createEvent = JSON.stringify({
 
 describe("route:webhook POST /clerk", () => {
   beforeEach(() => {
-    mockEnv.CLERK_WEBHOOK_SECRET = secret
+    mockEnv["CLERK_WEBHOOK_SECRET"] = secret
     ensureUser.mockClear()
     deleteUser.mockClear()
   })
 
   test("fails closed without a configured secret", async () => {
-    delete mockEnv.CLERK_WEBHOOK_SECRET
+    delete mockEnv["CLERK_WEBHOOK_SECRET"]
     const res = await app.request(signedRequest(deleteEvent))
     expect(res.status).toBe(503)
     expect(deleteUser).not.toHaveBeenCalled()

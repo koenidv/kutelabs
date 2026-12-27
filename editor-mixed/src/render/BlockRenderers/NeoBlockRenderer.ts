@@ -150,7 +150,6 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
     rectangle: RectBuilder,
     connectors: Connector[],
     {
-      size,
       block,
       globalPosition: blockPosition,
     }: AnyRegisteredBlock | { size: SizeProps; block: AnyBlock; globalPosition: Coordinates }

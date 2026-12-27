@@ -690,7 +690,7 @@ export class RectBuilder {
    * Perform the rounded corner transition and rotate the turtle by `angle` degrees.
    */
 
-  private consumeOnLine(from: Point, to: Point): (Nook | Inset)[] {
+  private consumeOnLine(from: Point, to: Point): RectBuilder["features"] {
     const onLine = this.features.filter(feature => this.isPointOnLine(from, to, feature.position))
     this.features = this.features.filter(feature => !onLine.includes(feature))
     return onLine.sort((a, b) => {

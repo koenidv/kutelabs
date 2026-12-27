@@ -4,7 +4,7 @@ import { BlockType } from "./BlockType"
 import { DataType, type TsTypeByDataType } from "./DataType"
 import type { DefinedExpression } from "./DefinedExpression"
 
-export type BlockDataByType<T extends BlockType, D = DataType> = T extends BlockType.Comment
+export type BlockDataByType<T extends BlockType, D extends DataType = DataType> = T extends BlockType.Comment
   ? BlockDataComment
   : T extends BlockType.Function
     ? BlockDataFunction

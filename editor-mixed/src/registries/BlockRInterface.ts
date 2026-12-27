@@ -3,8 +3,6 @@ import type { DrawerBlock } from "../blocks/DrawerBlock"
 import type { SizeProps } from "../render/SizeProps"
 import type { Coordinates } from "../util/Coordinates"
 import type { Emitter } from "../util/Emitter"
-import type { ConnectorRegistry } from "./ConnectorRegistry"
-import type { ConnectorRInterface } from "./ConnectorRInterface"
 import type { AnyRegisteredBlock } from "./RegisteredBlock"
 
 export type BlockREvents = {
