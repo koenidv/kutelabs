@@ -1,4 +1,5 @@
 ---
+import { PUBLIC_TRANSPILE_REQUIRE_AUTH } from "astro:env/client"
 import { getCharacter } from "../characters"
 import Playground from "../components/Playground.svelte"
 import InnerLayout from "../layouts/InnerLayout.astro"
@@ -32,7 +33,9 @@ const questions = [
   },
   {
     question: "Do we need an account?",
-    answer: "Not to start. You need a free one for the later lessons with typed Kotlin, and to continue on another device.",
+    answer: PUBLIC_TRANSPILE_REQUIRE_AUTH
+      ? "Not to start. You need a free one for the later lessons with typed Kotlin, and to continue on another device."
+      : "No. A free one is only useful to continue on another device.",
   },
 ]
 ---
