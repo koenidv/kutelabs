@@ -1,6 +1,6 @@
 import { PUBLIC_API_BASE_URL } from "astro:env/client"
 import { atom } from "nanostores"
-import { createAuthClient, type User } from "./authClient"
+import { createAuthClient, describeSignInError, type User } from "./authClient"
 
 export const authClient = createAuthClient(PUBLIC_API_BASE_URL, (input, init) => fetch(input, init))
 
@@ -23,9 +23,19 @@ export function loadUser(): Promise<User | null> {
     }))
 }
 
-export function setUser(user: User | null) {
-  loading = Promise.resolve(user)
-  currentUser.set(user)
+let signInError: string | null = null
+
+/** Why signing in didn't work, if this page was just opened by returning from Google */
+export function getSignInError(): string | null {
+  const url = new URL(location.href)
+  const code = url.searchParams.get("error")
+  if (code) {
+    signInError = describeSignInError(code)
+    url.searchParams.delete("error")
+    url.searchParams.delete("error_description")
+    history.replaceState(history.state, "", url)
+  }
+  return signInError
 }
 
 export const isSignedIn = async () => (await loadUser()) !== null

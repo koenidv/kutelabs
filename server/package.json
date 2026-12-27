@@ -12,14 +12,12 @@
     "envalid": "^8.0.0",
     "hono": "^4.6.12",
     "kotlin": "^1.9.25",
-    "nodemailer": "^11.4.1",
     "pg": "^8.13.1",
     "posthog-node": "^4.3.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@types/bun": "latest",
-    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.11.10",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.19.2"

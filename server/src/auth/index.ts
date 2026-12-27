@@ -4,30 +4,23 @@ import { randomBytes } from "node:crypto"
 import { db } from "../db/drizzle"
 import { env } from "../env"
 import { createAuth } from "./createAuth"
-import { createMailer } from "./mailer"
 
-const client = (clientId?: string, clientSecret?: string) =>
-  clientId && clientSecret ? { clientId, clientSecret } : undefined
-
-const github = client(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET)
-const google = client(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
-const sendMail = env.SMTP_URL ? createMailer(env.SMTP_URL, env.MAIL_FROM) : undefined
+const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = env
+const google = clientId && clientSecret ? { clientId, clientSecret } : undefined
+if (!google) console.warn("WARN: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set. Nobody can sign in.")
 
 export const auth = createAuth({
   db,
   secret: env.AUTH_SECRET || temporarySecret(),
   apiOrigin: env.API_ORIGIN,
   appOrigin: env.APP_ORIGIN,
-  github,
   google,
-  sendMail,
   rateLimit: !env.DB_EMBEDDED,
 })
 
-/** What can be used to sign in, so the app only shows what works */
+/** Tells the app if signing in is possible */
 export const authOptions = {
-  providers: [github && "github", google && "google"].filter(it => it !== undefined),
-  passwordReset: sendMail !== undefined,
+  providers: google ? ["google"] : [],
 }
 
 export async function getUserId(c: Context): Promise<string | null> {

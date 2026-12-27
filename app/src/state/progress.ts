@@ -13,6 +13,8 @@ export type LearnerRecord = {
   owner: string | null
   /** How Boozle calls the learner */
   name: string | null
+  /** The name was chosen on this device, and the account doesn't know it yet */
+  isNameNew?: boolean
   completed: string[]
 }
 
@@ -22,18 +24,23 @@ export type ProgressDeps = {
   getUser: () => Promise<{ id: string; name: string } | null>
   /** Adds lessons to the account and returns all of its completed lessons */
   sync: (completed: string[]) => Promise<string[]>
+  /** Changes the name of the account */
+  saveName: (name: string) => Promise<unknown>
 }
 
 export const STORAGE_KEY = "kutelabs-learner"
+/** Same as for accounts */
+const MAX_NAME_LENGTH = 50
 const guest = (): LearnerRecord => ({ owner: null, name: null, completed: [] })
 
 export function createProgress(deps: ProgressDeps) {
   function read(): LearnerRecord {
     try {
-      const { owner, name, completed } = JSON.parse(deps.storage().getItem(STORAGE_KEY) ?? "{}")
+      const { owner, name, isNameNew, completed } = JSON.parse(deps.storage().getItem(STORAGE_KEY) ?? "{}")
       return {
         owner: typeof owner === "string" ? owner : null,
         name: typeof name === "string" ? name : null,
+        ...(isNameNew === true && { isNameNew }),
         completed: Array.isArray(completed) ? completed.filter(it => typeof it === "string") : [],
       }
     } catch {
@@ -66,16 +73,41 @@ export function createProgress(deps: ProgressDeps) {
         // It's kept, as the server might just not be available
         return record.completed
       }
-      if (record.owner !== user.id) {
-        const isGuest = record.owner === null
-        write({ owner: user.id, name: user.name, completed: isGuest ? record.completed : [] })
-      }
+      const isTheirs = belongsTo(record, user.id)
+      const name = nameFor(user)
+      write({
+        owner: user.id,
+        name,
+        ...(isTheirs && record.isNameNew && { isNameNew: true }),
+        completed: isTheirs ? record.completed : [],
+      })
+      if (read().isNameNew) await saveName(name, startedBy)
       const synced = await deps.sync(read().completed)
       if (startedBy === session) add(synced)
     } catch (e) {
       console.warn("Could not sync progress", e)
     }
     return read().completed
+  }
+
+  async function saveName(name: string, startedBy: number) {
+    try {
+      await deps.saveName(name)
+      const record = read()
+      // it might have been changed again in the meantime
+      if (startedBy === session && record.name === name) write({ ...record, isNameNew: undefined })
+    } catch (e) {
+      console.warn("Could not save the name, trying again later", e)
+    }
+  }
+
+  /** What a guest did belongs to whoever signs in */
+  const belongsTo = ({ owner }: LearnerRecord, userId: string) => owner === null || owner === userId
+
+  /** The name someone chose here is more important than the one of their account, which comes from Google at first */
+  function nameFor(user: { id: string; name: string }): string {
+    const { name, isNameNew, ...record } = read()
+    return name && isNameNew && belongsTo({ name, ...record }, user.id) ? name : user.name
   }
 
   /** Changes when signing out, running requests don't matter anymore then */
@@ -94,7 +126,12 @@ export function createProgress(deps: ProgressDeps) {
       return (pending = synchronize())
     },
     getName: (): string | null => read().name,
-    setName: (name: string) => write({ ...read(), name: name.trim() || null }),
+    nameFor,
+    setName(name: string) {
+      const chosen = name.trim().slice(0, MAX_NAME_LENGTH).trim()
+      const record = read()
+      if (chosen && chosen !== record.name) write({ ...record, name: chosen, isNameNew: true })
+    },
     /** Leaves nothing behind for the next person, called when signing out */
     forget() {
       session++
