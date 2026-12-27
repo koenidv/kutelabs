@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 20,
+    "title": "val and var",
+    "description": "Some boxes can change, some cannot",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffd6a5",
+    "character": "box",
+    "dialog": {
+      "static": "In blocks you made a variable, a box with a name. In Kotlin you choose what kind of box it is.\n\n```kt\nval name = \"Boozle\"\nvar snacks = 3\n```\n\nA **val** can never change after you fill it. A **var** can: `snacks = snacks - 1`.\n\nI have 3 snacks and eat one, then another. Kotlin shows a red mark because **snacks** is a val. Fix it so the program prints **1**."
+    },
+    "confetti": true
+  },
+  "goal": "Make snacks a var, so the program prints 1.",
+  "hints": [
+    "Look at the first line inside main. It starts with val.",
+    "A box that has to change needs the word var instead of val.",
+    "Change val snacks = 3 into var snacks = 3."
+  ],
+  "environment": {
+    "language": "kt",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {
+        "one": {
+          "description": "Boozle has 1 snack left",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([\"1\"]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed. Does the program run without a red mark? Check val and var.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `The program printed ${got}, but 1 snack is left.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "code": "fun main() {\n    var snacks = 3\n    snacks = snacks - 1\n    snacks = snacks - 1\n    println(snacks)\n}\n"
+  },
+  "editor": {
+    "type": "code",
+    "initialValue": "fun main() {\n    val snacks = 3\n    snacks = snacks - 1\n    snacks = snacks - 1\n    println(snacks)\n}\n",
+    "invisibleCode": "",
+    "entrypoint": "main"
+  }
+}

@@ -19,6 +19,15 @@ Run `bun install` to install dependencies, then refer to the package readmes:
 - [server](server/README.md) / `bun run dev`
 - [editor-mixed](editor-mixed/README.md)
 
+To try accounts without installing Postgres, start the server with `DB_EMBEDDED=true bun run dev`.
+
+| Command | |
+| --- | --- |
+| `bun run typecheck` | Checks types in all packages |
+| `bun run test` | Unit tests, and checks that the solution of every lesson passes |
+| `bun run test:e2e` | Builds the app and finishes the lessons in a browser. Use `E2E_CHANNEL=chrome` for an installed Chrome, and `E2E_KOTLIN=1` to include real Kotlin |
+| `bun run test:kotlin` | Compiles blocks and lessons with the public Kotlin Playground |
+
 ## Project Structure
 
 ![Project Structure](./docs/project_structure.drawio.svg)
@@ -26,7 +35,7 @@ Run `bun install` to install dependencies, then refer to the package readmes:
 Additionally to kutelab components mentioned above, the project relies on:
 
 - [Netlify](https://www.netlify.com/) to build & serve the app
-- [Clerk](https://clerk.dev/) for user management
+- [Better Auth](https://better-auth.com/) for accounts, as part of the server
 
 ## Workspace Structure
 

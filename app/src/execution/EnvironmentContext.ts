@@ -1,5 +1,7 @@
+import { learner } from "../state/learner"
 import { SandboxCallbacks, type NestedFunctions } from "@kutelabs/client-runner"
-import { addLog, confettiRef, displayMessage } from "../state/state"
+import { throwConfetti } from "../state/completeChallenge"
+import { addLog, displayMessage } from "../state/state"
 
 export const defaultEnabledNames = ["console"]
 
@@ -26,16 +28,12 @@ const consoleCallbacks = {
 const setUsername = (name: string) => {
   if (typeof name === "string" && name.trim().length > 0 && name !== "Your name here") {
     displayMessage(`Welcome ${name.trim()}!`, "success")
-    localStorage.setItem("username", name.trim())
+    learner.setName(name)
   }
 }
 const setUsernameKotlinSignature = `(name: String)`
 
-const confetti = () => {
-  confettiRef.get()?.addConfetti({
-    emojis: ["🎉", "🎊", "🥳", "✨", "💫"],
-  })
-}
+const confetti = () => throwConfetti()
 
 export const appFeatures = {
   ...consoleCallbacks,

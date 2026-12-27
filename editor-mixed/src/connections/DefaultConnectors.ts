@@ -2,10 +2,19 @@ import type { AnyBlock, Block } from "../blocks/Block"
 import {
   ComparisonOperatorTypeCompatibility,
   LogicComparisonOperator,
-  type BlockDataVariable
+  MathOperation,
+  type BlockDataExpression,
+  type BlockDataFunctionReference,
+  type BlockDataMathOperation,
+  type BlockDataVariableSet,
+  type BlockDataVariable,
 } from "../blocks/configuration/BlockData"
 import { BlockType } from "../blocks/configuration/BlockType"
-import { DataType } from "../blocks/configuration/DataType"
+import {
+  DataType,
+  isArrayType,
+  simpleTypeFromArrayType,
+} from "../blocks/configuration/DataType"
 import {
   DefinedExpressionData,
   type DefinedExpression,
@@ -24,10 +33,23 @@ export class DefaultConnectors {
         return [DefaultConnectors.inner()]
       case BlockType.Expression:
         if (!expression) return this.beforeAfter()
-        const expressionInputs = DefinedExpressionData[expression].inputs
+        const { kind, inputs } = DefinedExpressionData[expression]
+        const position =
+          kind === "value"
+            ? [this.extender()]
+            : kind === "jump"
+              ? [this.before()]
+              : this.beforeAfter()
+        return [...position, ...inputs.map(() => DefaultConnectors.typedInput())]
+      case BlockType.Repeat:
+      case BlockType.ForEach:
+        return [...this.beforeAfter(), DefaultConnectors.inner(), DefaultConnectors.typedInput()]
+      case BlockType.ForRange:
         return [
           ...this.beforeAfter(),
-          ...expressionInputs.map(() => DefaultConnectors.inputExtension()), // todo type checking
+          DefaultConnectors.inner(),
+          DefaultConnectors.typedInput(),
+          DefaultConnectors.typedInput(),
         ]
       case BlockType.VarInit:
         return [...this.beforeAfter(), DefaultConnectors.variableInitInput()]
@@ -52,7 +74,7 @@ export class DefaultConnectors {
       case BlockType.Value:
       case BlockType.Variable:
       case BlockType.FunctionInvoke:
-        return [DefaultConnectors.extender()] // fixme function invokes cannot be used for type-checked inputs (logic) yet
+        return [DefaultConnectors.extender()]
       case BlockType.LogicNot:
         return [DefaultConnectors.extender(), DefaultConnectors.conditionalExtension()]
       case BlockType.LogicJunction:
@@ -70,8 +92,8 @@ export class DefaultConnectors {
       case BlockType.MathOperation:
         return [
           DefaultConnectors.extender(),
-          DefaultConnectors.inputExtension(),
-          DefaultConnectors.inputExtension(),
+          DefaultConnectors.typedInput(),
+          DefaultConnectors.typedInput(),
         ]
       default:
         return []
@@ -102,30 +124,70 @@ export class DefaultConnectors {
     ])
   }
 
+  /** Input that checks if the connected value fits, depending on the block and the position of the input */
+  static typedInput() {
+    return new Connector(ConnectorType.Extension, ConnectorRole.Input, [
+      (remote, local) => {
+        if (remote.type !== ConnectorType.Before || remote.role !== ConnectorRole.Input)
+          return false
+        const type = this.getValueOrVariableType(remote.parentBlock)
+        if (type === null) return false
+        if (!local.parentBlock || type === undefined || type === DataType.Dynamic) return true
+        return this.isAccepted(local.parentBlock, local, type)
+      },
+    ])
+  }
+
+  private static isAccepted(block: AnyBlock, connector: Connector, type: DataType): boolean {
+    const index = block.connectors.inputExtensions.indexOf(connector)
+    const isNumber = type === DataType.Int || type === DataType.Float
+    switch (block.type) {
+      case BlockType.Repeat:
+      case BlockType.ForRange:
+        return type === DataType.Int
+      case BlockType.ForEach:
+        return isArrayType(type)
+      case BlockType.MathOperation:
+        return (
+          isNumber ||
+          (type === DataType.String &&
+            (block.data as BlockDataMathOperation).mode === MathOperation.Add)
+        )
+      case BlockType.Expression: {
+        const { inputs } = DefinedExpressionData[(block.data as BlockDataExpression).expression]
+        const expected = inputs[index]
+        const first = index > 0 ? this.getValueOrVariableType(block.inputs[0] ?? null) : null
+        switch (expected) {
+          case undefined:
+          case "any":
+            return true
+          case "number":
+            return isNumber
+          case "convertible":
+            return isNumber || type === DataType.String
+          case "list":
+            return isArrayType(type)
+          case "item":
+            return !first || !isArrayType(first) || simpleTypeFromArrayType(first) === type
+          case "same":
+            return !first || first === DataType.Dynamic ? isNumber : first === type
+          default:
+            return type === expected
+        }
+      }
+      default:
+        return true
+    }
+  }
+
   static variableInitInput() {
     return new Connector(ConnectorType.Extension, ConnectorRole.Input, [
       (remote, local) => {
         if (remote.type !== ConnectorType.Before || remote.role !== ConnectorRole.Input)
           return false
-        if (remote.parentBlock?.type === BlockType.Variable) return false
-        if (!local.parentBlock || !remote.parentBlock) return false
-
-        const localType = (
-          local.parentBlock.data != null && "type" in local.parentBlock.data
-            ? local.parentBlock.data.type
-            : null
-        ) as DataType | null
-
-        if (localType == null)
-          return remote.parentBlock.data == null || !("type" in remote.parentBlock.data)
-
-        if (remote.parentBlock.data != null && "type" in remote.parentBlock.data) {
-          return (
-            localType === remote.parentBlock.data.type ||
-            remote.parentBlock.data.type === DataType.Dynamic
-          )
-        }
-        return false
+        if (!local.parentBlock?.data || !remote.parentBlock) return false
+        const localType = (local.parentBlock.data as { type?: DataType }).type
+        return this.isAssignable(this.getValueOrVariableType(remote.parentBlock), localType)
       },
     ])
   }
@@ -145,15 +207,18 @@ export class DefaultConnectors {
         if (!variableData || !variableData.name) return true
 
         const localType = variableData.variableHelper?.deref()?.getVariableType(variableData.name)
-        if (!localType) return false
-        const remoteType = this.getValueOrVariableType(remote.parentBlock)
-        if (remoteType === null) return false
-
-        return (
-          localType === remoteType || remoteType === DataType.Dynamic || remoteType === undefined
-        )
+        if (!localType) return true // not known yet while blocks are loading
+        const { mode } = local.parentBlock.data as BlockDataVariableSet
+        if (mode === "+=" && localType === DataType.String) return true
+        return this.isAssignable(this.getValueOrVariableType(remote.parentBlock), localType)
       },
     ])
+  }
+
+  /** @param type type of the assigned value; undefined if it's not known yet, null if there is no value */
+  private static isAssignable(type: DataType | null | undefined, to: DataType | undefined) {
+    if (type === null) return false
+    return type === undefined || type === DataType.Dynamic || to === DataType.Dynamic || type === to
   }
 
   static conditionalExtension() {
@@ -161,8 +226,7 @@ export class DefaultConnectors {
       remote => {
         if (remote.type !== ConnectorType.Before || remote.role !== ConnectorRole.Input)
           return false
-        const remoteType = this.getValueOrVariableType(remote.parentBlock)
-        return remoteType === DataType.Boolean || remoteType === DataType.Dynamic
+        return this.isAssignable(this.getValueOrVariableType(remote.parentBlock), DataType.Boolean)
       },
     ])
   }
@@ -173,8 +237,7 @@ export class DefaultConnectors {
       remote => {
         if (remote.type !== ConnectorType.Before || remote.role !== ConnectorRole.Input)
           return false
-        const remoteType = this.getValueOrVariableType(remote.parentBlock)
-        return remoteType === DataType.Boolean || remoteType === DataType.Dynamic
+        return this.isAssignable(this.getValueOrVariableType(remote.parentBlock), DataType.Boolean)
       },
     ])
   }
@@ -259,10 +322,16 @@ export class DefaultConnectors {
     if (block == null) return null
     const data = block.data
     if (data == null) return null
-    if ("type" in data) return data.type
-    if ("variableHelper" in data) {
-      return data.variableHelper?.deref()?.getVariableType(data.name) ?? null
+    if (block.type === BlockType.FunctionInvoke) {
+      const { functionHelper, name } = data as BlockDataFunctionReference
+      return functionHelper?.deref()?.getReturnType(name)
     }
+    if (block.type === BlockType.Variable) {
+      const { variableHelper, name } = data as BlockDataVariable
+      return variableHelper?.deref()?.getVariableType(name)
+    }
+    if (block.type === BlockType.Expression) return this.getExpressionType(block)
+    if ("type" in data && block.type !== BlockType.MathOperation) return data.type
     if (block.type === BlockType.MathOperation) {
       return DefaultConnectors.determineMathBlockVariableType(
         block as Block<BlockType.MathOperation>
@@ -271,12 +340,22 @@ export class DefaultConnectors {
     return null
   }
 
+  private static getExpressionType(block: AnyBlock): DataType | null | undefined {
+    const { output } = DefinedExpressionData[(block.data as BlockDataExpression).expression]
+    if (!output) return null
+    if (output !== "item" && output !== "same") return output
+    const first = this.getValueOrVariableType(block.inputs[0] ?? null) ?? undefined
+    if (output === "same" || !first) return first
+    return isArrayType(first) ? simpleTypeFromArrayType(first) : undefined
+  }
+
   static determineMathBlockVariableType(
     block: Block<BlockType.MathOperation>
   ): DataType | undefined {
     const typeA = block.inputs[0]?.let(it => this.getValueOrVariableType(it)) ?? null
     const typeB = block.inputs[1]?.let(it => this.getValueOrVariableType(it)) ?? null
 
+    if (typeA === DataType.String || typeB === DataType.String) return DataType.String
     if (typeA == null || typeB == null) return undefined
     if (typeA === typeB) return typeA
     if (typeA === DataType.Float || typeB === DataType.Float) return DataType.Float

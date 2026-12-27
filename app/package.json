@@ -7,6 +7,9 @@
     "start": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
+    "test": "bun test",
+    "build:e2e": "PUBLIC_API_BASE_URL=http://localhost:3331 PUBLIC_TRANSPILE_REQUIRE_AUTH=true PUBLIC_SENTRY_DSN= PUBLIC_POSTHOG_API_KEY= astro build && rm -rf dist-e2e && mv dist dist-e2e",
+    "test:e2e": "bun run build:e2e && playwright test",
     "astro": "astro"
   },
   "dependencies": {
@@ -15,8 +18,6 @@
     "@astrojs/svelte": "^7.2.1",
     "@astrojs/tailwind": "5.1.4",
     "@astropub/md": "^1.0.0",
-    "@clerk/astro": "^2.1.7",
-    "@clerk/themes": "^2.2.6",
     "@kutelabs/client-runner": "workspace:*",
     "@kutelabs/editor-mixed": "workspace:*",
     "@kutelabs/server": "workspace:*",
@@ -28,8 +29,6 @@
     "acorn": "^8.15.0",
     "astro": "5.1.1",
     "astro-compress": "^2.3.5",
-    "astro-icon": "^1.1.5",
-    "astro-tabs": "^0.1.8",
     "envalid": "^8.0.0",
     "js-confetti": "^0.12.0",
     "lit": "^3.2.1",
@@ -43,8 +42,7 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@iconify/svelte": "^4.1.0",
-    "@iconify-json/humbleicons": "^1.2.6",
-    "@iconify-json/svg-spinners": "^1.2.2"
+    "@playwright/test": "^1.66.1",
+    "ajv": "^8.21.0"
   }
 }

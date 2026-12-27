@@ -1,5 +1,6 @@
 import { SourceMapGenerator, type RawSourceMap } from "source-map-js"
 import { addMapping, mergeSourceMaps } from "./sourceMapUtils"
+import { findStatementLines } from "./findStatementLines"
 import type { AppFeatureKeysWithSignatures } from "./EnvironmentContext"
 
 const INPUT_NAME = "code.kt"
@@ -77,65 +78,25 @@ export class KotlinPreprocessor {
     this.sourceMap = mergeSourceMaps(this.sourceMap, methodsSourceMap)
   }
 
+  /**
+   * Report each line right before it's executed.
+   * This may only be done where Kotlin expects a new statement: not at the top level, in classes, between the branches of
+   * a `when`, or within an expression that spans multiple lines.
+   */
   private insertDebugStatements(): void {
     const debugStatementsSourceMap = new SourceMapGenerator({ file: INPUT_NAME })
-    const lines = this.code.split("\n")
+    const statementLines = findStatementLines(this.code)
     const processedLines: string[] = []
-
     let accumulatedOffset = 0
-    let blockDepth = 0
-    let insideBlockComment = false
 
-    lines.forEach((line, index) => {
-      const trimmedLine = line.trim()
-
-      if (trimmedLine.startsWith("/*")) {
-        insideBlockComment = true
-      }
-      if (insideBlockComment && trimmedLine.endsWith("*/")) {
-        insideBlockComment = false
-        processedLines.push(line)
-        return
-      }
-      if (trimmedLine.length === 0) {
-        processedLines.push(line)
-        return
-      }
-
-      // exclude
-      const isComment = trimmedLine.startsWith("//")
-      const isImport = trimmedLine.startsWith("import")
-      const isPackage = trimmedLine.startsWith("package")
-      const isDecorator = trimmedLine.startsWith("@")
-      const isBlockOpening = trimmedLine.endsWith("{")
-      const isBlockClosing = trimmedLine === "}"
-      const isTopLevel = blockDepth === 0
-
-      if (
-        !insideBlockComment &&
-        !isComment &&
-        !isImport &&
-        !isPackage &&
-        !isDecorator &&
-        !isBlockOpening &&
-        !isBlockClosing &&
-        !isTopLevel
-      ) {
+    this.code.split("\n").forEach((line, index) => {
+      if (statementLines.has(index)) {
         processedLines.push(`__lineExecutingCallback(${index + 1})`)
         accumulatedOffset++
       }
-
-      processedLines.push(line) // original line
+      processedLines.push(line)
       addMapping(debugStatementsSourceMap, INPUT_NAME, index, index + accumulatedOffset)
-
-      // block depth
-      if (isBlockOpening) {
-        blockDepth++
-      }
-      if (isBlockClosing) {
-        blockDepth--
-      }
-    }, this)
+    })
 
     this.code = processedLines.join("\n")
     this.sourceMap = mergeSourceMaps(this.sourceMap, debugStatementsSourceMap)

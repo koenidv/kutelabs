@@ -25,25 +25,27 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
               }}
               role="listitem">
               ${option.display}
+              ${option.description
+                ? html`<span style="opacity: 0.6; padding-left: 0.5rem;">${option.description}</span>`
+                : ""}
             </button>
           `
         )}
       </div>
       <style>
-        button {
+        #editor-widgets [role="list"] button {
           background-color: transparent;
-          font-family: monospace;
+          font-family: var(--mono);
           line-height: 1.5;
           border: none;
           text-align: start;
           padding: 0.5rem;
-          border-radius: 0.3rem;
         }
-        button.selected {
-          background-color: #be93fe;
+        #editor-widgets [role="list"] button.selected {
+          background-color: #ffc524;
         }
-        button:hover {
-          background-color: lightblue;
+        #editor-widgets [role="list"] button:hover {
+          background-color: #ffe9a8;
         }
       </style>
     `
@@ -53,6 +55,7 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
     values,
     onEdited,
     renderItem,
+    newItem,
   }: EditListWidget<T>): TemplateResult<1> {
     const setValues = (newValues: T[]) => {
       onEdited(newValues)
@@ -94,7 +97,7 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
         )}
         <button
           class="edit-list-add"
-          @pointerup=${() => setValues([...values, undefined as any])}
+          @pointerup=${() => setValues([...values, newItem as T])}
           aria-label="Add element">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
             <g fill="none" stroke="currentColor" stroke-width="2">
@@ -110,7 +113,6 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
             border: none;
             background-color: transparent;
             padding: 0.25rem;
-            border-radius: 0.25rem;
             transition: background-color 100ms;
           }
           .edit-list-add {
@@ -148,7 +150,6 @@ export class KuteWidgetRenderer extends BaseWidgetRenderer {
         width: 10,
         length: 5,
         mode: "outward",
-        pointing: "vertical",
         pointRadius: 3,
         baseRadius: 2,
       },

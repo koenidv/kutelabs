@@ -1,4 +1,4 @@
-import { noChange, nothing, svg, type TemplateResult } from "lit"
+import { nothing, svg, type TemplateResult } from "lit"
 import type { AnyRegisteredBlock } from "../../registries/RegisteredBlock"
 import type { AnyBlock } from "../../blocks/Block"
 import { Coordinates } from "../../util/Coordinates"
@@ -61,10 +61,7 @@ export abstract class BaseDragRenderer {
       svg`<g pointer-events="none" transform="translate(${this.position.x}, ${this.position.y})">${guard(
         this.dragged.block.id,
         () =>
-          this.blockRenderer.renderBlock(this.dragged!.block, Coordinates.zero, {
-            level: 0,
-            tabindex: -1,
-          })
+          this.blockRenderer.renderBlock(this.dragged!.block, Coordinates.zero)
       )}</g>`,
       this.renderSnap(),
     ]

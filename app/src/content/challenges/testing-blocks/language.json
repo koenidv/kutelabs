@@ -1,0 +1,566 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 6,
+    "title": "language",
+    "description": "all language features",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#63ADF2",
+    "dialog": {
+      "static": "playground for language"
+    }
+  },
+  "environment": {
+    "language": "js"
+  },
+  "tests": [
+    {
+      "args": [
+        []
+      ],
+      "run": {}
+    }
+  ],
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "coordinates": {
+          "x": 100,
+          "y": 40
+        },
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": []
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "list",
+                "type": "dynamic",
+                "mutable": true
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "array<int>",
+                    "value": [
+                      1,
+                      2,
+                      3
+                    ]
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "expression",
+                  "data": {
+                    "expression": "ListAdd"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "list"
+                      }
+                    },
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 4
+                      }
+                    },
+                    {
+                      "on": "after",
+                      "type": "for_each",
+                      "data": {
+                        "name": "item"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "variable",
+                          "data": {
+                            "name": "list"
+                          }
+                        },
+                        {
+                          "on": "inner",
+                          "type": "conditional",
+                          "elsebranch": false,
+                          "connectedBlocks": [
+                            {
+                              "on": "conditional",
+                              "type": "logic_comparison",
+                              "data": {
+                                "mode": "=="
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "comparisonInput",
+                                  "type": "math_operation",
+                                  "data": {
+                                    "operator": "%"
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "input",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "item"
+                                      }
+                                    },
+                                    {
+                                      "on": "input",
+                                      "type": "value",
+                                      "data": {
+                                        "type": "int",
+                                        "value": 2
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "on": "comparisonInput",
+                                  "type": "value",
+                                  "data": {
+                                    "type": "int",
+                                    "value": 0
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "on": "ifTrue",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Continue"
+                              },
+                              "connectedBlocks": []
+                            },
+                            {
+                              "on": "after",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Println"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "expression",
+                                  "data": {
+                                    "expression": "Join"
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "input",
+                                      "type": "value",
+                                      "data": {
+                                        "type": "string",
+                                        "value": "odd "
+                                      }
+                                    },
+                                    {
+                                      "on": "input",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "item"
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "on": "after",
+                          "type": "for_range",
+                          "data": {
+                            "name": "n"
+                          },
+                          "connectedBlocks": [
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 1
+                              }
+                            },
+                            {
+                              "on": "input",
+                              "type": "value",
+                              "data": {
+                                "type": "int",
+                                "value": 3
+                              }
+                            },
+                            {
+                              "on": "inner",
+                              "type": "repeat",
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "n"
+                                  }
+                                },
+                                {
+                                  "on": "inner",
+                                  "type": "variable_set",
+                                  "data": {
+                                    "mode": "+="
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "inner",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "total"
+                                      }
+                                    },
+                                    {
+                                      "on": "input",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "n"
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "on": "after",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Println"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "function_invoke",
+                                  "data": {
+                                    "name": "size"
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "input",
+                                      "type": "expression",
+                                      "data": {
+                                        "expression": "ListSize"
+                                      },
+                                      "connectedBlocks": [
+                                        {
+                                          "on": "input",
+                                          "type": "variable",
+                                          "data": {
+                                            "name": "list"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "coordinates": {
+          "x": 900,
+          "y": 40
+        },
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "size",
+            "params": [
+              {
+                "name": "n2",
+                "type": "int"
+              }
+            ]
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "total",
+                "type": "int",
+                "mutable": true
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 0
+                  }
+                },
+                {
+                  "on": "after",
+                  "type": "conditional",
+                  "elsebranch": true,
+                  "connectedBlocks": [
+                    {
+                      "on": "conditional",
+                      "type": "logic_comparison",
+                      "data": {
+                        "mode": ">"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "comparisonInput",
+                          "type": "variable",
+                          "data": {
+                            "name": "n2"
+                          }
+                        },
+                        {
+                          "on": "comparisonInput",
+                          "type": "value",
+                          "data": {
+                            "type": "int",
+                            "value": 3
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifTrue",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Return"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "big"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "ifFalse",
+                      "type": "expression",
+                      "data": {
+                        "expression": "Println"
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "input",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "small"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "on": "output",
+              "type": "value",
+              "data": {
+                "type": "string",
+                "value": "small"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "repeat"
+      },
+      {
+        "type": "for_range"
+      },
+      {
+        "type": "for_each"
+      },
+      {
+        "type": "loop"
+      },
+      {
+        "type": "conditional",
+        "elsebranch": true
+      },
+      {
+        "type": "variable_init",
+        "data": {
+          "name": "x",
+          "type": "dynamic"
+        }
+      },
+      {
+        "type": "variable_set",
+        "data": {
+          "mode": "+="
+        }
+      },
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "+"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Run"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Return"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Break"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Continue"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Join"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "TextLength"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "TextUppercase"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "TextContains"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ToText"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ToInt"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ToDouble"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Round"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Min"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Random"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListGet"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListSize"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListContains"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListSet"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListAdd"
+        }
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "ListRemoveAt"
+        }
+      }
+    ]
+  }
+}

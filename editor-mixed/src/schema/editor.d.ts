@@ -92,6 +92,9 @@ export type AnyBlock = (
   | LogicJunctionBlock
   | LogicComparisonBlock
   | MathOperationBlock
+  | RepeatBlock
+  | ForRangeBlock
+  | ForEachBlock
 ) & {
   /**
    * Set to false to disable dragging this block
@@ -148,6 +151,9 @@ export type AnyBlockSingle = (
   | LogicJunctionBlock
   | LogicComparisonBlock
   | MathOperationBlock
+  | RepeatBlock
+  | ForRangeBlock
+  | ForEachBlock
 ) & {
   /**
    * Set to false to disable dragging this block
@@ -270,9 +276,12 @@ export interface FunctionInvokeBlock {
     [k: string]: unknown
   }
   /**
-   * Function invocation blocks can't have downstream connected blocks
+   * Arguments of the function, in order
    */
-  connectedBlocks?: null
+  connectedBlocks?: {
+    on: "input"
+    [k: string]: unknown
+  }[]
   [k: string]: unknown
 }
 /**
@@ -290,7 +299,31 @@ export interface ExpressionBlock {
     /**
      * Standard expression to be evaluated or Custom to use customExpression
      */
-    expression: "Custom" | "Println"
+    expression:
+      | "Custom"
+      | "Println"
+      | "Run"
+      | "Return"
+      | "Break"
+      | "Continue"
+      | "Join"
+      | "TextLength"
+      | "TextUppercase"
+      | "TextLowercase"
+      | "TextContains"
+      | "ToText"
+      | "ToInt"
+      | "ToDouble"
+      | "Round"
+      | "Min"
+      | "Max"
+      | "Random"
+      | "ListGet"
+      | "ListSize"
+      | "ListContains"
+      | "ListSet"
+      | "ListAdd"
+      | "ListRemoveAt"
     /**
      * Custom expression to be evaluated
      */
@@ -389,6 +422,12 @@ export interface VariableSetBlock {
    * Defines this block as an variable block
    */
   type: "variable_set"
+  data?: {
+    /**
+     * Replace the value (=, default) or add to it (+=)
+     */
+    mode?: "=" | "+="
+  }
   connectedBlocks?: {
     [k: string]: unknown
   }[]
@@ -444,7 +483,7 @@ export interface LoopBlock {
    */
   type: "loop"
   connectedBlocks?: {
-    on?: "inner" | "input"
+    on?: "inner" | "conditional" | "after"
     [k: string]: unknown
   }[]
   [k: string]: unknown
@@ -534,7 +573,7 @@ export interface MathOperationBlock {
     /**
      * Operator
      */
-    operator: "+" | "-" | "*" | "/" | "%" | ">="
+    operator: "+" | "-" | "*" | "/" | "%"
     /**
      * If the operator is editable, defaults to true
      */
@@ -543,6 +582,68 @@ export interface MathOperationBlock {
   }
   connectedBlocks?: {
     on?: "input"
+    [k: string]: unknown
+  }[]
+  [k: string]: unknown
+}
+/**
+ * Repeats the inner blocks a number of times
+ */
+export interface RepeatBlock {
+  /**
+   * Defines this block as a repeat block
+   */
+  type: "repeat"
+  connectedBlocks?: {
+    on: "inner" | "input" | "after"
+    [k: string]: unknown
+  }[]
+  [k: string]: unknown
+}
+/**
+ * Counts from the first to the second input
+ */
+export interface ForRangeBlock {
+  /**
+   * Defines this block as a for_range block
+   */
+  type: "for_range"
+  data?: {
+    /**
+     * Name of the variable that is created for each round
+     */
+    name?: string
+    /**
+     * If the name is editable, defaults to true
+     */
+    nameEditable?: boolean
+  }
+  connectedBlocks?: {
+    on: "inner" | "input" | "after"
+    [k: string]: unknown
+  }[]
+  [k: string]: unknown
+}
+/**
+ * Goes through all items of a list
+ */
+export interface ForEachBlock {
+  /**
+   * Defines this block as a for_each block
+   */
+  type: "for_each"
+  data?: {
+    /**
+     * Name of the variable that is created for each round
+     */
+    name?: string
+    /**
+     * If the name is editable, defaults to true
+     */
+    nameEditable?: boolean
+  }
+  connectedBlocks?: {
+    on: "inner" | "input" | "after"
     [k: string]: unknown
   }[]
   [k: string]: unknown

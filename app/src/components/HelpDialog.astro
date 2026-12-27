@@ -1,0 +1,75 @@
+---
+interface Props {
+  editorType: "mixed" | "code"
+  hasDrawer?: boolean
+}
+const { editorType, hasDrawer } = Astro.props
+const shortcuts =
+  editorType === "mixed"
+    ? [
+        ["Ctrl / ⌘ + Enter", "Run or stop your program"],
+        ["Ctrl / ⌘ + Z", "Undo, with Shift: redo"],
+        ["Tab", "Go to the next block"],
+        ["J", "Connect the block to the next free spot"],
+        ["K", "Put the block on the workspace"],
+        ["L", "Put the block back into the drawer"],
+        ["W A S D, + −", "Move around and zoom"],
+        ["Escape", "Cancel dragging"],
+      ]
+    : [
+        ["Ctrl / ⌘ + Enter", "Run or stop your program"],
+        ["Ctrl / ⌘ + Z", "Undo, with Shift: redo"],
+        ["Ctrl + M", "Use Tab to leave the editor instead of indenting"],
+      ]
+---
+
+<button id="open-help" class="neo-control neo-square" aria-label="How does this work?" title="How does this work?">?</button>
+<dialog id="help" class="neo-panel bg-beige-50 p-0 w-[min(34rem,92vw)]" aria-labelledby="help-title">
+  <div class="p-6 lg:p-8 flex flex-col gap-4">
+    <h2 id="help-title" class="font-poppins font-black text-2xl">How does this work?</h2>
+    {
+      editorType === "mixed" ? (
+        <ul class="flex flex-col">
+          {hasDrawer && <li><b>Drag</b> blocks from the left into your program. A yellow dot shows where they will snap into place.</li>}
+          {hasDrawer && <li>To <b>get rid</b> of a block, drag it back to the left.</li>}
+          {!hasDrawer && <li><b>Drag</b> blocks to move them. A yellow dot shows where they will snap into place.</li>}
+          <li>White fields can be <b>changed</b>. Just tap them.</li>
+          <li>Press <b>run</b> and see what happens! You can't break anything.</li>
+        </ul>
+      ) : (
+        <p>Write Kotlin in the dark editor, then press run and see what happens. Your code is saved on this device.</p>
+      )
+    }
+    <div class="keyboard flex flex-col gap-4">
+    <h3 class="font-semibold pt-2">With a keyboard</h3>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm items-center">
+      {
+        shortcuts.map(([key, text]) => (
+          <Fragment>
+            <dt class="border-2 border-black bg-white px-2 py-0.5 font-mono text-xs w-fit">{key}</dt>
+            <dd>{text}</dd>
+          </Fragment>
+        ))
+      }
+    </dl>
+    </div>
+    <form method="dialog" class="flex justify-end pt-2">
+      <button class="neo-button bg-primary">Got it</button>
+    </form>
+  </div>
+</dialog>
+
+<style>
+  /* nobody needs shortcuts on a phone */
+  @media (hover: none) and (pointer: coarse) {
+    .keyboard {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#help")
+  document.querySelector("#open-help")?.addEventListener("click", () => dialog?.showModal())
+  dialog?.addEventListener("click", e => e.target === dialog && dialog.close())
+</script>

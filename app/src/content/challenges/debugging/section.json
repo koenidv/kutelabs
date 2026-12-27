@@ -1,6 +1,7 @@
 {
   "$schema": "../../../schema/section.schema.json",
-  "order": 300,
+  "order": 2000,
   "title": "Section 1",
-  "description": "Use storys in this section to debug your stuff"
+  "description": "Use storys in this section to debug your stuff",
+  "devOnly": true
 }

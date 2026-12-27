@@ -1,27 +1,42 @@
 <script lang="ts">
-  import Icon, { loadIcons } from "@iconify/svelte"
   import "@kutelabs/editor-mixed"
-  import { EditorMixed } from "@kutelabs/editor-mixed"
-  import type { MixedEditorConfig } from "@kutelabs/editor-mixed/src/util/MixedEditorConfig"
-  import "lit"
-  import { fade } from "svelte/transition"
-  import { editorLoadingState, editorRef } from "../state/state"
+  import type { EditorMixed, ProgramChange } from "@kutelabs/editor-mixed"
+  import { onMount } from "svelte"
+  import type { MixedContentEditorConfiguration } from "../schema/challenge"
+  import { clearSavedBlocks, readSavedBlocks, saveBlocks } from "../state/savedBlocks"
+  import { editorRef } from "../state/state"
+  import EditorLoading from "./EditorLoading.svelte"
 
-  const { data }: { data: MixedEditorConfig } = $props()
+  const {
+    data,
+    challengeId,
+    minimal = false,
+  }: {
+    data: MixedContentEditorConfiguration
+    /** Changes are only saved if this is set */
+    challengeId?: string
+    minimal?: boolean
+  } = $props()
 
   let ref: EditorMixed
-  $effect(() => {
-    if (ref) editorRef.set(ref)
-  })
 
-  loadIcons(["svg-spinners:ring-resize"])
+  onMount(() => {
+    const onChange = (e: Event) => {
+      const { state, initial } = (e as CustomEvent<ProgramChange>).detail
+      if (!challengeId || initial) return
+      if (ref.isUnchanged) clearSavedBlocks(challengeId)
+      else saveBlocks(challengeId, data, state)
+    }
+    ref.addEventListener("program-change", onChange)
+
+    ref.updateComplete.then(() => {
+      const saved = challengeId ? readSavedBlocks(challengeId, data) : null
+      if (saved) ref.load(saved)
+      editorRef.set(ref)
+    })
+    return () => ref.removeEventListener("program-change", onChange)
+  })
 </script>
 
-<editor-mixed {data} useDefaultConfig bind:this={ref}  transition:fade={{ duration: 60 }}></editor-mixed>
-{#if $editorLoadingState}
-  <div
-    transition:fade={{ duration: 150 }}
-    class="absolute top-0 left-0 w-full h-full flex items-center justify-center border-black border-4 bg-beige-100 bg-opacity-50 backdrop-blur-[2px]">
-    <Icon class="test-pending size-10" icon="svg-spinners:ring-resize" />
-  </div>
-{/if}
+<editor-mixed {data} {minimal} useDefaultConfig bind:this={ref}></editor-mixed>
+<EditorLoading />

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/section.schema.json",
+  "order": 300,
+  "title": "Making decisions",
+  "description": "Let the program choose what to do"
+}

@@ -6,4 +6,5 @@ export const mockConnectorRegistry = () =>
     register: mock(),
     deregisterForBlock: mock(),
     selectConnectorForBlock: mock(),
+    deregister: mock(),
   }) satisfies ConnectorRInterface

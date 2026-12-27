@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schema/section.schema.json",
+  "order": 400,
+  "title": "Again and again",
+  "description": "Let the computer repeat things, so you don't have to"
+}

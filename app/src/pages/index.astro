@@ -1,15 +1,117 @@
 ---
-import ElevatedBox from "../components/ElevatedBox.astro"
+import { getCharacter } from "../characters"
+import Playground from "../components/Playground.svelte"
 import InnerLayout from "../layouts/InnerLayout.astro"
+
+const steps = [
+  { character: "blocks", color: "#ffe08a", title: "Snap blocks together", text: "A block is one instruction, like “print” or “repeat”. No typing, no typos, nothing to break." },
+  { character: "melting", color: "#d9c7ff", title: "Watch them turn into code", text: "The real code is always right next to the blocks. Bit by bit, you'll write some yourself." },
+  { character: "laptop", color: "#a8e6ef", title: "Write it on your own", text: "In the end there are no blocks left, only Kotlin: a language that Android apps are made with." },
+]
+
+const questions = [
+  {
+    question: "What will my child learn?",
+    answer: "How programmers think: put steps in order, remember things, make decisions, repeat, and split a big problem into small ones. These ideas are the same in every programming language.",
+  },
+  {
+    question: "What is Kotlin?",
+    answer: "A programming language that professionals use every day, for example to make Android apps. It is short and easy to read, so it's a good first language. And after one language, the next one is much easier.",
+  },
+  {
+    question: "Do we need to know anything?",
+    answer: "No. The first lesson starts from zero, and there are hints when something is tricky. Your child should be able to read short texts in English.",
+  },
+  {
+    question: "What do we need?",
+    answer: "Only a browser, there is nothing to install. It works on phones and tablets, but a computer has the most space, and a keyboard helps once there is code to type.",
+  },
+  {
+    question: "What does it cost?",
+    answer: "Nothing. There are no ads and nothing to buy.",
+  },
+  {
+    question: "Do we need an account?",
+    answer: "Not to start. You need a free one for the later lessons with typed Kotlin, and to continue on another device.",
+  },
+]
 ---
 
-<InnerLayout title="wip">
-  <div class="flex w-full min-h-screen flex-col items-center justify-center gap-8 py-12">
-    <h1>kutelabs. a kute way to learn kotlin :)</h1>
-    <a href="/learn" data-astro-prefetch>
-      <ElevatedBox elevation={2} hoverable class="bg-beige-50">
-        <p class="p-4">Go to available lessons</p>
-      </ElevatedBox>
-    </a>
+<InnerLayout title="A cute way to learn coding" description="Kids build their first programs with colorful blocks and end up writing real code. Free, in the browser, no experience needed." footer>
+  <a slot="header" href="/learn" class="neo-link font-semibold">All lessons</a>
+
+  <div class="mx-auto max-w-6xl px-4 lg:px-8 pb-24 flex flex-col gap-16 lg:gap-24">
+    <div class="flex flex-col gap-10 pt-2 lg:pt-6">
+      <div class="flex flex-col lg:items-start justify-center gap-6 lg:min-h-64 lg:max-w-lg">
+        <div>
+          <h1 class="font-poppins font-black text-4xl lg:text-6xl leading-[1.05] text-balance">A cute way to learn coding</h1>
+          <p class="text-lg pt-4 lg:max-w-96 xl:max-w-none">Start with colorful blocks and end up writing real <strong class="kotlin">Kotlin</strong>. Boozle is with you all the way.</p>
+        </div>
+        <a href="/learn" id="start" class="neo-button bg-primary text-lg text-center flex-none">Start learning</a>
+      </div>
+      <Playground character={getCharacter("wave")!.src} happyCharacter={getCharacter("celebrate")!.src} client:only="svelte">
+        <div slot="fallback" class="h-[38rem] lg:h-[37rem] neo-panel bg-beige-50"></div>
+      </Playground>
+    </div>
+
+    <ol class="!list-none !p-0 grid md:grid-cols-3 gap-8">
+      {
+        steps.map(({ character, color, title, text }) => (
+          <li class="!m-0 flex flex-col neo-panel" style={`background-color: ${color}`}>
+            <img src={getCharacter(character)!.src} alt="" loading="lazy" width="220" height="220" class="self-center w-52 pt-4" />
+            <div class="bg-beige-50 border-t-4 border-black p-5 grow">
+              <h2 class="font-poppins font-black text-xl pb-1">{title}</h2>
+              <p>{text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <section aria-labelledby="parents">
+      <h2 id="parents" class="font-poppins font-black text-3xl lg:text-4xl pb-6 lg:pb-8">For parents</h2>
+      <dl class="neo-panel bg-beige-50 p-6 lg:p-10 grid md:grid-cols-2 gap-x-12 gap-y-7">
+        {
+          questions.map(({ question, answer }) => (
+            <div>
+              <dt class="font-poppins font-black text-lg pb-1">{question}</dt>
+              <dd>{answer}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <div class="neo-panel bg-success flex flex-col md:flex-row items-center md:items-end justify-between px-6 lg:px-12">
+      <div class="flex flex-col items-start gap-4 py-10">
+        <h2 class="font-poppins font-black text-3xl">Ready when you are</h2>
+        <p class="max-w-md">The first lesson takes only a few minutes. No account, no install.</p>
+        <a href="/learn" class="neo-button bg-beige-50">Go to the lessons</a>
+      </div>
+      <img src={getCharacter("rocket")!.src} alt="" loading="lazy" width="260" height="260" class="w-60 py-4" />
+    </div>
   </div>
 </InnerLayout>
+
+<script>
+  import { learner } from "../state/learner"
+  const start = document.querySelector("#start")
+  if (start && learner.getLocal().length > 0) start.textContent = "Continue learning"
+</script>
+
+<style>
+  /* the colors of the Kotlin logo */
+  .kotlin {
+    font-weight: 700;
+    color: transparent;
+    background: linear-gradient(to right, #7f52ff, #c711e1, #e44857);
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+  @media (forced-colors: active) {
+    .kotlin {
+      color: inherit;
+      background: none;
+    }
+  }
+</style>

@@ -31,6 +31,7 @@ export class Block<T extends BlockType, S extends DataType | never = never>
   isInDrawer: boolean = false
   private _data: BlockDataByType<T, S>
   private readonly insertOnRoot: typeof BlockRegistry.prototype.attachToRoot
+  private readonly notifyChanged: () => void
 
   constructor(
     type: T,
@@ -63,6 +64,7 @@ export class Block<T extends BlockType, S extends DataType | never = never>
 
     blockRegistry.register(this, position, size, registerOptions)
     this.insertOnRoot = blockRegistry.attachToRoot.bind(blockRegistry)
+    this.notifyChanged = () => blockRegistry.onChanged?.()
   }
 
   //#region Connect/Disconnect
@@ -266,6 +268,7 @@ export class Block<T extends BlockType, S extends DataType | never = never>
     this._data = value
     this.reevaluateBlocks()
     this.emit("dataChanged", this)
+    this.notifyChanged()
   }
   public updateData(update: (current: BlockDataByType<T, S>) => BlockDataByType<T, S>) {
     this.data = update(this._data)
@@ -313,6 +316,7 @@ export class Block<T extends BlockType, S extends DataType | never = never>
    */
   public removed = false
   remove(blockRegistry: BlockRInterface, connectorRegistry: ConnectorRInterface): void {
+    if (this.removed) return
     if (this.connectedBlocks.blocks.size > 0)
       console.error("Removing block with connected blocks", this, this.connectedBlocks.blocks)
     blockRegistry.deregister(this)

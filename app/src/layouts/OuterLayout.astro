@@ -1,29 +1,48 @@
 ---
+import { PUBLIC_API_BASE_URL } from "astro:env/client"
 import PostHog from "../components/PostHog.astro"
+import "../styles/fonts.css"
 import "../styles/main.scss"
 
 interface Props {
   title: string
   description?: string
 }
-const { title, description } = Astro.props
+const {
+  title,
+  description = "A cute way to learn coding, from colorful blocks to real Kotlin.",
+} = Astro.props
+const fullTitle = `${title} | kutelabs`
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const preview = new URL("/images/social-preview.png", Astro.site)
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>{title} | kutelabs</title>
+    <title>{fullTitle}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,900;1,900&family=Sour+Gummy&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/fonts/poppins-900-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <link rel="dns-prefetch" href="https://api.kutelabs.koeni.dev/" />
-    <meta name="description" content={description ?? "Learn how to code in Kotlin! We'll take you from easy blocks to proper syntax."} />
+    <link rel="dns-prefetch" href={new URL(PUBLIC_API_BASE_URL).origin} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f5f0e5" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="kutelabs" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={preview} />
+    <meta name="twitter:card" content="summary_large_image" />
     <PostHog />
   </head>
   <body>

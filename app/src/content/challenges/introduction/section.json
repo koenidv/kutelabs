@@ -1,6 +1,7 @@
 {
   "$schema": "../../../schema/section.schema.json",
   "order": 1,
-  "title": "Introduction",
-  "hideSectionHead": true
+  "title": "Hello!",
+  "character": "print",
+  "description": "Meet Boozle and make your first program run"
 }

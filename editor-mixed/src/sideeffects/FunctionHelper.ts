@@ -6,6 +6,9 @@ import type {
 import { BlockType } from "../blocks/configuration/BlockType"
 import { DataType } from "../blocks/configuration/DataType"
 import { Connector } from "../connections/Connector"
+import { isValidName, toValidName } from "../blocks/configuration/reservedNames"
+import { ConnectorRole } from "../connections/ConnectorRole"
+import { returnedBlock } from "../blocks/returnedBlock"
 import { DefaultConnectors } from "../connections/DefaultConnectors"
 import type { BlockRInterface } from "../registries/BlockRInterface"
 import type { ConnectorRInterface } from "../registries/ConnectorRInterface"
@@ -33,6 +36,10 @@ export class FunctionHelper
   private _entrypointName: string = "main"
   set entrypoint(name: string) {
     this._entrypointName = name
+  }
+
+  private isEntrypoint(name: string): boolean {
+    return name === this._entrypointName || name === "main" // main might be called by invisible code
   }
 
   private variableHelper: VariableHInterface
@@ -76,7 +83,7 @@ export class FunctionHelper
       block.data = data
     }
 
-    if (block.data.name !== this._entrypointName) {
+    if (!this.isEntrypoint(block.data.name)) {
       const drawerBlock = new Block<BlockType.FunctionInvoke>(
         BlockType.FunctionInvoke,
         { type: DataType.FunctionInvokation, name: data.name },
@@ -87,8 +94,7 @@ export class FunctionHelper
       ) as Block<BlockType.FunctionInvoke> & AdditionalUsageData
       drawerBlock._functionData = { params: [] }
 
-      if (this._entrypointName !== block.data.name)
-        this.blockRegistry.attachToDrawer(drawerBlock, -1)
+      this.blockRegistry.attachToDrawer(drawerBlock, -1)
 
       block.data.params.forEach(
         param => this.addParameterConnectorToUsage(drawerBlock, param.name),
@@ -97,7 +103,7 @@ export class FunctionHelper
 
       this.tracked.set(block as Block<BlockType.Function>, {
         name: data.name,
-        params: data.params,
+        params: data.params.map(it => ({ ...it })),
         usages: [drawerBlock],
         drawerBlock,
       })
@@ -105,7 +111,7 @@ export class FunctionHelper
       block.updateData(data => ({ ...data, isMain: true }))
       this.tracked.set(block as Block<BlockType.Function>, {
         name: data.name,
-        params: data.params,
+        params: data.params.map(it => ({ ...it })),
         usages: [],
       })
     }
@@ -126,7 +132,7 @@ export class FunctionHelper
       param.registeredName = param.name
     }, this)
 
-    block.on("dataChanged", this.handleBlockDataChanged.bind(this))
+    block.on("dataChanged", this.handleBlockDataChanged)
 
     this.requestUpdate()
   }
@@ -157,7 +163,7 @@ export class FunctionHelper
     currentData.params.forEach(param => {
       if (!changedBlock.data.params.find(p => p.registeredName === param.name)) {
         this.variableHelper.removeParameter(param.name)
-        currentData.params = currentData.params.filter(p => p.registeredName !== param.name)
+        currentData.params = currentData.params.filter(p => p.name !== param.name)
         currentData.usages.forEach(usage => {
           this.removeParameterConnectorFromUsage(usage as FullUsage, param.name)
         }, this)
@@ -194,7 +200,7 @@ export class FunctionHelper
       if (param.type !== this.variableHelper.getVariableType(param.registeredName)) {
         // diff type changed
         this.variableHelper.updateParameterType(param.name, param.type)
-        currentData.params.find(p => p.registeredName === param.registeredName)!.type = param.type
+        currentData.params.find(p => p.name === param.registeredName)!.type = param.type
         requestUpdate = true
       }
     }, this)
@@ -221,8 +227,13 @@ export class FunctionHelper
     if (!("_functionData" in block)) {
       const blockFull = block as FullUsage
       blockFull._functionData = { params: [] }
-      data.params.forEach(param => {
-        this.addParameterConnectorToUsage(blockFull, param.name)
+      // blocks loaded with connected inputs already have connectors
+      const existing = [...block.connectors.byRole(ConnectorRole.Input)].filter(it => it.isDownstream)
+      data.params.forEach((param, index) => {
+        if (existing[index]) {
+          existing[index].clonable = false
+          blockFull._functionData.params.push({ name: param.name, connector: existing[index] })
+        } else this.addParameterConnectorToUsage(blockFull, param.name)
       }, this)
       this.requestUpdate()
     }
@@ -269,7 +280,7 @@ export class FunctionHelper
         this.requestUpdate()
       }, 0)
 
-      block.off("dataChanged", this.handleBlockDataChanged.bind(this))
+      block.off("dataChanged", this.handleBlockDataChanged)
 
       this.tracked.delete(block as Block<BlockType.Function>)
     }
@@ -346,12 +357,8 @@ export class FunctionHelper
     return [...this.tracked.values()].find(data => data.name === name) ?? null
   }
 
-  public cleanName(name: string): string {
-    return name
-      .replace(/^[^a-zA-Z]/, "")
-      .replaceAll(/[^a-zA-Z0-9]/g, "")
-      .substring(0, 30)
-      .padStart(1, "f")
+  private cleanName(name: string): string {
+    return toValidName(name, "f")
   }
 
   /**
@@ -360,7 +367,7 @@ export class FunctionHelper
    * @returns true if the name is available, false if it's already registered or invalid
    */
   public isNameAvailable(name: string): boolean {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,30}$/.test(name)) return false
+    if (!isValidName(name)) return false
     for (const { name: registeredName } of this.tracked.values())
       if (registeredName === name) return false
     return true
@@ -372,10 +379,11 @@ export class FunctionHelper
    * @returns next available name
    */
   public nextAvailableName(base: string): string {
-    let name = this.cleanName(base)
-    let i = 1
+    const cleaned = this.cleanName(base)
+    let name = cleaned
+    let i = 2
     while (!this.isNameAvailable(name)) {
-      name = `${base}${i++}`
+      name = `${cleaned}${i++}`
     }
     return name
   }
@@ -389,14 +397,24 @@ export class FunctionHelper
     return this.dataByName(name)?.params
   }
 
+  private resolvingReturnType = new Set<string>()
+
   /**
    * Get the return type of a function by its name
    * @param name function name
    * @returns function return type or undefined if the function is not registered
    */
   public getReturnType(name: string): DataType | undefined {
-    // todo not yet implemented
-    return undefined
+    if (this.resolvingReturnType.has(name)) return undefined // recursive function
+    const functionBlock = [...this.tracked.entries()].find(([_, data]) => data.name === name)?.[0]
+    const returned = functionBlock ? returnedBlock(functionBlock) : null
+    if (!returned) return undefined
+    this.resolvingReturnType.add(name)
+    try {
+      return DefaultConnectors.getValueOrVariableType(returned) ?? undefined
+    } finally {
+      this.resolvingReturnType.delete(name)
+    }
   }
 
   /**

@@ -1,10 +1,6 @@
 import type { Ref } from "lit/directives/ref.js"
 import { findShadowedActiveElement } from "./DOMUtils"
 
-interface FocusTrapOptions {
-  onDeactivate?: () => void
-}
-
 export class FocusTrap {
   private readonly trapRef: Ref<HTMLElement>
   private readonly onEscape?: () => void

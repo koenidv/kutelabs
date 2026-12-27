@@ -35,7 +35,6 @@ export function sortChallenges(
 
       return ((a.data as Challenge).story.order ?? 0) - ((b.data as Challenge).story.order ?? 0)
     })
-    .filter(item => !item.data.hideSectionHead)
     .map(item => ({ ...item, type: item.id.endsWith("/section") ? "section" : "challenge" }))
 }
 
@@ -55,4 +54,29 @@ export function generateNavigationMap(sortedItems: NavigationItem[]): Navigation
   })
 
   return navigationMap
+}
+
+export type NavigationSection = NavigationItem & { lessons: NavigationItem[] }
+
+const sectionId = (item: { id: string }) => item.id.split("/")[0]
+
+/** Hides sections that are only meant for development */
+export function withoutDevOnly(items: ContentItem[], isDev: boolean): ContentItem[] {
+  if (isDev) return items
+  const hidden = items
+    .filter(item => item.id.endsWith("/section") && (item.data as Section).devOnly)
+    .map(sectionId)
+  return items.filter(item => !hidden.includes(sectionId(item)))
+}
+
+/** Groups sorted items into sections. Lessons without a section are left out. */
+export function groupBySection(sortedItems: NavigationItem[]): NavigationSection[] {
+  return sortedItems
+    .filter(item => item.type === "section")
+    .map(section => ({
+      ...section,
+      lessons: sortedItems.filter(
+        item => item.type === "challenge" && sectionId(item) === sectionId(section)
+      ),
+    }))
 }

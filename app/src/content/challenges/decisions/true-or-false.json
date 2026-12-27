@@ -1,0 +1,160 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 10,
+    "title": "True or false?",
+    "description": "Ask a question and get a yes or no",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#c8e6a0",
+    "character": "scale",
+    "dialog": {
+      "static": "Sometimes I want to know something about the pond, like: are there more than 5 frogs tonight?\n\nA **comparison** block asks a question like that. It looks at two things and answers either **true** or **false**. Try the **>** block, which means _is bigger than_. There is also **<**, _is smaller than_.\n\nPut a **print** block into **main**. Then take a comparison block from the drawer, check that it says **>**, connect **frogs** at the top and **5** below it, and put it into the print block."
+    },
+    "confetti": true
+  },
+  "goal": "Print whether frogs is bigger than 5.",
+  "hints": [
+    "Start with the print block inside main. The comparison block fits into its hole.",
+    "The frogs variable goes to the top of the comparison, a number block with 5 goes below it.",
+    "The block should read: frogs > 5. Try different numbers of frogs and see how the answer changes."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          20
+        ]
+      ],
+      "run": {
+        "answer": {
+          "description": "Boozle finds out if there are more than 5 frogs",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0] > 5]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Nothing was printed yet. Put the comparison block into a print block inside main.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `With ${args[0]} frogs the answer should be ${args[0] > 5}, but it says ${got}. Does the block say frogs > 5?`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "frogs",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "logic_comparison",
+                  "data": {
+                    "mode": ">"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "comparisonInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "frogs"
+                      }
+                    },
+                    {
+                      "on": "comparisonInput",
+                      "type": "value",
+                      "data": {
+                        "type": "int",
+                        "value": 5
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "frogs",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "logic_comparison",
+        "data": {
+          "mode": ">"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0,
+          "placeholder": "number"
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

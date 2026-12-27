@@ -2,19 +2,22 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 40,
-    "title": "Demystifying types",
-    "description": "Variables remember all kinds of things, but only if the type fits!",
+    "title": "Boxes that fit",
+    "description": "Text, numbers and yes or no",
     "published": "2024-01-01T00:00:00Z",
-    "color": "#B6FFC8",
-    "imageEnd": {
-      "src": "/images/promise.webp",
-      "alt": "Crossed fingers to show my promise to create nicer images for these stories"
-    },
+    "color": "#b6ffc8",
+    "character": "types",
     "dialog": {
-      "static": "todo: write about types"
+      "static": "Not every box holds everything. Each variable has a **type**, and it only fits values of that type.\n\n**Text** is words, like toast. A **number** is a whole number, like 4. **True or false** says yes or no.\n\nThe three variables in **main** are empty. Drag each loose value to the variable it fits, then print all three variables."
     },
     "confetti": true
   },
+  "goal": "Fill each variable with the value that fits it and print all three.",
+  "hints": [
+    "The variable names tell you the type: snack holds text, bites a number, hungry true or false.",
+    "Put toast into snack, 4 into bites and true into hungry. A wrong value will not snap in.",
+    "Below the three variables add three print blocks, one for each pink variable block."
+  ],
   "environment": {
     "language": "js",
     "appFeatures": []
@@ -25,99 +28,120 @@
         []
       ],
       "run": {
-        "run": {
-          "description": "Run the code",
-          "function": "()=>true"
+        "allThree": {
+          "description": "Boozle shows text, a number and true",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=[\"toast\",\"4\",\"true\"];if(out.length===0)return \"Nothing was printed yet. Fill the three variables, then print each one.\";for(const w of want)if(!out.some(l=>l.trim().toLowerCase()===w))return `The Output do not show \"${w}\" yet. Is it in the right variable and printed?`;if(out.length>3)return \"More than three lines were printed. One print block per variable is enough.\";return true;}"
         }
       }
     }
   ],
-  "editor": {
-    "type": "mixed",
+  "solution": {
     "initialBlocks": [
       {
-        "coordinates": {
-          "x": 50,
-          "y": 200
-        },
         "block": {
           "type": "function",
           "data": {
             "name": "main",
-            "params": []
+            "params": [],
+            "paramsEditable": false
           },
           "connectedBlocks": [
             {
               "on": "inner",
               "type": "variable_init",
               "data": {
-                "name": "aString",
-                "type": "string",
-                "nameEditable": false,
-                "typeEditable": false
+                "name": "snack",
+                "type": "string"
               },
               "connectedBlocks": [
                 {
                   "on": "input",
                   "type": "value",
                   "data": {
-                    "value": "String: for text",
-                    "type": "string"
+                    "type": "string",
+                    "value": "toast",
+                    "editable": false
                   }
                 },
                 {
                   "on": "after",
                   "type": "variable_init",
                   "data": {
-                    "name": "anInt",
-                    "type": "int",
-                    "nameEditable": false,
-                    "typeEditable": false
+                    "name": "bites",
+                    "type": "int"
                   },
                   "connectedBlocks": [
                     {
                       "on": "input",
                       "type": "value",
                       "data": {
-                        "value": 42,
-                        "type": "int"
+                        "type": "int",
+                        "value": 4,
+                        "editable": false
                       }
                     },
                     {
                       "on": "after",
                       "type": "variable_init",
                       "data": {
-                        "name": "aFloat",
-                        "type": "float",
-                        "nameEditable": false,
-                        "typeEditable": false
+                        "name": "hungry",
+                        "type": "boolean"
                       },
                       "connectedBlocks": [
                         {
                           "on": "input",
                           "type": "value",
                           "data": {
-                            "value": 3.142,
-                            "type": "float"
+                            "type": "boolean",
+                            "value": true,
+                            "editable": false
                           }
                         },
                         {
                           "on": "after",
-                          "type": "variable_init",
+                          "type": "expression",
                           "data": {
-                            "name": "aBoolean",
-                            "type": "boolean",
-                            "nameEditable": false,
-                            "typeEditable": false
+                            "expression": "Println"
                           },
                           "connectedBlocks": [
                             {
                               "on": "input",
-                              "type": "value",
+                              "type": "variable",
                               "data": {
-                                "value": true,
-                                "type": "boolean"
+                                "name": "snack"
                               }
+                            },
+                            {
+                              "on": "after",
+                              "type": "expression",
+                              "data": {
+                                "expression": "Println"
+                              },
+                              "connectedBlocks": [
+                                {
+                                  "on": "input",
+                                  "type": "variable",
+                                  "data": {
+                                    "name": "bites"
+                                  }
+                                },
+                                {
+                                  "on": "after",
+                                  "type": "expression",
+                                  "data": {
+                                    "expression": "Println"
+                                  },
+                                  "connectedBlocks": [
+                                    {
+                                      "on": "input",
+                                      "type": "variable",
+                                      "data": {
+                                        "name": "hungry"
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         }
@@ -128,97 +152,123 @@
               ]
             }
           ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "variable_init",
+              "data": {
+                "name": "snack",
+                "type": "string",
+                "nameEditable": false,
+                "typeEditable": false
+              },
+              "connectedBlocks": [
+                {
+                  "on": "after",
+                  "type": "variable_init",
+                  "data": {
+                    "name": "bites",
+                    "type": "int",
+                    "nameEditable": false,
+                    "typeEditable": false
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "after",
+                      "type": "variable_init",
+                      "data": {
+                        "name": "hungry",
+                        "type": "boolean",
+                        "nameEditable": false,
+                        "typeEditable": false
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
         }
       },
       {
-        "coordinates": {
-          "x": 455,
-          "y": 254
-        },
         "block": {
-          "type": "comment",
+          "type": "value",
           "data": {
-            "value": "String is a text",
-            "borderColor": "#23A094"
-          },
-          "draggable": false
+            "type": "string",
+            "value": "toast",
+            "editable": false
+          }
+        },
+        "coordinates": {
+          "x": 520,
+          "y": 60
         }
       },
       {
-        "coordinates": {
-          "x": 455,
-          "y": 333
-        },
         "block": {
-          "type": "comment",
+          "type": "value",
           "data": {
-            "value": "Int is a whole number",
-            "borderColor": "#23A094"
-          },
-          "draggable": false
+            "type": "int",
+            "value": 4,
+            "editable": false
+          }
+        },
+        "coordinates": {
+          "x": 520,
+          "y": 160
         }
       },
       {
-        "coordinates": {
-          "x": 455,
-          "y": 412
-        },
         "block": {
-          "type": "comment",
+          "type": "value",
           "data": {
-            "value": "Float is a decimal number",
-            "borderColor": "#23A094"
-          },
-          "draggable": false
-        }
-      },
-      {
-        "coordinates": {
-          "x": 590,
-          "y": 448
+            "type": "boolean",
+            "value": true,
+            "editable": false
+          }
         },
-        "block": {
-          "type": "comment",
-          "data": {
-            "value": "↖",
-            "backgroundColor": "transparent",
-            "borderColor": "transparent",
-            "fontSize": 18
-          },
-          "draggable": false
-        }
-      },
-      {
         "coordinates": {
-          "x": 589,
-          "y": 460
-        },
-        "block": {
-          "type": "comment",
-          "data": {
-            "value": "these are the numbers with a dot",
-            "backgroundColor": "transparent",
-            "borderColor": "transparent"
-          },
-          "draggable": false
-        }
-      },
-      {
-        "coordinates": {
-          "x": 407,
-          "y": 491
-        },
-        "block": {
-          "type": "comment",
-          "data": {
-            "value": "Boolean is a yes or no",
-            "borderColor": "#23A094"
-          },
-          "draggable": false
+          "x": 520,
+          "y": 260
         }
       }
     ],
-    "hideDrawer": true,
+    "initialDrawerBlocks": [
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 3
+      }
+    ],
     "mainFunction": "main"
   }
 }

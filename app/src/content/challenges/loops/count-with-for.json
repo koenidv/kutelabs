@@ -1,0 +1,167 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 20,
+    "title": "Counting stairs",
+    "description": "A loop that counts for you",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#a8e6cf",
+    "character": "counter",
+    "dialog": {
+      "static": "Pip the snail is climbing the stairs to my door, and I like to count along.\n\nThe **for** block counts for you. It runs the blocks inside once for every number from a start to an end. The current number lives in a variable, the **counter**. Here it is called **step**: first 1, then 2, then 3.\n\nCount from **1** up to **stairs** (an input of main), and print the **step** block each round."
+    },
+    "confetti": true
+  },
+  "goal": "Print the numbers from 1 up to stairs, one per line.",
+  "hints": [
+    "Put the for block into main. The first slot is the start, the second slot is the end.",
+    "The start is the number 1. The end is the stairs block. Print the step block inside the loop.",
+    "Print the step block, not the stairs block. For 3 stairs, the Output should show 1, 2 and 3."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          3
+        ],
+        [
+          6
+        ],
+        [
+          1
+        ]
+      ],
+      "run": {
+        "stairs": {
+          "description": "Boozle counts every stair",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(Array.from({length: args[0]}, (_, i) => i + 1)).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return \"Boozle is not counting yet. Print the step block inside the for block.\";for(let i=0;i<want.length;i++){if(i>=out.length)return `The counting stopped at ${out[out.length-1]}, but Pip has ${args[0]} stairs. Does the loop end at stairs?`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say ${want[i]}. Does the counting start at 1, and do you print the step block?`}}if(out.length>want.length)return `The counting went past ${args[0]}. The end of the loop should be the stairs block.`;return true;}"
+        },
+        "loop": {
+          "description": "Boozle uses a for block",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;if(!/for \\(let \\w+ = /.test(code))return \"Use the for block to count, so the computer does the counting for you.\";return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "stairs",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "for_range",
+              "data": {
+                "name": "step"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 1
+                  }
+                },
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "stairs"
+                  }
+                },
+                {
+                  "on": "inner",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "step"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "stairs",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "for_range",
+        "data": {
+          "name": "step"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

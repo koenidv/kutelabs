@@ -3,18 +3,23 @@ import type {
   BlockDataComment,
   BlockDataExpression,
   BlockDataFunction,
+  BlockDataFunctionReference,
   BlockDataValue,
   BlockDataVariable,
+  BlockDataVariableInit,
 } from "../../blocks/configuration/BlockData"
 import { BlockType } from "../../blocks/configuration/BlockType"
-import { DataType } from "../../blocks/configuration/DataType"
+import { DataType, DataTypeNames } from "../../blocks/configuration/DataType"
+import { DefinedExpressionData } from "../../blocks/configuration/DefinedExpression"
 import { Connector } from "../../connections/Connector"
 import { ConnectorRole } from "../../connections/ConnectorRole"
 import { ConnectorType } from "../../connections/ConnectorType"
 import type { AnyRegisteredBlock } from "../../registries/RegisteredBlock"
 import { Coordinates } from "../../util/Coordinates"
+import { BLOCK_DEPTH } from "../blockDepth"
 import { HeightProp, SizeProps, WidthProp } from "../SizeProps"
 import { BaseLayouter } from "./BaseLayouter"
+import { codeWidth, fieldWidth, roundToStuds, textWidth, typeFieldWidth } from "./textWidth"
 
 const MIN_HEIGHT = 48
 const DEFAULT_HEAD_HEIGHT = 48
@@ -25,10 +30,12 @@ const DEFAULT_INTERMEDIATE_HEIGHT = 16
 const BLOCK_PADDING_LEFT = 16
 const BLOCK_PADDING_RIGHT = 16
 const FUNCTION_PARAM_HEIGHT = 36
-const FUNCTION_PARAM_WIDTH = 120
+const MIN_FUNCTION_WIDTH = 160
 const MIN_WIDTH = 112
 const VALUE_WIDTH = 144
 const VARINIT_WIDTH = 208
+const LOOP_VARIABLE_WIDTH = 240
+const RETURNS_WIDTH = 128
 const VAR_DEFAULT_WIDTH = 80
 const PADDING_X = 16
 const PADDING_Y = 16
@@ -67,7 +74,7 @@ export class NeoLayouter extends BaseLayouter {
       const customExpression = (block.data as BlockDataExpression).customExpression?.get("kt")
       const lines = customExpression?.split("\n") ?? []
       size.addHeight(HeightProp.Head, Math.max(lines.length * 20, 60))
-      size.addWidth(WidthProp.Left, 200)
+      size.addWidth(WidthProp.Left, Math.max(200, roundToStuds(codeWidth(lines))))
     } else {
       size.addHeight(HeightProp.Head, DEFAULT_HEAD_HEIGHT)
     }
@@ -84,16 +91,11 @@ export class NeoLayouter extends BaseLayouter {
         if (data.paramsEditable ?? !data.isMain)
           size.addHeight(HeightProp.Head, FUNCTION_PARAM_HEIGHT)
         size.addHeight(HeightProp.Head, PADDING_Y)
-
-        if (size.fullWidth < FUNCTION_PARAM_WIDTH + PADDING_LR) {
-          size.addWidth(WidthProp.Middle, FUNCTION_PARAM_WIDTH - size.fullWidth + PADDING_LR)
-        }
       }
 
-      const fname = (block.data as BlockDataFunction).name.slice(0, 30)
-      if (fname.length > 8) {
-        size.addWidth(WidthProp.Right, Math.ceil(((fname.length - 8) * 7.9) / 16) * 16)
-      }
+      const width = roundToStuds(this.functionHeadWidth(data))
+      // the padding is added together with the body
+      if (width > PADDING_LR) size.addWidth(WidthProp.Middle, width - PADDING_LR)
     }
 
     /*
@@ -121,6 +123,17 @@ export class NeoLayouter extends BaseLayouter {
     /*
      * Inner connected blocks
      */
+
+    if (block.type == BlockType.ForRange || block.type == BlockType.ForEach) {
+      size.addWidth(WidthProp.Middle, LOOP_VARIABLE_WIDTH - PADDING_LR)
+    }
+
+    if (block.type == BlockType.Function && block.connectors.outputExtension) {
+      // leave space for the "returns" label next to the returned value
+      const output = block.output?.let(it => this.getMeasuredWidth(it)) ?? MIN_WIDTH
+      const missing = output + RETURNS_WIDTH + PADDING_LR - size.fullWidth - PADDING_LR
+      if (missing > 0) size.addWidth(WidthProp.Middle, Math.ceil(missing / 16) * 16)
+    }
 
     const insets = block.connectors.inners.filter(it => it.role != ConnectorRole.Input)
     if (insets.length > 0) {
@@ -192,18 +205,26 @@ export class NeoLayouter extends BaseLayouter {
       case BlockType.Value:
         if ((block.data as BlockDataValue<any>).type == DataType.Boolean)
           size.addWidth(WidthProp.Left, MIN_WIDTH)
-        else size.addWidth(WidthProp.Left, VALUE_WIDTH)
+        else size.addWidth(WidthProp.Left, this.valueWidth(block))
         break
       case BlockType.Variable:
         size.addWidth(
           WidthProp.Left,
-          Math.round(((block.data as BlockDataVariable).name.length * 7.9 + 12) / 16) * 16
+          Math.max(48, Math.ceil(((block.data as BlockDataVariable).name.length * 9.9 + 14) / 16) * 16)
         )
         break
       case BlockType.VarInit:
-        size.addWidth(WidthProp.Right, VARINIT_WIDTH)
+        size.addWidth(WidthProp.Right, this.variableInitWidth(block))
         size.addHeight(HeightProp.Tail, DEFAULT_TAIL_HEIGHT)
         break
+      case BlockType.FunctionInvoke: {
+        const { name, functionHelper } = block.data as BlockDataFunctionReference
+        const params = functionHelper?.deref()?.getParams(name) ?? []
+        const longestParam = Math.max(0, ...params.map(it => it.name.length))
+        const width = name.length * 9 + (longestParam ? longestParam * 8 + 16 : 0) + 28
+        size.addWidth(WidthProp.Left, Math.max(96, Math.ceil(width / 16) * 16))
+        break
+      }
       case BlockType.Comment:
         size.addWidth(
           WidthProp.Left,
@@ -216,6 +237,16 @@ export class NeoLayouter extends BaseLayouter {
         break
       case BlockType.VarSet:
         break
+      case BlockType.Expression: {
+        const { expression, editable } = block.data as BlockDataExpression
+        if (editable) break
+        const longestLabel = Math.max(
+          ...DefinedExpressionData[expression].labels.map(it => it.length)
+        )
+        const width = Math.ceil((longestLabel * 8.8 + 28) / 16) * 16
+        size.addWidth(WidthProp.Left, Math.max(expression == "Println" ? 80 : 64, width))
+        break
+      }
       default:
         if (size.fullWidth < MIN_WIDTH) {
           size.addWidth(WidthProp.Middle, MIN_WIDTH - size.fullWidth)
@@ -226,7 +257,7 @@ export class NeoLayouter extends BaseLayouter {
     if (block.connectors.outputExtension) {
       const height =
         block.output?.let(it => this.blockRegistry.getSize(it).fullHeight) ?? MIN_HEIGHT
-      const width = block.output?.let(it => this.blockRegistry.getSize(it).fullWidth) ?? MIN_WIDTH
+      const width = block.output?.let(it => this.outputWidth(it)) ?? MIN_WIDTH
       size.addZone({
         x: size.fullWidth - width - BLOCK_PADDING_RIGHT,
         y: size.fullHeight + PADDING_Y,
@@ -247,45 +278,95 @@ export class NeoLayouter extends BaseLayouter {
     return size
   }
 
+  /** Grows with the text, very long texts are cut off */
+  private valueWidth(block: AnyBlock): number {
+    const { type, value, placeholder } = block.data as BlockDataValue<DataType>
+    if (type == DataType.Dynamic && !block.isInDrawer)
+      return Math.max(VALUE_WIDTH, roundToStuds(codeWidth([String(value ?? "")])))
+    if (type != DataType.String) return VALUE_WIDTH
+    const text = (!block.isInDrawer && String(value ?? "")) || placeholder || ""
+    return Math.max(VALUE_WIDTH, roundToStuds(fieldWidth(text.slice(0, 32)) + 16))
+  }
+
+  /** Width needed by the name and parameters of a function */
+  private functionHeadWidth({ name, isMain, nameEditable, params, paramsEditable }: BlockDataFunction) {
+    const isNameFixed = isMain || nameEditable === false
+    const shownName = name.slice(0, 30)
+    const widths = [40 + (isNameFixed ? textWidth(shownName) : fieldWidth(shownName))]
+    if (paramsEditable ?? !isMain) {
+      widths.push(MIN_FUNCTION_WIDTH)
+      // name, type and the button to remove it
+      const names = Math.max(...params.map(it => fieldWidth(it.name.slice(0, 24) || "param")))
+      const types = Math.max(...params.map(it => typeFieldWidth(it.type)))
+      if (params.length > 0) widths.push(names + types + 52)
+    } else {
+      widths.push(...params.map(it => 40 + textWidth(`${it.name}: ${DataTypeNames[it.type]}`)))
+    }
+    return Math.max(...widths)
+  }
+
+  /** Leaves enough space to show the whole name */
+  private variableInitWidth(block: AnyBlock): number {
+    const { name, type } = block.data as BlockDataVariableInit<DataType>
+    const nameWidth = fieldWidth(block.isInDrawer ? "name" : name.slice(0, 24) || "name")
+    const fields = type == DataType.Dynamic ? nameWidth + 56 : nameWidth + typeFieldWidth(type) + 52
+    return Math.max(VARINIT_WIDTH, roundToStuds(fields))
+  }
+
+  /** Width of a returned value including everything connected to it, so nothing sticks out of the function */
+  private outputWidth(output: AnyBlock): number {
+    const hasInputs = output.inputs.some(it => it != null)
+    return hasInputs
+      ? this.getMeasuredWidth(output, false) - PADDING_X
+      : this.blockRegistry.getSize(output).fullWidth
+  }
+
   protected calculateBlockPosition(
-    _block: AnyBlock,
-    size: SizeProps,
+    block: AnyBlock,
+    _size: SizeProps,
     registeredParent: AnyRegisteredBlock,
     parentConnector: Connector
   ): Coordinates {
     if (parentConnector.role == ConnectorRole.Conditional) {
       return new Coordinates(
-        parentConnector.globalPosition.x,
-        registeredParent.globalPosition.y + BLOCK_PADDING_RIGHT / 2 - 2
+        parentConnector.globalPosition.x - BLOCK_DEPTH,
+        registeredParent.globalPosition.y + BLOCK_PADDING_RIGHT / 2 - BLOCK_DEPTH
       )
     }
     if (
-      (parentConnector.type == ConnectorType.Extension &&
-        parentConnector.role == ConnectorRole.Input) ||
-      (parentConnector.type == ConnectorType.Inner && parentConnector.role == ConnectorRole.Input)
+      parentConnector.type == ConnectorType.Inner &&
+      parentConnector.role == ConnectorRole.Input
+    ) {
+      return new Coordinates(
+        parentConnector.globalPosition.x,
+        registeredParent.globalPosition.y + registeredParent.size.fullHeadHeight - BLOCK_DEPTH
+      )
+    }
+    if (
+      parentConnector.type == ConnectorType.Extension &&
+      parentConnector.role == ConnectorRole.Input
     ) {
       const inputIndex = registeredParent.block.connectors.inputExtensions.indexOf(parentConnector)
       return new Coordinates(
-        parentConnector.globalPosition.x +
-          (parentConnector.type == ConnectorType.Inner ? 0 : PADDING_X),
+        parentConnector.globalPosition.x + PADDING_X,
         registeredParent.globalPosition.y +
-          registeredParent.size!.heads.splice(0, inputIndex).reduce((acc, h) => acc + h, 0) +
-          (parentConnector.type == ConnectorType.Inner ? BLOCK_PADDING_RIGHT / 2 : 0)
+          registeredParent.size!.heads.slice(0, inputIndex).reduce((acc, h) => acc + h, 0)
       )
     }
     if (parentConnector.role == ConnectorRole.Output) {
       return new Coordinates(
         registeredParent.globalPosition.x +
           registeredParent.size.fullWidth -
-          size.fullWidth -
-          BLOCK_PADDING_RIGHT,
+          this.outputWidth(block) -
+          BLOCK_PADDING_RIGHT -
+          BLOCK_DEPTH,
         registeredParent.globalPosition.y +
           registeredParent.size!.tails.reduce(
             (acc, cur) => acc - cur,
             registeredParent.size!.fullHeight
           ) +
           PADDING_Y -
-          2
+          BLOCK_DEPTH
       )
     }
 
@@ -351,8 +432,8 @@ export class NeoLayouter extends BaseLayouter {
         if (connector.role == ConnectorRole.Input) {
           // only one inner input is currently supported
           return new Coordinates(
-            blockSize.leftWidth - 2,
-            blockSize.fullHeadHeight + DEFAULT_CONNECTOR_HEIGHT / 2 - 2
+            blockSize.leftWidth - BLOCK_DEPTH,
+            blockSize.fullHeadHeight + DEFAULT_CONNECTOR_HEIGHT / 2 - BLOCK_DEPTH
           )
         }
 
@@ -369,8 +450,8 @@ export class NeoLayouter extends BaseLayouter {
         }, 0)
 
         return new Coordinates(
-          blockSize.leftWidth + PADDING_X_CONNECTOR - 2,
-          blockSize.fullHeadHeight + yOffset - 2
+          blockSize.leftWidth + PADDING_X_CONNECTOR - BLOCK_DEPTH,
+          blockSize.fullHeadHeight + yOffset - BLOCK_DEPTH
         )
       }
 

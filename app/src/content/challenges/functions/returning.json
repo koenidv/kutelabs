@@ -1,0 +1,278 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 30,
+    "title": "Give something back",
+    "description": "A function can hand an answer back to its caller",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#b8e8c0",
+    "character": "box",
+    "dialog": {
+      "static": "Some functions do not print anything. They **return** a value: they give an answer back to whoever called them.\n\nThat is what the slot at the bottom of a function block is for. Whatever sits there is handed back. My function **double** should give back its **amount** times two, but its slot is still empty.\n\nBuild **amount * 2** and put it into the bottom slot of **double**. The **main** block already prints the answer for my **bananas**."
+    },
+    "confetti": true
+  },
+  "goal": "Make double give back its amount times two.",
+  "hints": [
+    "Take a math block. It has two holes and a symbol in the middle, which you can change.",
+    "Connect the amount block at the top, the symbol should be a star (times), and type 2 below it.",
+    "Put amount * 2 into the slot at the bottom of the double block, not into main."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          4
+        ],
+        [
+          10
+        ],
+        [
+          0
+        ],
+        [
+          7
+        ]
+      ],
+      "run": {
+        "printed": {
+          "description": "Boozle prints the doubled number",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=([args[0]*2]).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return `Nothing came back from double, so nothing useful was printed. Fill its bottom slot.`;for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `With ${args[0]} the answer should be ${want[0]}, but double gave back \"${got}\". Check the math block in the bottom slot of double.`}}if(out.length>want.length)return `${out.length} lines were printed, but only ${want.length} are needed. Is something printed twice?`;return true;}"
+        },
+        "back": {
+          "description": "The answer comes back out of main too",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=args[0]*2;if(result===undefined||result===null)return \"main did not give anything back. Is the bottom slot of double filled?\";if(String(result)!==String(want)){const got=result;return `With ${args[0]} the answer should be ${want}, but ${got} came back.`}return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "bananas",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "double"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "bananas"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "on": "output",
+              "type": "function_invoke",
+              "data": {
+                "name": "double"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "bananas"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "double",
+            "params": [
+              {
+                "name": "amount",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "output",
+              "type": "math_operation",
+              "data": {
+                "operator": "*"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "amount"
+                  }
+                },
+                {
+                  "on": "input",
+                  "type": "value",
+                  "data": {
+                    "type": "int",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 400
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "bananas",
+                "type": "int"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "expression",
+              "data": {
+                "expression": "Println"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "function_invoke",
+                  "data": {
+                    "name": "double"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "variable",
+                      "data": {
+                        "name": "bananas"
+                      },
+                      "draggable": false
+                    }
+                  ],
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            },
+            {
+              "on": "output",
+              "type": "function_invoke",
+              "data": {
+                "name": "double"
+              },
+              "connectedBlocks": [
+                {
+                  "on": "input",
+                  "type": "variable",
+                  "data": {
+                    "name": "bananas"
+                  },
+                  "draggable": false
+                }
+              ],
+              "draggable": false
+            }
+          ],
+          "draggable": false
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "double",
+            "params": [
+              {
+                "name": "amount",
+                "type": "int"
+              }
+            ],
+            "nameEditable": false,
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 400
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "math_operation",
+        "data": {
+          "operator": "*"
+        },
+        "connectedBlocks": [],
+        "count": -1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "int",
+          "value": 0
+        },
+        "count": -1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

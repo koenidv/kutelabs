@@ -1,12 +1,13 @@
 import type { Block } from "../blocks/Block"
 import type { BlockType } from "../blocks/configuration/BlockType"
-import type { BlockMarking } from "../render/BlockRenderers/BaseBlockRenderer"
+import type { DataType } from "../blocks/configuration/DataType"
+import type { BlockMarking } from "../render/BlockRenderers/BlockRendererTypes"
 import { SizeProps } from "../render/SizeProps"
 import { Coordinates } from "../util/Coordinates"
 
 export type AnyRegisteredBlock = RegisteredBlock<any, any>
 
-export class RegisteredBlock<T extends BlockType, S> {
+export class RegisteredBlock<T extends BlockType, S extends DataType | never> {
   block: Block<T, S>
 
   isInvalidated = false

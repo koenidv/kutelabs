@@ -1,6 +1,7 @@
 {
   "$schema": "../../../schema/section.schema.json",
-  "order": 500,
+  "order": 2100,
   "title": "Testing Blocks",
-  "description": ""
+  "description": "",
+  "devOnly": true
 }

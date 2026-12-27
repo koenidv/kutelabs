@@ -16,6 +16,7 @@ describe("ResultDTO", () => {
     const result = ResultDTO.fromTranspilationResult({
       status: TranspilationStatus.Success,
       transpiled: "transpiled code",
+      entrypoint: "main",
     })
     expect(result.status).toBe(TranspilationStatus.Success)
     expect(result.transpiledCode).toBe("transpiled code")

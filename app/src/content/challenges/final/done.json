@@ -2,17 +2,14 @@
   "$schema": "../../../schema/challenge.schema.json",
   "story": {
     "order": 2,
-    "title": "A message from Boozle",
-    "description": "Let's see what he wrote!",
+    "title": "A postcard from Boozle",
+    "description": "Boozle sent you something",
     "published": "2024-01-01T00:00:00Z",
     "color": "#a061ff",
-    "imageEnd": {
-        "src": "/images/character_boozle_kotlin.webp",
-      "alt": "Boozle holding the Kotlin logo"
-    },
     "dialog": {
-      "static": "A postcard from Boozle!"
-    }
+      "static": "A postcard from Boozle just arrived for you."
+    },
+    "character": "postcard"
   },
   "environment": {
     "language": "none"
@@ -29,10 +26,10 @@
     "type": "postcard",
     "from": "Boozle",
     "to": "{{username}}",
-    "message": "# Hey {{username}}, it's Boozle! \n<br/> Wow, I'm proud. You made it.\n\n I've taught you I everything I could teach you. Now it's time for you to go out there, on your own adventures.\nAs you can see, I'm also taking some time off. \n\n<br/> I'd like to leave you with some resources: \n\n - You'll recognize some of the things I've taught you and learn about many more [in the Kotlin Tour, straight from Kotlin's creators](https://kotlinlang.org/docs/kotlin-tour-welcome.html).\n- You can use Kotlin to build stuff for many platforms, you'll want to [install IntelliJ IDEA Community Edition](https://www.jetbrains.com/idea/) for that.\n\n<br/> I wish you all the best, {{username}}. \n\n<br/> Boozle out!",
+    "message": "# Hey {{username}}, it's Boozle!\n<br/> Wow, I'm proud of you. You made it.\n\nYou started with a single print block. Now you can remember things, make decisions, repeat steps, build your own tools and even write real Kotlin.\n\nTime to go on your own adventures. I'm taking a little break, my snail Pip says I deserve it.\n\n<br/> Here are two places to go next: \n\n - [The Kotlin Tour](https://kotlinlang.org/docs/kotlin-tour-welcome.html), written by the people who made Kotlin. You will recognize a lot.\n- [IntelliJ IDEA Community Edition](https://www.jetbrains.com/idea/), where you can build real apps with Kotlin.\n\n<br/> I wish you all the best, {{username}}.\n\n<br/> Boozle out!",
     "imageFront": {
-      "src": "/images/postcard_done.webp",
-      "alt": "Postcard showing Copenhagen"
+      "src": "/images/postcard_boozle.webp",
+      "alt": "Postcard: Boozle waves from the middle of a big, sunny pride parade"
     },
     "stamp": {
       "src": "/images/character_boozle_kotlin.webp",

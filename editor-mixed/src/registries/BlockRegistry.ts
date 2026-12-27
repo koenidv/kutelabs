@@ -1,3 +1,4 @@
+import type { DataType } from "../blocks/configuration/DataType"
 import type { AnyBlock, Block } from "../blocks/Block"
 import { BlockType } from "../blocks/configuration/BlockType"
 import { DrawerBlock } from "../blocks/DrawerBlock"
@@ -29,6 +30,10 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
   notifyConnecting: (block: AnyBlock, to: AnyBlock) => void
   notifyDisconnecting: (block: AnyBlock, from: AnyBlock) => void
 
+  public onChanged?: () => void
+  /** Called when the highlighted blocks changed */
+  public onMarked?: (ids: string[]) => void
+
   private readonly requestUpdate: () => void
 
   constructor(connectorRegistry: ConnectorRegistry, requestUpdate: () => void) {
@@ -44,7 +49,7 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
 
   _blocks: Map<AnyBlock, AnyRegisteredBlock> = new Map()
 
-  public register<T extends BlockType, S>(
+  public register<T extends BlockType, S extends DataType | never>(
     block: Block<T, S>,
     position?: Coordinates,
     size?: SizeProps,
@@ -63,6 +68,10 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
     const registered = this._blocks.get(block)
     if (!registered) throw new Error("Block is not registered")
     this._blocks.delete(block)
+  }
+
+  public isRegistered(block: AnyBlock): boolean {
+    return this._blocks.has(block)
   }
 
   public getRegistered(block: AnyBlock): AnyRegisteredBlock {
@@ -177,14 +186,16 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
     registered.block.connectors.inners
       .filter(it => it.role == ConnectorRole.Input)
       .forEach(it => {
-        this.markBlock(registered.block.connectedBlocks.byConnector(it)!, marking, false)
+        const connected = registered.block.connectedBlocks.byConnector(it)
+        if (connected) this.markBlock(connected, marking, false)
       }, this)
 
     this.requestUpdate()
+    if (single) this.onMarked?.(this.getMarkedIds())
   }
 
   /* Gets all markinged blocks' ids */
-  public getMarkedIds(): String[] {
+  public getMarkedIds(): string[] {
     return [...this._blocks.values()].filter(it => it.marking != null).map(it => it.block.id)  
   }
 
@@ -196,7 +207,10 @@ export class BlockRegistry extends Emitter<BlockREvents> implements BlockRInterf
         changed = true
       }
     })
-    if (changed) this.requestUpdate()
+    if (changed) {
+      this.requestUpdate()
+      this.onMarked?.(this.getMarkedIds())
+    }
   }
 
   public clear() {

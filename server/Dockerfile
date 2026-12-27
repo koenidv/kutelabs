@@ -31,6 +31,7 @@ COPY --from=installer /app/shared ./shared
 COPY --from=installer /app/package.json .
 
 ENV ENV=production
+ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATA_DIR=/data
 

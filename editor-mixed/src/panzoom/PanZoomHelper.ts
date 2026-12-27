@@ -26,20 +26,20 @@ export class PanZoomHelper {
     minX: -1000,
     minY: -1000,
     minZoom: 300,
-    maxX: 1000,
-    maxY: 1000,
-    maxZoom: 2000,
+    maxX: 4000,
+    maxY: 4000,
+    maxZoom: 3000,
   } // todo make configurable and use factors of the original size for zoom
 
   private initialWorkspaceSize: { width: number; height: number } | null = null
-  private onScaleChanged: (scale: number) => void = () => {}
+  private onScaleChanged: (scale: number, safariScale: number) => void = () => {}
 
   private removeWidgets: () => void
 
   constructor(
     workspaceRef: Ref<SVGSVGElement>,
     syncRefs: Ref<SVGSVGElement>[] = [],
-    onScaleChanged: (scale: number) => void = () => {},
+    onScaleChanged: (scale: number, safariScale: number) => void = () => {},
     scrollInputHelper: ScrollInputHelper = new ScrollInputHelper(),
     removeWidgets: () => void
   ) {
@@ -52,7 +52,66 @@ export class PanZoomHelper {
 
   //#region Workspace mutation
 
+  /** The view is only fitted automatically until the user moved it */
+  public movedByUser = false
+
+  /**
+   * Shows an area of the workspace
+   * @param x left edge of the visible square
+   * @param y top edge of the visible square
+   * @param size width and height of the visible square
+   * @param animate move there smoothly, unless the user prefers less motion
+   */
+  public setView(x: number, y: number, size: number, animate = false) {
+    this.setInitialWorkspaceSize()
+    if (this.animation) cancelAnimationFrame(this.animation)
+    this.animation = null
+    const from = this.workspaceRef.value?.viewBox.baseVal
+    if (animate && from && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const { x: fromX, y: fromY, width: fromSize } = from
+      const start = performance.now()
+      const step = (now: number) => {
+        const progress = Math.min(1, Math.max(0, (now - start) / 220))
+        const eased = 1 - (1 - progress) ** 3
+        this.applyView(
+          fromX + (x - fromX) * eased,
+          fromY + (y - fromY) * eased,
+          fromSize + (size - fromSize) * eased
+        )
+        if (progress < 1) this.animation = requestAnimationFrame(step)
+        else this.notifyScale(size)
+      }
+      this.animation = requestAnimationFrame(step)
+      return
+    }
+    this.applyView(x, y, size)
+    this.notifyScale(size)
+  }
+
+  private animation: number | null = null
+
+  private applyView(x: number, y: number, size: number) {
+    ;[this.workspaceRef, ...this.syncRefs].forEach(({ value }) =>
+      value?.setAttribute("viewBox", `${x} ${y} ${size} ${size}`)
+    )
+  }
+
+  /** Update the scale, for example because the editor was resized */
+  public notifyScale(size = this.workspaceRef.value?.viewBox.baseVal.width ?? 0) {
+    const bounds = this.workspaceRef.value?.getBoundingClientRect()
+    if (!bounds || !size) return
+    this.setInitialWorkspaceSize()
+    this.onScaleChanged(
+      size / Math.min(bounds.width, bounds.height),
+      (size / this.initialWorkspaceSize!.width) *
+        (isSafari ? window.screen.width / window.innerWidth : 1)
+    )
+  }
+
   private pan(deltaX: number, deltaY: number, panFactor = this.panSpeed) {
+    this.movedByUser = true
+    if (this.animation) cancelAnimationFrame(this.animation)
+    this.animation = null
     const viewBox = this.workspaceRef?.value?.viewBox.baseVal
     if (!viewBox) {
       console.error("Could not pan; Workspace not initialized")
@@ -104,7 +163,7 @@ export class PanZoomHelper {
     this.pan(percentX * oldSize * appliedFactor, percentY * oldSize * appliedFactor, 1)
 
     this.removeWidgets()
-    this.onScaleChanged(newSize / this.initialWorkspaceSize!.width * (isSafari ? (window.screen.width / window.innerWidth) : 1))
+    this.notifyScale(newSize)
   }
 
   /**
@@ -248,6 +307,7 @@ export class PanZoomHelper {
   onKeydown(evt: KeyboardEvent) {
     if (evt.defaultPrevented) return
     if (!Object.keys(MotionKeys).includes(evt.key)) return
+    if (evt.ctrlKey || evt.metaKey || evt.altKey) return // shortcuts of the browser
     this.pressedKeys.add(evt.key)
     this.startKeyMovement()
   }

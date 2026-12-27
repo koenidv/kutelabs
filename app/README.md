@@ -24,9 +24,7 @@ A staging environment for `main` is available at [main--kutelabs.netlify.app](ht
 | `PUBLIC_POSTHOG_API_KEY`        | PostHog key                                          | _undefined_                      |
 | `SENTRY_DSN`                    | Sentry DSN _cannot be specified using dotenv_        | _undefined_                      |
 | `SENTRY_AUTH_TOKEN`             | Sentry Auth Token _cannot be specified using dotenv_ | _undefined_                      |
-| `PUBLIC_CLERK_PUBLISHABLE_KEY`  | Clerk public key for authentication.                 | _undefined_                      |
-| `CLERK_SECRET_KEY`              | Clerk secret key for authentication.                 | _undefined_                      |
-| `PUBLIC_TRANSPILE_REQUIRE_AUTH` | Require Clerk auth for transpilation on server       | `true`                           |
+| `PUBLIC_TRANSPILE_REQUIRE_AUTH` | Kotlin lessons need an account, has to match the server | `true`                           |
 
 ## Challenge Execution
 
@@ -42,7 +40,10 @@ The web app is instrumented with PostHog for user analytics and Sentry for error
 
 ## Authentication
 
-Authentication is handled by Clerk. Signing in is only required for challenges that include user-generated Kotlin code, progress is also stored locally and synced to the server once the user signs in.
+Accounts are optional, they are handled by [Better Auth on the server](../server/README.md#accounts). The session is an http-only cookie, so the app has to be on the same site as the API (preview deployments on another domain can't sign in).
+Signing in is only required for lessons with typed Kotlin, as those are compiled on the server. Lessons never wait for the account, and work if the server is not available.
+
+A guest's name and progress are only stored on the device (`src/state/progress.ts`). When signing in, they move to the account. The device then remembers whom the progress belongs to, so it's never mixed up when several people share a device, and signing out removes it.
 
 ## Security
 

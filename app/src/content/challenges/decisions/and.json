@@ -1,0 +1,240 @@
+{
+  "$schema": "../../../schema/challenge.schema.json",
+  "story": {
+    "order": 60,
+    "title": "This and that",
+    "description": "Two things must both be true",
+    "published": "2024-01-01T00:00:00Z",
+    "color": "#ffb7c5",
+    "character": "machine",
+    "dialog": {
+      "static": "Kit's party at the pond happens only on **Saturday** and only when the sun is out. If one of the two is missing, we stay home.\n\nThe **and** block joins two questions. It says _yes_ only when **both** are _yes_. The sun question is a ready-made true or false input called **sunny**. The Saturday question is already built for you.\n\nBuild an **if** with an **and** block: when it is Saturday and sunny, print **Party**."
+    },
+    "confetti": true
+  },
+  "goal": "Print Party only when day is Saturday and it is sunny.",
+  "hints": [
+    "Put an if block into main. The and block goes into its top slot.",
+    "Into the and block go two things: the day == Saturday question, and the sunny variable.",
+    "if (day == Saturday and sunny) then print Party. Nothing is printed on other days."
+  ],
+  "environment": {
+    "language": "js",
+    "appFeatures": []
+  },
+  "tests": [
+    {
+      "args": [
+        [
+          "Saturday",
+          true
+        ],
+        [
+          "Saturday",
+          false
+        ],
+        [
+          "Monday",
+          true
+        ],
+        [
+          "Monday",
+          false
+        ]
+      ],
+      "run": {
+        "party": {
+          "description": "Kit's party happens only on a sunny Saturday",
+          "function": "({args,result,callbacks,executedCode})=>{const out=(callbacks['console.log']?.getCalls()??[]).map(c=>c.map(String).join(' '));const code=executedCode;const want=(args[0] == 'Saturday' && args[1] ? ['Party'] : []).map(String);const norm=s=>String(s).trim().toLowerCase().replace(/\\s+/g,' ').replace(/[.!?]+$/,'');if(want.length>0&&out.length===0)return `On a sunny Saturday the party should be printed. Is the and block in the if block?`;for(let i=0;i<want.length;i++){if(i>=out.length)return `Only ${out.length} of ${want.length} lines were printed. Line ${out.length+1} is still missing.`;if(norm(out[i])!==norm(want[i])){const got=out[i];return `Line ${i+1} says \"${got}\", but it should say \"${want[i]}\".`}}if(out.length>want.length)return `On ${args[0]}, with sunny being ${args[1]}, there should be no party. Both things have to be true.`;return true;}"
+        }
+      }
+    }
+  ],
+  "solution": {
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "day",
+                "type": "string"
+              },
+              {
+                "name": "sunny",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": [
+            {
+              "on": "inner",
+              "type": "conditional",
+              "elsebranch": false,
+              "connectedBlocks": [
+                {
+                  "on": "conditional",
+                  "type": "logic_junction",
+                  "data": {
+                    "mode": "and"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "conditionalInput",
+                      "type": "logic_comparison",
+                      "data": {
+                        "mode": "=="
+                      },
+                      "connectedBlocks": [
+                        {
+                          "on": "comparisonInput",
+                          "type": "variable",
+                          "data": {
+                            "name": "day"
+                          }
+                        },
+                        {
+                          "on": "comparisonInput",
+                          "type": "value",
+                          "data": {
+                            "type": "string",
+                            "value": "Saturday",
+                            "editable": false
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "on": "conditionalInput",
+                      "type": "variable",
+                      "data": {
+                        "name": "sunny"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "on": "ifTrue",
+                  "type": "expression",
+                  "data": {
+                    "expression": "Println"
+                  },
+                  "connectedBlocks": [
+                    {
+                      "on": "input",
+                      "type": "value",
+                      "data": {
+                        "type": "string",
+                        "value": "Party"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      }
+    ]
+  },
+  "editor": {
+    "type": "mixed",
+    "initialBlocks": [
+      {
+        "block": {
+          "type": "function",
+          "data": {
+            "name": "main",
+            "params": [
+              {
+                "name": "day",
+                "type": "string"
+              },
+              {
+                "name": "sunny",
+                "type": "boolean"
+              }
+            ],
+            "paramsEditable": false
+          },
+          "connectedBlocks": []
+        },
+        "coordinates": {
+          "x": 60,
+          "y": 40
+        }
+      },
+      {
+        "block": {
+          "type": "logic_comparison",
+          "data": {
+            "mode": "=="
+          },
+          "connectedBlocks": [
+            {
+              "on": "comparisonInput",
+              "type": "variable",
+              "data": {
+                "name": "day"
+              }
+            },
+            {
+              "on": "comparisonInput",
+              "type": "value",
+              "data": {
+                "type": "string",
+                "value": "Saturday",
+                "editable": false
+              }
+            }
+          ]
+        },
+        "coordinates": {
+          "x": 420,
+          "y": 60
+        }
+      }
+    ],
+    "initialDrawerBlocks": [
+      {
+        "type": "conditional",
+        "elsebranch": false,
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "logic_junction",
+        "data": {
+          "mode": "and"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "expression",
+        "data": {
+          "expression": "Println"
+        },
+        "connectedBlocks": [],
+        "count": 1
+      },
+      {
+        "type": "value",
+        "data": {
+          "type": "string",
+          "value": "",
+          "placeholder": "text"
+        },
+        "count": 1
+      }
+    ],
+    "mainFunction": "main"
+  }
+}

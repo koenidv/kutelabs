@@ -1,33 +1,42 @@
 <script lang="ts">
+  import { onMount } from "svelte"
   import { fade } from "svelte/transition"
+  import { completeChallenge, prepareConfetti } from "../state/completeChallenge"
   import type { Postcard } from "../schema/postcard"
   import PostcardContent from "./PostcardContent.svelte"
 
-  let { config, title }: { config: Postcard; title: String } = $props()
+  let { config, title, challengeId }: { config: Postcard; title: String; challengeId: string } =
+    $props()
   let flipped = $state(false)
+
+  onMount(() => {
+    prepareConfetti()
+    // on small screens, the message is visible right away
+    if (window.matchMedia("(max-width: 1023px)").matches) read()
+  })
+  const read = () => completeChallenge(challengeId, { celebrate: false })
+  function flip() {
+    flipped = !flipped
+    if (flipped) read()
+  }
 </script>
 
 <div
   class="flex w-full min-h-full items-center flex-col gap-4 overflow-x-hidden select-none max-lg:hidden">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (there is a button below) -->
   <div
-    class={`postcard-container ${flipped ? "flipped top-[20%]" : "top-[25%]"} h-[60%] max-w-[75%] aspect-[3/2] absolute z-10 transition-[top] duration-500`}
-    onclick={() => {
-      flipped = !flipped
-    }}
-    onkeydown={e => {
-      if (e.key == "Enter") flipped = !flipped
-    }}
-    role="button"
-    aria-details="A postcard; click to flip to text side"
-    tabindex="0">
+    class={`postcard-container ${flipped ? "flipped top-[17%]" : "top-[25%]"} h-[58%] max-w-[75%] aspect-[3/2] absolute z-10 transition-[top] duration-500 cursor-pointer`}
+    onclick={e => {
+      if (!(e.target as Element).closest("a")) flip()
+    }}>
     <div class="postcard w-full min-h-full h-fit shadow-2xl transition-transform duration-500">
-      <div class="postcard-front bg-beige-50">
+      <div class="postcard-front bg-beige-50" inert={flipped}>
         <img
           src={config.imageFront.src}
           alt={config.imageFront.alt}
           class="w-full h-full object-cover border-white border-8" />
       </div>
-      <div class="postcard-back bg-beige-50">
+      <div class="postcard-back bg-beige-50" inert={!flipped}>
         <PostcardContent {config} />
       </div>
     </div>
@@ -36,23 +45,21 @@
     <div class="h-[15%] flex items-center">
       <h1 transition:fade={{ duration: 300 }} class="font-poppins text-4xl font-black">{title}</h1>
     </div>
-    <p
-      transition:fade={{ duration: 300 }}
-      class="absolute top-[85%] pt-4 font-normal text-sm font-mono">
-      click to flip
-    </p>
   {:else}
     <div transition:fade={{ duration: 300 }} class="h-full w-full absolute bg-card-overlay"></div>
   {/if}
+  <button class="neo-button bg-primary absolute bottom-[4%] z-20" onclick={flip}>
+    {flipped ? "Look at the postcard" : "Turn the postcard over"}
+  </button>
 </div>
 
 <div class="lg:hidden flex justify-center">
   <div class="max-w-lg flex flex-col gap-6 pt-6">
     <h1 class="font-poppins text-2xl font-black">{title}</h1>
     <img
-    src="https://unsplash.it/1000/600"
-    alt="Postcard front side"
-    class="w-full h-full object-cover border-white border-8 rounded-sm" />
+      src={config.imageFront.src}
+      alt={config.imageFront.alt}
+      class="w-full h-full object-cover border-white border-8 rounded-sm" />
     <PostcardContent {config} />
   </div>
 </div>
