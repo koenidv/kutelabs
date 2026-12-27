@@ -9,6 +9,18 @@ jobs:
   docker:
     name: Build Docker & Push to Dockerhub
     runs-on: ubuntu-latest
+    # emulated builds can get stuck without an error
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kutelabs
+          POSTGRES_PASSWORD: kutelabs
+          POSTGRES_DB: kutelabs
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       -
         name: Set up QEMU
@@ -22,6 +34,31 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      -
+        name: Build for testing
+        uses: docker/build-push-action@v6
+        with:
+          file: ./server/Dockerfile
+          platforms: linux/amd64
+          cache-from: type=gha
+          load: true
+          tags: kutelabs-server:test
+      -
+        # only images that start, reach a database and can create accounts are published
+        name: Try the image
+        run: |
+          docker pull -q koenidv/kutelabs-transpiler:latest
+          docker run -d --name server --network host \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -e TRANSPILER_GVISOR=false -e TRANSPILER_NAME=koenidv/kutelabs-transpiler \
+            -e AUTH_SECRET=only-for-this-test-only-for-this-test \
+            kutelabs-server:test
+          curl -sf --retry 15 --retry-delay 2 --retry-all-errors localhost:3000/auth/options || { docker logs server; exit 1; }
+          curl -sf localhost:3000/auth/sign-up/email \
+            -H 'Origin: https://kutelabs.koeni.dev' -H 'Content-Type: application/json' \
+            -d '{"name":"Boozle","email":"boozle@example.com","password":"snails are slow"}' > /dev/null || { docker logs server; exit 1; }
+          docker logs server
+          docker rm -f server
       -
         name: Build and push
         uses: docker/build-push-action@v6
