@@ -1,3 +1,5 @@
+import { BLOCK_DEPTH } from "../blockDepth"
+import { chamfer } from "../chamfer"
 import { html, svg, type TemplateResult } from "lit"
 import { Coordinates } from "../../util/Coordinates"
 import type { BaseBlockRenderer } from "../BlockRenderers/BaseBlockRenderer"
@@ -55,9 +57,11 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     fullWidth: number
     fullHeight: number
   } {
-    let nextY = this.itemGap + 2
+    // the studs repeat every 16 pixels
+    const x = 32 - BLOCK_DEPTH
+    let nextY = this.itemGap - BLOCK_DEPTH
     const positions = blockSizes.map(({ block, size, count }) => {
-      const position = new Coordinates(18, nextY)
+      const position = new Coordinates(x, nextY)
       nextY += size.fullHeight + this.itemGap
       return { block, position, count }
     })
@@ -65,7 +69,7 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
     return {
       positions,
       // doesn't get smaller when blocks are used, so nothing moves while working
-      fullWidth: this.contentWidth = blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth + 48), this.contentWidth),
+      fullWidth: this.contentWidth = blockSizes.reduce((acc, { size }) => Math.max(acc, size.fullWidth + 56), this.contentWidth),
       fullHeight: nextY,
     }
   }
@@ -151,17 +155,15 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 2px solid black;
-          background-color: #fdfcf8;
-          box-shadow: 3px 3px 0 black;
+          --side: 4px;
+          border: solid black;
+          border-width: 2px 1px 1px 2px;
+          background-color: #e7dbc0;
+          box-shadow: ${chamfer};
           cursor: pointer;
           transition:
-            transform 80ms,
-            box-shadow 80ms;
-        }
-        .expand-collapse:active {
-          transform: translate(3px, 3px);
-          box-shadow: none;
+            transform 100ms ease-out,
+            box-shadow 100ms ease-out;
         }
         .expand-collapse:focus-visible {
           outline: 3px solid #7a37ff;
@@ -169,8 +171,11 @@ export class NeoDrawerRenderer extends BaseDrawerRenderer {
         }
         .expand-collapse:hover {
           transform: translate(1px, 1px);
-          box-shadow: 2px 2px 0 black;
-          background-color: #ffe9a8;
+          --side: 3px;
+        }
+        .expand-collapse:active {
+          transform: translate(3px, 3px);
+          --side: 1px;
         }
       </style>
     `

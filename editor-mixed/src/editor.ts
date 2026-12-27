@@ -279,6 +279,8 @@ export class EditorMixed extends LitElement {
   }
 
   protected updated(changedProperties: PropertyValues): void {
+    this.widgetRenderer?.followOrigin()
+
     if (changedProperties.has("data")) {
       this.handleDataChanged(this.data)
     }

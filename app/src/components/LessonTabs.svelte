@@ -19,7 +19,7 @@
 <div
   role="group"
   aria-label="What to show"
-  class="flex grow h-12 border-2 border-black shadow-control">
+  class="flex grow h-12 neo-card [--depth:4px]">
   {#each tabs as { id, label } (id)}
     <button
       aria-pressed={$lessonView === id}

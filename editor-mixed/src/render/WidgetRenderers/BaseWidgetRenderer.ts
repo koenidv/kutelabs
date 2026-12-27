@@ -21,6 +21,8 @@ export type EditListWidget<T> = {
 export type OverlayWidget = {
   type: "overlay"
   content: (update: (updated: OverlayWidget["content"]) => void) => TemplateResult<1>
+  /** Element that is covered by the overlay */
+  origin?: HTMLElement
 }
 
 export type Widget = SelectorWidget | EditListWidget<any> | OverlayWidget
@@ -59,6 +61,24 @@ export abstract class BaseWidgetRenderer {
     this.dirty = true
     this.focusTrap.deactivate()
     this.requestUpdate()
+  }
+
+  /** Keeps an overlay exactly above its field, which can grow or move while something is typed */
+  public followOrigin() {
+    const container = this.widgetRef.value
+    if (this.displayedWidget?.type != "overlay" || !container) return
+    const field = container.firstElementChild as HTMLElement | null
+    const target = this.displayedWidget.origin
+    if (!field || !target?.isConnected) return
+
+    const from = field.getBoundingClientRect()
+    const to = target.getBoundingClientRect()
+    if (to.width == 0) return
+    const isSame = (a: number, b: number) => Math.abs(a - b) < 0.5
+    if (!isSame(from.x, to.x)) container.style.left = `${container.offsetLeft + to.x - from.x}px`
+    if (!isSame(from.y, to.y)) container.style.top = `${container.offsetTop + to.y - from.y}px`
+    if (!isSame(from.width, to.width)) field.style.width = `${to.width}px`
+    if (!isSame(from.height, to.height)) field.style.height = `${to.height}px`
   }
 
   public render(): TemplateResult<1> | typeof noChange | typeof nothing {

@@ -63,7 +63,7 @@
       <h2
         bind:this={heading}
         tabindex="-1"
-        class="font-poppins font-black text-xl lg:text-2xl py-6 outline-none whitespace-pre-line">
+        class="font-poppins font-black text-xl lg:text-2xl py-6 self-center outline-none whitespace-pre-line">
         {question.question}
       </h2>
       {#if image}<img src={image} alt="" class="w-24 lg:w-36 flex-none mt-3" />{/if}
@@ -78,10 +78,10 @@
             aria-disabled={isSolved || isChosen}
             class="w-full text-left px-4 py-3 whitespace-pre-line {isChosen
               ? option.correct
-                ? 'border-2 border-black bg-success'
-                : 'border-2 border-black bg-error shake'
+                ? 'neo-control is-down bg-success'
+                : 'neo-control is-down bg-error shake'
               : isSolved
-                ? 'border-2 border-black opacity-50 cursor-default'
+                ? 'neo-control is-down opacity-50 cursor-default'
                 : 'neo-control bg-white hover:bg-highlight'}">
             {option.text}
           </button>

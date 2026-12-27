@@ -68,10 +68,11 @@ export class PrismKotlinEditor extends LitElement {
         min-height: 100%;
         box-sizing: border-box;
         font-family: var(--mono, monospace);
-        font-size: 14px;
+        font-size: calc(14px * var(--text-scale, 1));
+        font-weight: 400;
         line-height: 1.5;
         tab-size: 2;
-        padding: 2px 5px;
+        padding: calc(2px * var(--text-scale, 1)) calc(5px * var(--text-scale, 1));
         margin: 0;
         min-width: 100%;
         min-height: 100%;
@@ -90,6 +91,11 @@ export class PrismKotlinEditor extends LitElement {
         resize: none;
         outline: none;
         overflow: hidden;
+      }
+      /* has to match the invisible text in the textarea, or the cursor is in the wrong place */
+      pre.highlighted code {
+        font: inherit;
+        text-shadow: none;
       }
       textarea.input::placeholder {
         color: #a5a29a;

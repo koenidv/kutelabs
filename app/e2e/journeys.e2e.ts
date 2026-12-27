@@ -68,6 +68,40 @@ test("ready-made blocks never cover each other", async ({ page }) => {
   }
 })
 
+test("blocks in the drawer stand between the studs", async ({ page }) => {
+  await openLesson(page, "decisions/if")
+  const positions = await page.evaluate(() => {
+    const { blockRegistry } = document.querySelector("editor-mixed") as any
+    return blockRegistry.drawer.blocks.map(({ block }: any) => {
+      const { x, y } = blockRegistry.getRegistered(block).globalPosition
+      return { x, y }
+    })
+  })
+  expect(positions.length).toBeGreaterThan(2)
+  // the base is 4 pixels below the top of a block, the studs repeat every 16
+  for (const { x, y } of positions) expect([(x + 4) % 16, (y + 4) % 16]).toEqual([0, 0])
+})
+
+test("a field grows with its block while typing", async ({ page }) => {
+  await openLesson(page, hello)
+  await loadSolution(page, hello)
+  await page.waitForTimeout(400) // the blocks are arranged first
+  const field = page.locator(".donotdrag").filter({ has: page.locator("input") }).last()
+  const before = (await field.boundingBox())!
+  await page.mouse.click(before.x + 20, before.y + before.height / 2)
+  const typedInto = page.locator("input:focus")
+  await expect(typedInto).toHaveValue("Hello World")
+  await page.keyboard.press("End")
+  await page.keyboard.type(" and all the little frogs")
+  await expect(typedInto).toHaveValue(/little frogs/)
+  await expect
+    .poll(async () => {
+      const [shown, below] = [(await typedInto.boundingBox())!, (await field.boundingBox())!]
+      return below.width > before.width && Math.abs(shown.width - below.width) < 2
+    })
+    .toBe(true)
+})
+
 test("only the section with the next lesson is open", async ({ page }) => {
   await openLesson(page, hello)
   await loadSolution(page, hello)
@@ -104,6 +138,7 @@ test("names stay the same when a changed lesson is opened again", async ({ page 
   await openLesson(page, id)
   const original = await names()
   expect(original).toContain('"name":"main"')
+  await page.waitForTimeout(400) // the blocks are arranged first
 
   const main = (await page.locator("editor-mixed").getByText("main", { exact: true }).boundingBox())!
   const [x, y] = [main.x + main.width + 60, main.y + main.height / 2]

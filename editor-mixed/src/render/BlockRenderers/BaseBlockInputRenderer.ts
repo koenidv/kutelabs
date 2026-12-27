@@ -76,6 +76,7 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       this.setWidget(
         widget ?? {
           type: "overlay",
+          origin: evt.currentTarget as HTMLElement,
           content: update => html`
             <div
               style="width: 100%; height: 100%; overflow: auto;">
@@ -208,7 +209,14 @@ export abstract class BaseBlockInputRenderer extends PropertiesBlockRenderer {
       undefined,
       size,
       undefined,
-      ref => this.renderInputCode(registered, value, onChange, singleLine, ref),
+      (ref, update) => html`
+        <div
+          style="width: 100%; height: 100%; --text-scale: ${update
+            ? 1 / this._workspaceScaleFactor
+            : 1}">
+          ${this.renderInputCode(registered, value, onChange, singleLine, ref)}
+        </div>
+      `,
       undefined,
       this.setSelectionOnWidgetOpened.bind(this),
       editable

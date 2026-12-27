@@ -4,21 +4,48 @@ import Playground from "../components/Playground.svelte"
 import InnerLayout from "../layouts/InnerLayout.astro"
 
 const steps = [
-  { character: "blocks", color: "#ffe08a", title: "Snap blocks together", text: "No typing, no typos. Just try things and see what happens." },
-  { character: "melting", color: "#d9c7ff", title: "Watch them turn into code", text: "Every block has its Kotlin right next to it. Bit by bit, you'll write some yourself." },
-  { character: "laptop", color: "#a8e6ef", title: "Write real Kotlin", text: "The same language that Android apps are made with. For real." },
+  { character: "blocks", color: "#ffe08a", title: "Snap blocks together", text: "A block is one instruction, like “print” or “repeat”. No typing, no typos, nothing to break." },
+  { character: "melting", color: "#d9c7ff", title: "Watch them turn into code", text: "The real code is always right next to the blocks. Bit by bit, you'll write some yourself." },
+  { character: "laptop", color: "#a8e6ef", title: "Write it on your own", text: "In the end there are no blocks left, only Kotlin: a language that Android apps are made with." },
+]
+
+const questions = [
+  {
+    question: "What will my child learn?",
+    answer: "How programmers think: put steps in order, remember things, make decisions, repeat, and split a big problem into small ones. These ideas are the same in every programming language.",
+  },
+  {
+    question: "What is Kotlin?",
+    answer: "A programming language that professionals use every day, for example to make Android apps. It is short and easy to read, so it's a good first language. And after one language, the next one is much easier.",
+  },
+  {
+    question: "Do we need to know anything?",
+    answer: "No. The first lesson starts from zero, and there are hints when something is tricky. Your child should be able to read short texts in English.",
+  },
+  {
+    question: "What do we need?",
+    answer: "Only a browser, there is nothing to install. It works on phones and tablets, but a computer has the most space, and a keyboard helps once there is code to type.",
+  },
+  {
+    question: "What does it cost?",
+    answer: "Nothing. There are no ads and nothing to buy.",
+  },
+  {
+    question: "Do we need an account?",
+    answer: "Not to start. You need a free one for the later lessons with typed Kotlin, and to continue on another device.",
+  },
 ]
 ---
 
-<InnerLayout title="A cute way to learn Kotlin" footer>
+<InnerLayout title="A cute way to learn coding" description="Kids build their first programs with colorful blocks and end up writing real code. Free, in the browser, no experience needed." footer>
   <a slot="header" href="/learn" class="neo-link font-semibold">All lessons</a>
 
   <div class="mx-auto max-w-6xl px-4 lg:px-8 pb-24 flex flex-col gap-16 lg:gap-24">
     <div class="flex flex-col gap-10 pt-2 lg:pt-6">
       <div class="flex flex-col lg:items-start justify-center gap-6 lg:min-h-64 lg:max-w-lg">
         <div>
-          <h1 class="font-poppins font-black text-4xl lg:text-6xl leading-[1.05] text-balance">A cute way to learn Kotlin</h1>
-          <p class="text-lg pt-4">Start with colorful blocks, end with real code. Boozle is with you all the way.</p>
+          <h1 class="font-poppins font-black text-4xl lg:text-6xl leading-[1.05] text-balance">A cute way to learn coding</h1>
+          <p class="text-lg pt-4">Build your first program with colorful blocks, and end up writing real code. Boozle is with you all the way.</p>
         </div>
         <a href="/learn" id="start" class="neo-button bg-primary text-lg text-center flex-none">Start learning</a>
       </div>
@@ -41,10 +68,24 @@ const steps = [
       }
     </ol>
 
+    <section aria-labelledby="parents">
+      <h2 id="parents" class="font-poppins font-black text-3xl lg:text-4xl pb-6 lg:pb-8">For parents</h2>
+      <dl class="neo-panel bg-beige-50 p-6 lg:p-10 grid md:grid-cols-2 gap-x-12 gap-y-7">
+        {
+          questions.map(({ question, answer }) => (
+            <div>
+              <dt class="font-poppins font-black text-lg pb-1">{question}</dt>
+              <dd>{answer}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
     <div class="neo-panel bg-success flex flex-col md:flex-row items-center md:items-end justify-between px-6 lg:px-12">
       <div class="flex flex-col items-start gap-4 py-10">
         <h2 class="font-poppins font-black text-3xl">Ready when you are</h2>
-        <p class="max-w-md">It's free, and you can start right away. Sign in later if you want to keep your progress on all your devices.</p>
+        <p class="max-w-md">The first lesson takes only a few minutes. No account, no install.</p>
         <a href="/learn" class="neo-button bg-beige-50">Go to the lessons</a>
       </div>
       <img src={getCharacter("rocket")!.src} alt="" loading="lazy" width="260" height="260" class="w-60 py-4" />

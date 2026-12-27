@@ -28,7 +28,7 @@
     {#key message.id}
       <div
         in:fly={{ y: 16, duration: 150 }}
-        class="messagebox pointer-events-auto flex items-start gap-2 max-w-xl border-[3px] border-black shadow-card pl-4 {colors[
+        class="messagebox pointer-events-auto flex items-start gap-2 max-w-xl neo-card pl-4 {colors[
           message.type
         ]}">
         <p class="py-3 text-sm lg:text-base">{message.message}</p>

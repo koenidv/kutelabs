@@ -1,3 +1,4 @@
+import { chamfer } from "../chamfer"
 import { html, svg, type TemplateResult } from "lit"
 import type { EditorControls, ExtrasRendererInterface } from "./ExtrasRendererInterface"
 import { guard } from "lit/directives/guard.js"
@@ -59,21 +60,22 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
           align-items: center;
           justify-content: center;
           color: black;
-          border: 2px solid black;
-          background-color: #fdfcf8;
-          box-shadow: 3px 3px 0 black;
+          --side: 4px;
+          border: solid black;
+          border-width: 2px 1px 1px 2px;
+          background-color: #e7dbc0;
+          box-shadow: ${chamfer};
           transition:
-            transform 80ms,
-            box-shadow 80ms;
+            transform 100ms ease-out,
+            box-shadow 100ms ease-out;
         }
         .control:hover:not(:disabled) {
           transform: translate(1px, 1px);
-          box-shadow: 2px 2px 0 black;
-          background-color: #ffe9a8;
+          --side: 3px;
         }
         .control:active:not(:disabled) {
           transform: translate(3px, 3px);
-          box-shadow: none;
+          --side: 1px;
         }
         .control:focus-visible {
           outline: 3px solid #7a37ff;
@@ -82,7 +84,8 @@ export class NeoExtrasRenderer implements ExtrasRendererInterface {
         .control:disabled {
           color: #a8a294;
           border-color: #a8a294;
-          box-shadow: none;
+          background-color: #f5f0e5;
+          --side: 0px;
           cursor: default;
         }
         @media (prefers-reduced-motion: reduce) {

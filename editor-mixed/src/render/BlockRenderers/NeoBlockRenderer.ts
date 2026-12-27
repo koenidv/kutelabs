@@ -1,3 +1,4 @@
+import { BLOCK_DEPTH } from "../blockDepth"
 import { svg, type TemplateResult } from "lit"
 import { BlockType } from "../../blocks/configuration/BlockType"
 import { Connector } from "../../connections/Connector"
@@ -57,6 +58,9 @@ const operatorOptions = (operators: Record<string, string>) =>
     description: OPERATOR_DESCRIPTIONS[id],
   }))
 
+/** Offsets of the outlines that form the black sides of a block, like the chamfered edges of buttons */
+const SIDES = Array.from({ length: BLOCK_DEPTH }, (_, index) => BLOCK_DEPTH - index)
+
 export class NeoBlockRenderer extends BaseBlockRenderer {
   protected readonly inputRenderer: BaseBlockInputRenderer
 
@@ -112,11 +116,14 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
         const path = rectangle.generatePath()
         const fillColor = this.determineContainerFill(block)
         const stroke = this.determineContainerStroke(block, fillColor, marking)
-
-        // style=${`filter: ${`drop-shadow(2px 2px 0 #000)`.repeat(1)}`}
-        // filter="url(#neobox)"
+        // comments are notes on the workspace and can be see-through, not solid pieces
+        const sides = block.type === BlockType.Comment ? [] : SIDES
 
         return svg`
+          ${sides.map(
+            it =>
+              svg`<path d=${path} transform="translate(${it} ${it})" fill="black" stroke="black" stroke-width=${stroke.width}></path>`
+          )}
           <path
             id="bg-${block.id}"
             class="highlight-target"
@@ -124,7 +131,6 @@ export class NeoBlockRenderer extends BaseBlockRenderer {
             fill-rule="evenodd"
             stroke=${stroke.color}
             stroke-width=${stroke.width}
-            style="filter: drop-shadow(2px 2px 0 #000)"
             d=${path}></path>
           
           ${this.renderDropZones(size)}

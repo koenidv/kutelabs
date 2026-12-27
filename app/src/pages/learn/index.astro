@@ -15,13 +15,13 @@ const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
   <AccountButton slot="header" image={getCharacter("wave")!.src} client:load />
 
   <div class="mx-auto max-w-4xl w-full px-4 lg:px-8 pb-24">
-    <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6">Let's learn Kotlin!</h1>
+    <h1 class="text-4xl lg:text-5xl font-poppins font-black pt-4 pb-6">Let's learn coding!</h1>
 
     <a
       id="continue"
       data-celebrate={getCharacter("celebrate")!.src}
       href={`/learn/${first.id}`}
-      class="group flex items-end gap-4 neo-panel bg-success hover:shadow-[4px_4px_0_black] hover:translate-x-1 hover:translate-y-1 transition-[transform,box-shadow] duration-100">
+      class="group flex items-end gap-4 neo-panel neo-press bg-success">
       <img src={getCharacter("wave")!.src} alt="" width="160" height="160" class="w-28 lg:w-40 flex-none pt-3 pl-2" />
       <div class="self-center py-5 pr-5 grow">
         <p class="text-sm" data-label>Start here</p>
@@ -90,23 +90,6 @@ const colors = ["#ffe08a", "#d9c7ff", "#a8e6ef", "#ffc9b8", "#b4f8a0"]
 </InnerLayout>
 
 <style lang="scss">
-  .hover-press {
-    transition:
-      transform 80ms,
-      box-shadow 80ms;
-
-    @media (hover: hover) {
-      &:hover {
-        transform: translate(3px, 3px);
-        box-shadow: 5px 5px 0 black;
-      }
-    }
-    &:active {
-      transform: translate(8px, 8px);
-      box-shadow: 0 0 0 black;
-    }
-  }
-
   summary {
     list-style: none;
 

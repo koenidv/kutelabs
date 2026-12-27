@@ -1,7 +1,19 @@
+@use "sass:list";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 @tailwind variants;
+
+/** The black sides of a raised piece, `--side` is how far it sticks out */
+@function chamfer($steps: 16) {
+  $layers: ();
+  @for $i from 1 through $steps {
+    $offset: calc(var(--side) * #{$i} / #{$steps});
+    $layers: list.append($layers, #{$offset} #{$offset} 0 black, comma);
+  }
+  @return $layers;
+}
 
 html {
   background-image: url('/images/bg.png');
@@ -78,7 +90,7 @@ html:has(dialog[open]) {
       position: absolute;
       visibility: hidden;
       width: calc(100% - 1.5rem);
-      height: calc(100dvh - 8.25rem);
+      height: calc(100dvh - 8.5rem);
     }
   }
 
@@ -178,48 +190,129 @@ html:has(dialog[open]) {
 
 
 @layer components {
-  // Three sizes of the same thing: panels hold content, cards and buttons can be chosen, controls are small helpers
+  // Everything is a solid piece with chamfered corners, in three sizes: panels hold content,
+  // cards and buttons lie on top, controls are small helpers. The right and bottom borders are
+  // thinner because the sides are black, too.
+
+  .neo-panel,
+  .neo-card,
+  .neo-button,
+  .neo-control,
+  .key {
+    --down: 0px;
+    --side: calc(var(--depth) - var(--down));
+  }
+
+  .neo-panel,
+  .neo-card,
+  .neo-button,
+  .neo-control,
+  .key > span {
+    border: solid black;
+    box-shadow: chamfer();
+  }
 
   .neo-panel {
-    border: 4px solid black;
-    box-shadow: theme("boxShadow.panel");
+    --depth: 8px;
+    border-width: 4px 2px 2px 4px;
   }
 
   .neo-card,
   .neo-button {
     --depth: 5px;
-    border: 3px solid black;
+    border-width: 3px 2px 2px 3px;
   }
 
   .neo-control {
-    --depth: 3px;
-    border: 2px solid black;
+    --depth: 4px;
+    border-width: 2px 1px 1px 2px;
   }
 
-  .neo-card,
   .neo-button,
-  .neo-control {
-    box-shadow: var(--depth) var(--depth) 0 black;
-    transition: transform 80ms, box-shadow 80ms, background-color 150ms;
+  .neo-control,
+  .neo-press {
+    transform: translate(var(--down), var(--down));
+    transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 150ms;
+
+    &.is-down {
+      --down: calc(var(--depth) * 0.5);
+    }
 
     @media (hover: hover) {
-      &:hover:not(:disabled) {
-        transform: translate(calc(var(--depth) * 0.4), calc(var(--depth) * 0.4));
-        box-shadow: calc(var(--depth) * 0.6) calc(var(--depth) * 0.6) 0 black;
+      &:hover:not(:disabled):not(.is-down) {
+        --down: calc(var(--depth) * 0.25);
+      }
+    }
+
+    &:active:not(:disabled):not(.is-down) {
+      --down: calc(var(--depth) * 0.75);
+    }
+
+    &:disabled {
+      --down: var(--depth);
+      background: theme("colors.beige.100");
+      border-color: theme("colors.beige.600");
+      color: theme("colors.beige.800");
+    }
+  }
+
+  // Keys next to the editor stay down while they are active.
+  // The button itself never moves, only the key on it, so hovering its edge doesn't flicker.
+  .key {
+    --depth: 4px;
+    position: relative;
+    flex-shrink: 0;
+
+    @media (min-width: 1024px) {
+      --depth: 8px;
+    }
+
+    > span {
+      position: absolute;
+      inset: 0 var(--depth) var(--depth) 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-width: 4px 2px 2px 4px;
+      transform: translate(var(--down), var(--down));
+      transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 150ms;
+    }
+
+    &.is-down {
+      --down: calc(var(--depth) * 0.5);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled):not(.is-down) {
+        --down: calc(var(--depth) * 0.25);
       }
     }
 
     &:active:not(:disabled) {
-      transform: translate(var(--depth), var(--depth));
-      box-shadow: 0 0 0 black;
+      --down: calc(var(--depth) * 0.75);
     }
 
-    &:disabled {
-      background: theme("colors.beige.100");
-      border-color: theme("colors.beige.600");
+    &:disabled > span {
       color: theme("colors.beige.800");
-      box-shadow: none;
+      background: theme("colors.beige.100");
     }
+  }
+
+  .key-tray {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 4px -4px -4px 4px;
+      border: 4px solid theme("colors.beige.500");
+      background: rgb(201 187 156 / 50%);
+    }
+  }
+
+  .text-sideways {
+    writing-mode: vertical-lr;
+    transform: rotate(180deg);
   }
 
   .neo-button {
@@ -229,16 +322,12 @@ html:has(dialog[open]) {
   }
 
   .neo-square {
-    &:hover {
-      background: theme("colors.highlight");
-    }
-
     display: flex;
     align-items: center;
     justify-content: center;
     width: 2.25rem;
     height: 2.25rem;
-    background: theme("colors.beige.50");
+    background: theme("colors.beige.300");
     font-weight: 700;
   }
 

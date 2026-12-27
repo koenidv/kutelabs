@@ -34,12 +34,6 @@ export default {
 				accent: { DEFAULT: "#d9c7ff", dark: "#7a37ff" },
 				code: { DEFAULT: "#0d1116", text: "#e6edf3", muted: "#9aa4b2", line: "#7d8590" },
 			},
-			// one depth for each size: panels, cards and buttons, small controls
-			boxShadow: {
-				panel: "8px 8px 0 black",
-				card: "5px 5px 0 black",
-				control: "3px 3px 0 black",
-			},
 		},
 	},
 	plugins: [],

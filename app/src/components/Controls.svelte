@@ -92,50 +92,47 @@
 
 <svelte:window onkeydowncapture={onKeydown} />
 
-<div class="flex flex-row-reverse lg:flex-col gap-2 lg:gap-6 items-center select-none">
+<div class="flex flex-row-reverse lg:flex-col gap-2 lg:gap-4 items-center select-none">
   <button
-    class="neo-control lg:neo-card flex items-center justify-center w-14 h-12 lg:w-20 lg:h-20 {$executionRunning
-      ? 'bg-error'
-      : 'bg-primary'}"
+    class="key w-[3.25rem] h-[3.25rem] lg:w-20 lg:h-20"
+    class:is-down={$executionRunning}
     aria-label={$executionRunning ? "Stop" : "Run your code"}
     title={$executionRunning ? "Stop" : "Run your code"}
     onclick={toggleRun}>
-    {#if $executionRunning}<StopIcon />{:else}<PlayIcon />{/if}
+    <span class={$executionRunning ? "bg-rose-300" : "bg-beige-300"}>
+      {#if $executionRunning}<StopIcon />{:else}<PlayIcon />{/if}
+    </span>
   </button>
 
   {#if execution instanceof MixedExecutionWrapper}
-    <div role="group" aria-label="Speed" class="hidden lg:flex flex-col items-center">
-      <div class="border-[3px] border-black shadow-card divide-y-[3px] divide-black">
-        {#each speeds as { id, label, icon: Icon } (id)}
-          <button
-            class="flex items-center justify-center w-[4.625rem] h-14 transition-colors {currentSpeed.id ===
-            id
-              ? 'bg-primary'
-              : 'bg-beige-50 hover:bg-highlight'}"
-            aria-label={label}
-            title={label}
-            aria-pressed={currentSpeed.id === id}
-            onclick={() => execution.setSpeed(id)}>
-            <Icon />
-          </button>
-        {/each}
-      </div>
-      <p class="text-sm font-semibold pt-3" aria-hidden="true">Speed</p>
+    <div role="group" aria-label="Speed" class="key-tray hidden lg:flex flex-col gap-2">
+      {#each speeds as { id, label, icon: Icon } (id)}
+        <button
+          class="key w-16 h-16"
+          class:is-down={currentSpeed.id === id}
+          aria-label={label}
+          title={label}
+          aria-pressed={currentSpeed.id === id}
+          onclick={() => execution.setSpeed(id)}>
+          <span class={currentSpeed.id === id ? "bg-beige-100" : "bg-beige-300"}><Icon /></span>
+        </button>
+      {/each}
     </div>
+    <p class="hidden lg:block text-sideways font-gummy text-xl pt-2" aria-hidden="true">Speed →</p>
     <button
-      class="lg:hidden neo-control flex items-center justify-center w-12 h-12 bg-beige-50"
+      class="lg:hidden key w-[3.25rem] h-[3.25rem]"
       aria-label="{currentSpeed.label}. Press to change"
       onclick={nextSpeed}>
-      <currentSpeed.icon />
+      <span class="bg-beige-300"><currentSpeed.icon /></span>
     </button>
   {:else if execution instanceof CodeExecutionWrapper}
     <button
-      class="neo-control lg:neo-card flex items-center justify-center w-12 h-12 lg:w-20 lg:h-14 bg-beige-50"
+      class="key w-[3.25rem] h-[3.25rem] lg:w-16 lg:h-16"
       aria-label="Start over with the initial code"
       title="Start over"
       disabled={$executionRunning}
       onclick={() => execution.resetEditor()}>
-      <ResetIcon />
+      <span class="bg-beige-300"><ResetIcon /></span>
     </button>
   {/if}
 

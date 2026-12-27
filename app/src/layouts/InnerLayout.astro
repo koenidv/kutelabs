@@ -39,7 +39,10 @@ const { title, description, navigateBackText, navigateBackDefaultUrl = "/learn",
     footer && (
       <footer class="border-t-4 border-black bg-beige-50">
         <div class="mx-auto max-w-6xl px-4 lg:px-8 py-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-          <Logo class="h-6 w-auto" aria-hidden="true" />
+          <p class="flex items-center gap-2.5 text-sm">
+            <a href="/" aria-label="kutelabs"><Logo class="h-6 w-auto" aria-hidden="true" /></a>
+            <span>by <a href="https://koeni.dev" class="neo-link font-semibold">Florian König</a></span>
+          </p>
           <p class="text-sm">Your progress stays on this device, unless you create an account.</p>
           {Astro.url.pathname.startsWith("/learn") ? <a href="/" class="neo-link text-sm font-semibold">Start page</a> : <a href="/learn" class="neo-link text-sm font-semibold">All lessons</a>}
         </div>

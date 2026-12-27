@@ -33,7 +33,7 @@
 </script>
 
 {#if $currentUser}
-  <button class="neo-control bg-beige-50 px-3 h-9 text-sm font-semibold max-w-48 truncate" onclick={open}>
+  <button class="neo-control bg-beige-300 px-3 h-9 text-sm font-semibold max-w-48 truncate" onclick={open}>
     {$currentUser.name}
   </button>
 {:else if $currentUser === null}

@@ -16,6 +16,7 @@ import { ConnectorRole } from "../../connections/ConnectorRole"
 import { ConnectorType } from "../../connections/ConnectorType"
 import type { AnyRegisteredBlock } from "../../registries/RegisteredBlock"
 import { Coordinates } from "../../util/Coordinates"
+import { BLOCK_DEPTH } from "../blockDepth"
 import { HeightProp, SizeProps, WidthProp } from "../SizeProps"
 import { BaseLayouter } from "./BaseLayouter"
 import { codeWidth, fieldWidth, roundToStuds, textWidth, typeFieldWidth } from "./textWidth"
@@ -328,22 +329,28 @@ export class NeoLayouter extends BaseLayouter {
   ): Coordinates {
     if (parentConnector.role == ConnectorRole.Conditional) {
       return new Coordinates(
-        parentConnector.globalPosition.x,
-        registeredParent.globalPosition.y + BLOCK_PADDING_RIGHT / 2 - 2
+        parentConnector.globalPosition.x - BLOCK_DEPTH,
+        registeredParent.globalPosition.y + BLOCK_PADDING_RIGHT / 2 - BLOCK_DEPTH
       )
     }
     if (
-      (parentConnector.type == ConnectorType.Extension &&
-        parentConnector.role == ConnectorRole.Input) ||
-      (parentConnector.type == ConnectorType.Inner && parentConnector.role == ConnectorRole.Input)
+      parentConnector.type == ConnectorType.Inner &&
+      parentConnector.role == ConnectorRole.Input
+    ) {
+      return new Coordinates(
+        parentConnector.globalPosition.x,
+        registeredParent.globalPosition.y + registeredParent.size.fullHeadHeight - BLOCK_DEPTH
+      )
+    }
+    if (
+      parentConnector.type == ConnectorType.Extension &&
+      parentConnector.role == ConnectorRole.Input
     ) {
       const inputIndex = registeredParent.block.connectors.inputExtensions.indexOf(parentConnector)
       return new Coordinates(
-        parentConnector.globalPosition.x +
-          (parentConnector.type == ConnectorType.Inner ? 0 : PADDING_X),
+        parentConnector.globalPosition.x + PADDING_X,
         registeredParent.globalPosition.y +
-          registeredParent.size!.heads.slice(0, inputIndex).reduce((acc, h) => acc + h, 0) +
-          (parentConnector.type == ConnectorType.Inner ? BLOCK_PADDING_RIGHT / 2 : 0)
+          registeredParent.size!.heads.slice(0, inputIndex).reduce((acc, h) => acc + h, 0)
       )
     }
     if (parentConnector.role == ConnectorRole.Output) {
@@ -351,14 +358,15 @@ export class NeoLayouter extends BaseLayouter {
         registeredParent.globalPosition.x +
           registeredParent.size.fullWidth -
           this.outputWidth(block) -
-          BLOCK_PADDING_RIGHT,
+          BLOCK_PADDING_RIGHT -
+          BLOCK_DEPTH,
         registeredParent.globalPosition.y +
           registeredParent.size!.tails.reduce(
             (acc, cur) => acc - cur,
             registeredParent.size!.fullHeight
           ) +
           PADDING_Y -
-          2
+          BLOCK_DEPTH
       )
     }
 
@@ -424,8 +432,8 @@ export class NeoLayouter extends BaseLayouter {
         if (connector.role == ConnectorRole.Input) {
           // only one inner input is currently supported
           return new Coordinates(
-            blockSize.leftWidth - 2,
-            blockSize.fullHeadHeight + DEFAULT_CONNECTOR_HEIGHT / 2 - 2
+            blockSize.leftWidth - BLOCK_DEPTH,
+            blockSize.fullHeadHeight + DEFAULT_CONNECTOR_HEIGHT / 2 - BLOCK_DEPTH
           )
         }
 
@@ -442,8 +450,8 @@ export class NeoLayouter extends BaseLayouter {
         }, 0)
 
         return new Coordinates(
-          blockSize.leftWidth + PADDING_X_CONNECTOR - 2,
-          blockSize.fullHeadHeight + yOffset - 2
+          blockSize.leftWidth + PADDING_X_CONNECTOR - BLOCK_DEPTH,
+          blockSize.fullHeadHeight + yOffset - BLOCK_DEPTH
         )
       }
 
